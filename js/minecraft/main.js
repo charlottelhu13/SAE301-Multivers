@@ -3,7 +3,8 @@ import { RoundedBoxGeometry } from 'three/addons/geometries/RoundedBoxGeometry.j
 import { ImprovedNoise } from 'three/addons/math/ImprovedNoise.js';
 import { CONFIG } from './config.js';
 import { DATA } from './donnees.js';
-import { Sons } from './sons.js';
+import { Sons } from '../commun/sons.js';
+import { rendreInventaire, ajouterObjet, possede, compte } from '../commun/inventaire.js';
 import { creerAnimaux } from './animaux.js';
 
 /* =====================================================================
@@ -38,7 +39,13 @@ saveParcours();
 let reduceMotion = store.reduce ?? matchMedia('(prefers-reduced-motion: reduce)').matches;
 Sons.init(CONFIG.sons, store.sons !== false);
 let invertY = !!store.invert;
-let quality = store.quality === 'basse' ? 'basse' : 'haute';
+// qualité partagée avec le hall : « qualite », « equilibre » (ancien mode économe), « performance » (petites configs)
+const QNOM = { qualite: 'Qualité', equilibre: 'Équilibré', performance: 'Performance' };
+const faible = (navigator.deviceMemory || 8) <= 2 || (navigator.hardwareConcurrency || 8) <= 2;
+let quality = QNOM[store.quality] ? store.quality : store.quality === 'haute' ? 'qualite' : store.quality === 'basse' ? 'equilibre' : faible ? 'performance' : 'qualite';
+const PERF = quality === 'performance'; // fixé au chargement : textures réduites, sans anticrénelage
+const TQ = PERF ? 0.5 : 1;
+const pixelRatio = () => quality === 'qualite' ? Math.min(devicePixelRatio, 2) : quality === 'equilibre' ? 1 : Math.min(devicePixelRatio, 1) * 0.7;
 let ambKey = ['jour', 'aurore', 'nuit'].includes(store.amb) ? store.amb : 'jour';
 const uni = s => DATA.univers_liste.find(u => u.slug === s) || { nom: s, couleur: '#fff' };
 const MODES = { guide: 'Mode guidé', exploration: 'Mode exploration' };
@@ -90,7 +97,7 @@ function announce(msg){ const l = $('#live'); l.textContent = ''; setTimeout(() 
 
 /* ---------- rendu ---------- */
 let renderer;
-try { renderer = new THREE.WebGLRenderer({ antialias: true, powerPreference: 'high-performance' }); } catch (e) { renderer = null; }
+try { renderer = new THREE.WebGLRenderer({ antialias: !PERF, powerPreference: PERF ? 'default' : 'high-performance' }); } catch (e) { renderer = null; }
 if (!renderer || !renderer.capabilities.isWebGL2) { showNoGL(); throw new Error('WebGL2 indisponible'); }
 renderer.outputColorSpace = THREE.SRGBColorSpace;
 renderer.toneMapping = THREE.NoToneMapping;
@@ -177,7 +184,8 @@ function buildAtlas(){
   atlas = new THREE.DataArrayTexture(data, 16, 16, TILES.length);
   atlas.format = THREE.RGBAFormat; atlas.type = THREE.UnsignedByteType; atlas.colorSpace = THREE.SRGBColorSpace;
   atlas.magFilter = THREE.NearestFilter; atlas.minFilter = THREE.NearestMipmapLinearFilter; atlas.generateMipmaps = true;
-  atlas.wrapS = atlas.wrapT = THREE.RepeatWrapping; atlas.anisotropy = Math.min(8, renderer.capabilities.getMaxAnisotropy()); atlas.needsUpdate = true;
+  atlas.wrapS = atlas.wrapT = THREE.RepeatWrapping; atlas.anisotropy = PERF ? 1 : Math.min(8, renderer.capabilities.getMaxAnisotropy()); atlas.needsUpdate = true;
+  if (PERF) { atlas.minFilter = THREE.NearestMipmapNearestFilter; } // filtrage le plus léger
 }
 
 /* ---------- blocs ---------- */
@@ -535,7 +543,9 @@ function applyAmb(){
 /* ---------- personnage : le Voyageur du hall, identique ---------- */
 const TEX = {};
 function mesh(geo, m, { x = 0, y = 0, z = 0, cast = true, recv = false } = {}){ const me = new THREE.Mesh(geo, m); me.position.set(x, y, z); me.castShadow = cast; me.receiveShadow = recv; return me; }
-const maxAniso = Math.min(8, renderer.capabilities.getMaxAnisotropy());
+const maxAniso = PERF ? 1 : Math.min(8, renderer.capabilities.getMaxAnisotropy());
+// mode Performance : les grandes textures dessinées (ciel, personnage, nuages) sont divisées par 2
+function reduire(cv){ if (TQ === 1 || cv.width < 128) return cv; const c = document.createElement('canvas'); c.width = Math.round(cv.width * TQ); c.height = Math.round(cv.height * TQ); c.getContext('2d').drawImage(cv, 0, 0, c.width, c.height); return c; }
 function makeVNoise(seed){
   const r = mulberry32(seed), N = 256, tb = new Float32Array(N * N); for (let i = 0; i < tb.length; i++) tb[i] = r();
   return (x, y, px, py) => {
@@ -557,7 +567,7 @@ function texFrom(size, fn){
   const ctx = cv.getContext('2d'), img = ctx.createImageData(size, size), d = img.data;
   for (let y = 0; y < size; y++) for (let x = 0; x < size; x++) { const c = fn(x / size, y / size, x, y), i = (y * size + x) * 4; d[i] = c[0] * 255; d[i + 1] = c[1] * 255; d[i + 2] = c[2] * 255; d[i + 3] = 255; }
   ctx.putImageData(img, 0, 0);
-  const t = new THREE.CanvasTexture(cv); t.wrapS = t.wrapT = THREE.RepeatWrapping; t.colorSpace = THREE.NoColorSpace; t.anisotropy = maxAniso;
+  const t = new THREE.CanvasTexture(reduire(cv)); t.wrapS = t.wrapT = THREE.RepeatWrapping; t.colorSpace = THREE.NoColorSpace; t.anisotropy = maxAniso;
   return t;
 }
 
@@ -565,7 +575,7 @@ const gray = k => [k, k, k];
 
 function canvasTex(S, draw, srgb = true, H = S){
   const cv = document.createElement('canvas'); cv.width = S; cv.height = H; const x = cv.getContext('2d'); draw(x, S, H);
-  const t = new THREE.CanvasTexture(cv); t.colorSpace = srgb ? THREE.SRGBColorSpace : THREE.NoColorSpace; t.anisotropy = maxAniso; return t;
+  const t = new THREE.CanvasTexture(reduire(cv)); t.colorSpace = srgb ? THREE.SRGBColorSpace : THREE.NoColorSpace; t.anisotropy = maxAniso; return t;
 }
 
 const rimU = { c: { value: new THREE.Color('#cfe6ff') }, k: { value: 0.35 } };
@@ -790,6 +800,11 @@ function buildSrNav(){
     b.addEventListener('click', () => { teleportNear(p); interact(p, true); });
     nav.appendChild(b);
   }
+  if (collect && !collect.pris) {
+    const b = document.createElement('button'); b.className = 'mcb'; b.textContent = 'Objet à collectionner : bouteille mystérieuse';
+    b.setAttribute('aria-label', 'Objet à collectionner. Une bouteille venue d’un autre univers, derrière la cabane.');
+    b.addEventListener('click', () => { teleportNear(collect); interact(collect, true); }); nav.appendChild(b);
+  }
 }
 function teleportNear(p){
   const dirs = [[0, 1.6], [1.6, 0], [-1.6, 0], [0, -1.6], [1.2, 1.2], [-1.2, 1.2], [1.2, -1.2], [-1.2, -1.2]];
@@ -934,11 +949,21 @@ function openSources(){
 $('#btnAvis').addEventListener('click', openAvis);
 $('#btnSrc').addEventListener('click', openSources);
 $('#btnSet').addEventListener('click', () => { updateChips(); openW('#wSet'); });
+$('#btnInv').addEventListener('click', ouvrirInventaire);
+addEventListener('multivers:inventaire', () => { majBadgeInv(); const b = $('#btnInv'); b.classList.remove('pulse'); void b.offsetWidth; b.classList.add('pulse'); });
+majBadgeInv();
 document.querySelectorAll('[data-amb]').forEach(b => b.addEventListener('click', () => { ambKey = b.dataset.amb; store.amb = ambKey; saveStore(); applyAmb(); }));
 document.querySelectorAll('[data-mode]').forEach(b => b.addEventListener('click', async () => { parcours.mode = b.dataset.mode; store.mode = parcours.mode; saveStore(); saveParcours(); suivants = await Api.suivant(); updateChips(); toast(MODES[parcours.mode] + ' activé.'); }));
 document.querySelectorAll('[data-dens]').forEach(b => b.addEventListener('click', async () => { if (parcours.densite === b.dataset.dens) return; parcours.densite = b.dataset.dens; store.densite = parcours.densite; saveStore(); saveParcours(); await rebuildPoints(); updateChips(); toast(parcours.densite === 'riche' ? 'Beaucoup d’anecdotes : 5 dans cette scène.' : 'Peu d’anecdotes : 3 dans cette scène.'); }));
 document.querySelectorAll('[data-snd]').forEach(b => b.addEventListener('click', () => { Sons.setActif(b.dataset.snd === 'on'); store.sons = Sons.actif; saveStore(); updateChips(); if (Sons.actif) Sons.joue('mouton', { vol: 0.5 }); }));
-document.querySelectorAll('[data-q]').forEach(b => b.addEventListener('click', () => { quality = b.dataset.q; store.quality = quality; saveStore(); applyQuality(); updateChips(); }));
+document.querySelectorAll('[data-q]').forEach(b => b.addEventListener('click', () => {
+  const q = b.dataset.q; if (q === quality || !QNOM[q]) return;
+  quality = q; store.quality = q; updateChips();
+  if (q === 'performance' || PERF) { // textures et anticrénelage se règlent au chargement : on recharge en gardant sa position
+    store.repriseMc = { t: Date.now(), x: P.pos.x, y: P.pos.y, z: P.pos.z, f: P.facing, yaw: camYaw }; saveStore();
+    toast('Rechargement pour passer en mode ' + QNOM[q] + '…'); setTimeout(() => location.reload(), 700); return; }
+  saveStore(); applyQuality(); toast('Mode ' + QNOM[q] + ' activé.');
+}));
 $('#optReduce').addEventListener('change', e => { reduceMotion = e.target.checked; store.reduce = reduceMotion; saveStore(); });
 $('#optInvert').addEventListener('change', e => { invertY = e.target.checked; store.invert = invertY; saveStore(); });
 async function rebuildPoints(){
@@ -947,11 +972,12 @@ async function rebuildPoints(){
   await buildPoints(); buildSrNav(); updateProgress();
 }
 function applyQuality(){
-  const hi = quality === 'haute';
-  renderer.setPixelRatio(Math.min(devicePixelRatio, hi ? 2 : 1));
-  cloudsUp.count = hi ? cloudsUp.userData.n : Math.floor(cloudsUp.userData.n * 0.4);
-  cloudsDown.count = hi ? cloudsDown.userData.n : Math.floor(cloudsDown.userData.n * 0.5);
-  scene.fog.far = hi ? 190 : 140; terrainU.uFogF.value = scene.fog.far;
+  const hi = quality === 'qualite', k = hi ? 1 : quality === 'equilibre' ? 0.45 : 0.2;
+  renderer.setPixelRatio(pixelRatio());
+  cloudsUp.count = Math.floor(cloudsUp.userData.n * k);
+  cloudsDown.count = Math.floor(cloudsDown.userData.n * Math.min(1, k * 1.1));
+  scene.fog.far = hi ? 190 : quality === 'equilibre' ? 140 : 110; terrainU.uFogF.value = scene.fog.far;
+  if (objLight) objLight.visible = !PERF;
 }
 // carte vue de dessus
 let mapBase = null;
@@ -979,12 +1005,13 @@ const keys = new Set();
 let state = 'load', camYaw = 0, camPitch = 0.38, camDist = 6.5, camDistCur = 6.5, jumpQ = false, near = null, mining = null, dragging = false, dragMoved = 0, lastX = 0, lastY = 0, padPrev = [];
 const joy = { x: 0, y: 0, id: null };
 addEventListener('keydown', e => {
-  if (openWin) { if (e.key === 'Escape') { closeW(); e.preventDefault(); } return; }
+  if (openWin) { if (e.key === 'Escape' || (e.code === 'KeyI' && openWin.id === 'wInv' && !e.repeat)) { closeW(); e.preventDefault(); } return; }
   if (state !== 'play') return;
   const tag = document.activeElement?.tagName; if (tag === 'BUTTON' && (e.key === 'Enter' || e.key === ' ')) return;
   if (['Space', 'ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight'].includes(e.code)) e.preventDefault();
   if (e.key === 'Escape') { updateChips(); openW('#wSet'); return; }
   if ((e.code === 'KeyE' || e.key === 'Enter') && !e.repeat) { if (near) interact(near); return; }
+  if (e.code === 'KeyI' && !e.repeat) { ouvrirInventaire(); return; }
   if (e.code === 'Space' && !e.repeat) jumpQ = true;
   keys.add(e.code);
 });
@@ -1006,11 +1033,12 @@ function clickPick(e){
   mv2.set(e.clientX / innerWidth * 2 - 1, -(e.clientY / innerHeight) * 2 + 1); ray.setFromCamera(mv2, camera);
   if (animaux && animaux.toucher(ray)) return;
   let best = null;
-  for (const p of points) { const d = ray.ray.distanceToPoint(p.at); const dp = p.at.distanceTo(P.pos); if (d < 0.9 && dp < 9 && (!best || d < best.d)) best = { p, d }; }
+  for (const p of [...points, ...(collect && !collect.pris ? [collect] : [])]) { const d = ray.ray.distanceToPoint(p.at); const dp = p.at.distanceTo(P.pos); if (d < 0.9 && dp < 9 && (!best || d < best.d)) best = { p, d }; }
   if (best) interact(best.p);
 }
 function interact(p, fromNav){
   if (state !== 'play' && !fromNav) return;
+  if (p.collect) { ramasser(); return; }
   if (p.portal) { openPortal(); return; }
   if (p.modele === 'minerai' && !p.mined) { if (fromNav) { mineDone(p); return; } mining = { p, t: 0 }; $('#mine').classList.add('on'); return; }
   openAnecdote(p);
@@ -1052,7 +1080,7 @@ function updatePlayer(dt, t){
   const pad = readPad();
   if (pad) { const b = i => !!(pad.buttons[i] && pad.buttons[i].pressed), edge = i => b(i) && !padPrev[i];
     ix += dz(pad.axes[0] || 0); iy -= dz(pad.axes[1] || 0); camYaw -= dz(pad.axes[2] || 0) * 2.6 * dt; camPitch = clamp(camPitch + dz(pad.axes[3] || 0) * 1.8 * dt * (invertY ? -1 : 1), -0.2, 1.25);
-    if (b(10) || b(7)) run = true; if (edge(0)) { if (near) interact(near); else jumpQ = true; } if (edge(2) && near) interact(near); if (edge(1)) jumpQ = true;
+    if (b(10) || b(7)) run = true; if (edge(0)) { if (near) interact(near); else jumpQ = true; } if (edge(2) && near) interact(near); if (edge(1)) jumpQ = true; if (edge(3)) ouvrirInventaire();
     padPrev = pad.buttons.map(x => x.pressed); }
   const fx = -Math.sin(camYaw), fz = -Math.cos(camYaw), rx = Math.cos(camYaw), rz = -Math.sin(camYaw);
   let mx = fx * iy + rx * ix, mz = fz * iy + rz * ix; const len = Math.hypot(mx, mz); if (len > 1) { mx /= len; mz /= len; }
@@ -1087,13 +1115,14 @@ function updatePlayer(dt, t){
   // point le plus proche
   near = null; let bd = 2.7;
   for (const p of points) { const d = Math.hypot(P.pos.x - p.at.x, (P.pos.y + 0.9) - p.at.y, P.pos.z - p.at.z); if (d < bd) { bd = d; near = p; } }
+  if (collect && !collect.pris) { const d = Math.hypot(P.pos.x - collect.at.x, (P.pos.y + 0.9) - collect.at.y, P.pos.z - collect.at.z); if (d < bd) { bd = d; near = collect; } }
   if (mining && (mining.p !== near)) { mining = null; $('#mine').classList.remove('on'); }
   showPrompt();
 }
 function showPrompt(){
   const el = $('#prompt');
   if (!near || state !== 'play' || mining) { el.classList.remove('on'); return; }
-  const verb = near.portal ? 'toucher l’objet étrange' : near.modele === 'minerai' && !near.mined ? 'miner le minerai' : near.done ? 'relire l’anecdote' : 'lire l’anecdote';
+  const verb = near.collect ? 'ramasser la bouteille (objet à collectionner)' : near.portal ? 'toucher l’objet étrange' : near.modele === 'minerai' && !near.mined ? 'miner le minerai' : near.done ? 'relire l’anecdote' : 'lire l’anecdote';
   el.innerHTML = `<span class="k">E</span> ou <span class="k">Entrée</span> ${verb}`; el.classList.add('on');
 }
 const camT = new V3(), camW = new V3();
@@ -1200,12 +1229,73 @@ function updateNether(dt, t){
   if (nether.t <= 0) nether.dit = false;
 }
 
+/* ---------- objet à collectionner : une bouteille d'eau d'amande tombée des Backrooms ---------- */
+// cachée derrière la cabane, sur un bout de moquette jaune qui bourdonne (l'objet de chaque univers est perdu dans un autre)
+const COLLECT = { id: 'eau-amande', x: 37, z: 11 };
+let collect = null;
+function moquetteTex(){
+  const c = document.createElement('canvas'); c.width = c.height = 16; const x = c.getContext('2d'), r = mulberry32(77), im = x.createImageData(16, 16);
+  for (let i = 0; i < 256; i++) { const v = r(), col = v < 0.55 ? [196, 170, 84] : v < 0.85 ? [182, 156, 72] : [214, 190, 104]; if (r() < 0.05) col[0] -= 40, col[1] -= 40, col[2] -= 30; im.data.set([...col, 255], i * 4); }
+  x.putImageData(im, 0, 0); const t = new THREE.CanvasTexture(c); t.magFilter = THREE.NearestFilter; t.minFilter = THREE.NearestFilter; t.colorSpace = THREE.SRGBColorSpace; return t;
+}
+function etiquetteTex(){
+  const c = document.createElement('canvas'); c.width = 16; c.height = 16; const x = c.getContext('2d');
+  x.fillStyle = '#f4f1e6'; x.fillRect(0, 0, 16, 16); x.fillStyle = '#3d7bd9'; x.fillRect(0, 3, 16, 7); x.fillStyle = '#ffffff'; x.fillRect(2, 5, 3, 3); x.fillRect(7, 5, 2, 3); x.fillRect(11, 5, 3, 3);
+  x.fillStyle = '#c99a4b'; x.fillRect(5, 11, 6, 3);
+  const t = new THREE.CanvasTexture(c); t.magFilter = THREE.NearestFilter; t.minFilter = THREE.NearestFilter; t.colorSpace = THREE.SRGBColorSpace; return t;
+}
+function buildCollect(){
+  const y = groundY(COLLECT.x, COLLECT.z), g = new THREE.Group(), bottle = new THREE.Group(), cx = COLLECT.x + 0.5, cz = COLLECT.z + 0.5;
+  const tapis = new THREE.MeshLambertMaterial({ map: moquetteTex() });
+  for (let dz = -1; dz <= 1; dz++) for (let dx = -1; dx <= 1; dx++) { // moquette en 3 × 3 « dalles », coins grignotés
+    if (Math.abs(dx) + Math.abs(dz) === 2 && (dx + dz) % 4 === 0) continue;
+    const m = new THREE.Mesh(new THREE.BoxGeometry(1, 0.06, 1), tapis); m.position.set(cx + dx, y + 0.03, cz + dz); g.add(m);
+  }
+  const verre = new THREE.MeshStandardMaterial({ color: '#dff3ff', roughness: 0.15, metalness: 0, transparent: true, opacity: 0.55, depthWrite: false });
+  const eau = new THREE.MeshStandardMaterial({ color: '#e9f6ff', roughness: 0.3, emissive: '#bfe6ff', emissiveIntensity: 0.25 });
+  const corps = new THREE.Mesh(new THREE.BoxGeometry(0.34, 0.62, 0.34), verre); corps.position.y = 0.31; corps.renderOrder = 3;
+  const liquide = new THREE.Mesh(new THREE.BoxGeometry(0.28, 0.46, 0.28), eau); liquide.position.y = 0.25;
+  const label = new THREE.Mesh(new THREE.BoxGeometry(0.35, 0.22, 0.35), new THREE.MeshLambertMaterial({ map: etiquetteTex() })); label.position.y = 0.3;
+  const col = new THREE.Mesh(new THREE.BoxGeometry(0.16, 0.12, 0.16), verre); col.position.y = 0.68;
+  const bouchon = new THREE.Mesh(new THREE.BoxGeometry(0.18, 0.08, 0.18), new THREE.MeshLambertMaterial({ color: '#3d7bd9' })); bouchon.position.y = 0.78;
+  bottle.add(liquide, label, corps, col, bouchon); bottle.scale.setScalar(1.35); bottle.position.set(cx, y + 0.45, cz); g.add(bottle);
+  const light = new THREE.PointLight('#ffe9a3', 2.2, 6, 1.6); light.position.set(cx, y + 1.6, cz); g.add(light);
+  // néon qui grésille au-dessus, comme au plafond des Backrooms
+  const neon = new THREE.Mesh(new THREE.BoxGeometry(1.1, 0.06, 0.22), new THREE.MeshBasicMaterial({ color: '#fffbe0' })); neon.position.set(cx, y + 2.3, cz); g.add(neon);
+  const sp = new Float32Array(24 * 3); for (let i = 0; i < 24; i++) sp.set([cx + rr(-0.7, 0.7), y + rr(0.2, 1.8), cz + rr(-0.7, 0.7)], i * 3);
+  const pg = new THREE.BufferGeometry(); pg.setAttribute('position', new THREE.BufferAttribute(sp, 3));
+  const pts = new THREE.Points(pg, new THREE.PointsMaterial({ color: '#fff3b0', size: 0.07, transparent: true, opacity: 0.85, depthWrite: false })); g.add(pts);
+  scene.add(g);
+  collect = { g, bottle, light, neon, pts, y, at: new V3(cx, y + 0.9, cz), collect: true, pris: possede(COLLECT.id), libelle: 'Objet mystérieux à collectionner' };
+  if (collect.pris) { bottle.visible = false; light.visible = false; pts.visible = false; neon.visible = false; }
+  if (PERF) light.visible = false;
+}
+function updateCollect(dt, t){
+  if (!collect || collect.pris) return;
+  collect.bottle.position.y = collect.y + 0.45 + Math.sin(t * 2.2) * 0.08; collect.bottle.rotation.y = t * 0.9;
+  const fl = Math.sin(t * 37) > 0.93 || Math.sin(t * 3.1) > 0.985; // grésillement du néon
+  collect.neon.material.color.set(fl ? '#8a8670' : '#fffbe0'); if (!PERF) collect.light.intensity = fl ? 0.7 : 2.2;
+  collect.pts.rotation.y = t * 0.15;
+}
+function ramasser(){
+  if (!collect || collect.pris) return;
+  collect.pris = true; collect.bottle.visible = false; collect.light.visible = false; collect.pts.visible = false; collect.neon.visible = false;
+  burst(collect.at); Sons.joue('prise');
+  ajouterObjet(COLLECT.id); const c = compte();
+  toast(`Objet à collectionner trouvé : une bouteille d’eau d’amande, venue des Backrooms ! (${c.n} / ${c.total}) · Touche I pour l’inventaire`, 6500);
+  announce(`Objet à collectionner trouvé : bouteille d’eau d’amande, venue des Backrooms. ${c.n} sur ${c.total}.`);
+  near = null; buildSrNav();
+}
+function ouvrirInventaire(){ rendreInventaire($('#invBody')); openW('#wInv'); }
+function majBadgeInv(){ const c = compte(); $('#invBadge').textContent = c.n + '/' + c.total; }
+
 /* ---------- animaux ---------- */
 let animaux = null;
 const interditAnimaux = (x, z) =>
   (x >= NETHER.x - 2 && x <= NETHER.x + 2 && z >= NETHER.z0 - 2 && z <= NETHER.z1 + 2) ||
   (x >= CABIN.x0 - 1 && x <= CABIN.x1 + 1 && z >= CABIN.z0 - 1 && z <= CABIN.z1 + 1) ||
   Math.hypot(x + 0.5 - MINE[0][0], z + 0.5 - MINE[0][2]) < 4 || z < 4 ||
+  (Math.abs(x - COLLECT.x) <= 2 && Math.abs(z - COLLECT.z) <= 2) ||
   points.some(p => Math.abs(p.x - x) <= 1 && Math.abs(p.z - z) <= 1);
 
 /* ---------- construction ---------- */
@@ -1228,7 +1318,7 @@ async function build(){
   scene.add(terrainMesh, waterMesh);
   // les accessoires sont reconstruits avec la lumière finale
   await rebuildPoints();
-  buildNether();
+  buildNether(); buildCollect();
   animaux = creerAnimaux({ scene, get, groundY, SOLID, B, P, interdit: interditAnimaux, ecoute, reduceMotion: () => reduceMotion },
     [{ type: 'mouton', x: 20.5, z: 50.5 }, { type: 'vache', x: 15.5, z: 44.5, vitesse: 0.9 }, { type: 'cochon', x: 40.5, z: 55.5, vitesse: 1.1 }]);
   setLoad('Dernières finitions…', 92); await tick();
@@ -1238,15 +1328,19 @@ async function build(){
 try {
   await build();
   document.body.classList.add('ready'); state = 'play'; renderer.domElement.focus();
+  const rep = store.repriseMc; if (rep) { delete store.repriseMc; saveStore(); }
+  if (rep && Date.now() - rep.t < 60000) { P.pos.set(rep.x, rep.y, rep.z); P.vy = 0; P.facing = rep.f; camYaw = rep.yaw; toast('Mode ' + QNOM[quality] + ' activé.'); frame(); }
+  else {
   const n = points.filter(p => !p.portal).length;
   toast(`Bienvenue dans Minecraft ! ${n} anecdotes t’attendent, puis un objet-portail caché quelque part dans la mine.`, 6500);
   announce(`Arrivée dans Minecraft, le monde en blocs. ${n} anecdotes à découvrir, puis l’objet-portail. Appuie sur Tab pour la liste des points.`);
   frame();
+  }
 } catch (err) { console.error(err); showNoGL(); }
 function frame(){
   requestAnimationFrame(frame);
   const dt = Math.min(0.05, clock.getDelta()); tm += dt;
   if (state === 'play') updatePlayer(dt, tm); else if (state === 'warp') updateWarp(dt);
-  updateCamera(dt); updateWorld(dt, tm); if (animaux) animaux.update(dt, tm, state === 'play'); updateNether(dt, tm); drawMap();
+  updateCamera(dt); updateWorld(dt, tm); if (animaux) animaux.update(dt, tm, state === 'play'); updateNether(dt, tm); updateCollect(dt, tm); drawMap();
   renderer.render(scene, camera);
 }

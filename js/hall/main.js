@@ -14,6 +14,8 @@ import { ImprovedNoise } from 'three/addons/math/ImprovedNoise.js';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { UNIVERS, CONFIG } from './config.js';
 import { loadParcours, entrerUnivers } from './parcours.js';
+import { Sons } from '../commun/sons.js';
+import { rendreInventaire, ajouterObjet, possede, setOutil, compte, lire as lireInventaire } from '../commun/inventaire.js';
 
 
 const qs = new URLSearchParams(location.search);
@@ -29,7 +31,15 @@ const save = () => { try { localStorage.setItem('multivers-hall', JSON.stringify
 
 let reduceMotion = typeof store.reduce === 'boolean' ? store.reduce : matchMedia('(prefers-reduced-motion: reduce)').matches;
 let invertY = !!store.invert;
-let quality = store.quality === 'basse' ? 'basse' : 'haute';
+// qualité : « qualite » (tout activé), « equilibre » (ancien mode économe), « performance » (petites configs : textures réduites)
+const QNOM = { qualite: 'Qualité', equilibre: 'Équilibré', performance: 'Performance' };
+const faible = (navigator.deviceMemory || 8) <= 2 || (navigator.hardwareConcurrency || 8) <= 2;
+let quality = QNOM[store.quality] ? store.quality : store.quality === 'haute' ? 'qualite' : store.quality === 'basse' ? 'equilibre' : faible ? 'performance' : 'qualite';
+store.quality = quality; save();
+const PERF = quality === 'performance';   // fixé au chargement : textures divisées par 2, sans anticrénelage ni ombres
+const TQ = PERF ? 0.5 : 1;
+const pixelRatio = () => quality === 'qualite' ? Math.min(devicePixelRatio, 1.75) : quality === 'equilibre' ? 1 : Math.min(devicePixelRatio, 1) * 0.7;
+Sons.init({}, store.sons !== false);
 let mode = null; // choix obligatoire à chaque lancement (questionnaire)
 let densite = store.densite === 'riche' ? 'riche' : 'essentiel';
 const MODES = { guide: 'Mode guidé', exploration: 'Mode exploration' };
@@ -52,13 +62,13 @@ function showNoGL(){
 /* ================= MOTEUR ================= */
 let renderer;
 try {
-  renderer = new THREE.WebGLRenderer({ canvas: $('#c'), antialias: true, powerPreference: 'high-performance' });
+  renderer = new THREE.WebGLRenderer({ canvas: $('#c'), antialias: !PERF, powerPreference: PERF ? 'default' : 'high-performance' });
 } catch (e) { showNoGL(); throw e; }
-renderer.setPixelRatio(quality === 'haute' ? Math.min(devicePixelRatio, 1.75) : 1);
+renderer.setPixelRatio(pixelRatio());
 renderer.setSize(innerWidth, innerHeight);
 renderer.toneMapping = THREE.ACESFilmicToneMapping;
 renderer.toneMappingExposure = 1.0;
-renderer.shadowMap.enabled = true;
+renderer.shadowMap.enabled = !PERF;
 renderer.shadowMap.type = THREE.PCFSoftShadowMap;
 
 const scene = new THREE.Scene();
@@ -66,27 +76,35 @@ const camera = new THREE.PerspectiveCamera(55, innerWidth / innerHeight, 0.1, 24
 camera.position.set(80, 34, 0);
 scene.fog = new THREE.Fog(0xcde6fb, 150, 680);
 
-const composer = new EffectComposer(renderer, new THREE.WebGLRenderTarget(innerWidth, innerHeight, { type: THREE.HalfFloatType, samples: 4 }));
-composer.addPass(new RenderPass(scene, camera));
-composer.addPass(new ShaderPass({
-  uniforms: { tDiffuse: { value: null } },
-  vertexShader: `varying vec2 vUv; void main(){ vUv = uv; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }`,
-  fragmentShader: `uniform sampler2D tDiffuse; varying vec2 vUv;
-    void main(){ vec4 c = texture2D(tDiffuse, vUv); bvec3 bad = bvec3(isnan(c.r) || isinf(c.r), isnan(c.g) || isinf(c.g), isnan(c.b) || isinf(c.b));
-      if (any(bad)) c.rgb = vec3(0.0); gl_FragColor = vec4(clamp(c.rgb, 0.0, 64.0), 1.0); }`
-}));
-const bloom = new UnrealBloomPass(new THREE.Vector2(innerWidth, innerHeight), 0.55, 0.5, 2.1);
-composer.addPass(bloom);
-// étalonnage léger : vignette + saturation
-composer.addPass(new ShaderPass({
-  uniforms: { tDiffuse: { value: null } },
-  vertexShader: `varying vec2 vUv; void main(){ vUv = uv; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }`,
-  fragmentShader: `uniform sampler2D tDiffuse; varying vec2 vUv;
-    void main(){ vec4 c = texture2D(tDiffuse, vUv); vec2 d = vUv - 0.5; c.rgb *= 1.0 - dot(d, d) * 0.5;
-      float l = dot(c.rgb, vec3(0.2126, 0.7152, 0.0722)); c.rgb = max(mix(vec3(l), c.rgb, 1.08), 0.0); gl_FragColor = c; }`
-}));
-composer.addPass(new OutputPass());
-let useBloom = quality === 'haute';
+// post-traitement (bloom, vignette) : créé seulement en mode Qualité
+let composer = null, bloom = null;
+function ensureComposer(){
+  if (composer) return composer;
+  composer = new EffectComposer(renderer, new THREE.WebGLRenderTarget(innerWidth, innerHeight, { type: THREE.HalfFloatType, samples: 4 }));
+  composer.addPass(new RenderPass(scene, camera));
+  composer.addPass(new ShaderPass({
+    uniforms: { tDiffuse: { value: null } },
+    vertexShader: `varying vec2 vUv; void main(){ vUv = uv; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }`,
+    fragmentShader: `uniform sampler2D tDiffuse; varying vec2 vUv;
+      void main(){ vec4 c = texture2D(tDiffuse, vUv); bvec3 bad = bvec3(isnan(c.r) || isinf(c.r), isnan(c.g) || isinf(c.g), isnan(c.b) || isinf(c.b));
+        if (any(bad)) c.rgb = vec3(0.0); gl_FragColor = vec4(clamp(c.rgb, 0.0, 64.0), 1.0); }`
+  }));
+  bloom = new UnrealBloomPass(new THREE.Vector2(innerWidth, innerHeight), 0.55, 0.5, 2.1);
+  composer.addPass(bloom);
+  // étalonnage léger : vignette + saturation
+  composer.addPass(new ShaderPass({
+    uniforms: { tDiffuse: { value: null } },
+    vertexShader: `varying vec2 vUv; void main(){ vUv = uv; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }`,
+    fragmentShader: `uniform sampler2D tDiffuse; varying vec2 vUv;
+      void main(){ vec4 c = texture2D(tDiffuse, vUv); vec2 d = vUv - 0.5; c.rgb *= 1.0 - dot(d, d) * 0.5;
+        float l = dot(c.rgb, vec3(0.2126, 0.7152, 0.0722)); c.rgb = max(mix(vec3(l), c.rgb, 1.08), 0.0); gl_FragColor = c; }`
+  }));
+  composer.addPass(new OutputPass());
+  composer.setPixelRatio(renderer.getPixelRatio()); composer.setSize(innerWidth, innerHeight);
+  return composer;
+}
+if (quality === 'qualite') ensureComposer();
+let useBloom = quality === 'qualite';
 
 const uTime = { value: 0 };
 const sunDir = new V3(0.52, 0.76, 0.38).normalize();
@@ -151,7 +169,7 @@ const hemi = new THREE.HemisphereLight(0xd6ecff, 0x5c8a3a, 1.7);
 scene.add(hemi);
 const sun = new THREE.DirectionalLight(0xfff0d4, 3.3);
 sun.position.copy(sunDir).multiplyScalar(130);
-sun.castShadow = quality === 'haute';
+sun.castShadow = quality === 'qualite' && !PERF;
 sun.shadow.mapSize.set(2048, 2048);
 Object.assign(sun.shadow.camera, { left:-58, right:58, top:58, bottom:-58, near:20, far:320 });
 sun.shadow.bias = -0.0004; sun.shadow.normalBias = 0.05;
@@ -292,11 +310,13 @@ function makeVNoise(seed){
 const VN = makeVNoise(77);
 const fbm = (u, v, fx, fy, oct) => { let s = 0, a = 0.5, n = 0; for (let o = 0; o < oct; o++) { s += a * VN(u * fx, v * fy, fx, fy); n += a; a *= 0.5; fx *= 2; fy *= 2; } return s / n; };
 const hashN = (x, y) => { const q = Math.sin(x * 127.1 + y * 311.7) * 43758.5453; return q - Math.floor(q); };
-const maxAniso = Math.min(8, renderer.capabilities.getMaxAnisotropy());
-function texFrom(size, fn){
+const maxAniso = PERF ? 1 : Math.min(8, renderer.capabilities.getMaxAnisotropy());
+function texFrom(size0, fn){
+  // en mode Performance la texture est calculée en moitié moins de pixels (mêmes motifs)
+  const size = Math.max(16, Math.round(size0 * TQ)), kk = size0 / size;
   const cv = document.createElement('canvas'); cv.width = cv.height = size;
   const ctx = cv.getContext('2d'), img = ctx.createImageData(size, size), d = img.data;
-  for (let y = 0; y < size; y++) for (let x = 0; x < size; x++) { const c = fn(x / size, y / size, x, y), i = (y * size + x) * 4; d[i] = c[0] * 255; d[i + 1] = c[1] * 255; d[i + 2] = c[2] * 255; d[i + 3] = 255; }
+  for (let y = 0; y < size; y++) for (let x = 0; x < size; x++) { const c = fn(x / size, y / size, Math.floor(x * kk), Math.floor(y * kk)), i = (y * size + x) * 4; d[i] = c[0] * 255; d[i + 1] = c[1] * 255; d[i + 2] = c[2] * 255; d[i + 3] = 255; }
   ctx.putImageData(img, 0, 0);
   const t = new THREE.CanvasTexture(cv); t.wrapS = t.wrapT = THREE.RepeatWrapping; t.colorSpace = THREE.NoColorSpace; t.anisotropy = maxAniso;
   return t;
@@ -334,7 +354,9 @@ function normalTex(size, hfn, k){
 }
 function canvasTex(S, draw, srgb = true, H = S){
   const cv = document.createElement('canvas'); cv.width = S; cv.height = H; const x = cv.getContext('2d'); draw(x, S, H);
-  const t = new THREE.CanvasTexture(cv); t.colorSpace = srgb ? THREE.SRGBColorSpace : THREE.NoColorSpace; t.anisotropy = maxAniso; return t;
+  let src = cv;
+  if (TQ < 1 && S >= 128) { src = document.createElement('canvas'); src.width = Math.round(S * TQ); src.height = Math.round(H * TQ); src.getContext('2d').drawImage(cv, 0, 0, src.width, src.height); }
+  const t = new THREE.CanvasTexture(src); t.colorSpace = srgb ? THREE.SRGBColorSpace : THREE.NoColorSpace; t.anisotropy = maxAniso; return t;
 }
 const hsl = (h, s, l) => `hsl(${h.toFixed(0)},${s.toFixed(0)}%,${l.toFixed(0)}%)`;
 function drawLeaf(x, L, W, c1, c2, vein){
@@ -1008,8 +1030,8 @@ function buildClouds(){
   sortClouds();
 }
 function sortClouds(){
-  const C = clouds, hi = quality === 'haute', cam = camera.position, list = [];
-  for (let i = 0; i < C.P.length; i++) { const p = C.P[i]; if (!hi && !p.lo) continue;
+  const C = clouds, hi = quality === 'qualite', cam = camera.position, list = [];
+  for (let i = 0; i < C.P.length; i++) { const p = C.P[i]; if (!hi && !p.lo) continue; if (quality === 'performance' && i % 2) continue;
     const a = p.ang + p.sp * cloudT, x = Math.cos(a) * p.rad + p.ox - cam.x, y = p.y + p.oy - cam.y, z = Math.sin(a) * p.rad + p.oz - cam.z;
     list.push([x * x + y * y + z * z, i]); }
   list.sort((a, b) => b[0] - a[0]);
@@ -1072,7 +1094,7 @@ async function build(){
       tmpC.copy(gc[Math.floor(rand() * 4)]); if (rand() < 0.08) tmpC.lerp(gc[4], 0.7);
       grass.setColorAt(n, tmpC); n++;
     }
-    grass.count = quality === 'haute' ? n : Math.floor(n * 0.3); grass.userData.max = n;
+    grass.count = quality === 'qualite' ? n : Math.floor(n * (quality === 'equilibre' ? 0.3 : 0.12)); grass.userData.max = n;
     scene.add(grass);
     // fleurs : têtes peintes (marguerite, bouton d'or, cosmos, campanule), tige et feuilles, bercées par le vent
     const flTex = canvasTex(512, (x, S, H) => {
@@ -1271,7 +1293,7 @@ async function build(){
       bar.add(mesh(new THREE.LatheGeometry(prof, 22), barM, { recv: true }));
       bar.add(mesh(new THREE.CircleGeometry(0.47, 22).rotateX(-Math.PI / 2), new THREE.MeshStandardMaterial({ color: '#3a2614', roughness: 0.9 }), { y: 0.9, cast: false }));
       // canne : manche en liège, moulinet, scion en bambou, fil et bouchon qui pend
-      const rod = new THREE.Group(); rod.position.set(0.1, 0.35, 0); rod.rotation.z = -0.42; bar.add(rod);
+      const rod = new THREE.Group(); rod.position.set(0.1, 0.35, 0); rod.rotation.z = -0.42; bar.add(rod); peche.rodBar = rod; peche.bx = bx; peche.bz = bz;
       rod.add(mesh(new THREE.CylinderGeometry(0.04, 0.045, 0.45, 10), new THREE.MeshStandardMaterial({ color: '#c49a6c', roughness: 0.9 }), { y: 0.2 }));
       const reel = mesh(new THREE.CylinderGeometry(0.09, 0.09, 0.06, 16), new THREE.MeshStandardMaterial({ color: '#9aa3ad', metalness: 0.8, roughness: 0.35 }), { x: 0.07, y: 0.42 }); reel.rotation.z = Math.PI / 2; rod.add(reel);
       const bam = new THREE.MeshStandardMaterial({ color: '#d9b66a', roughness: 0.6 });
@@ -1404,6 +1426,7 @@ async function build(){
   setLoad('Formation des nuages…', 92); await tick();
   buildClouds();
   player = makePlayer(); scene.add(player.g);
+  initPeche();
   resetPlayer();
   buildMapStatic();
   buildSrNav();
@@ -1453,7 +1476,8 @@ function updatePlayer(dt, t){
     if (b(14)) ix -= 1; if (b(15)) ix += 1; if (b(12)) iy += 1; if (b(13)) iy -= 1;
     camYaw -= dz(pad.axes[2] || 0) * 2.6 * dt; camPitch = clamp(camPitch + dz(pad.axes[3] || 0) * 1.8 * dt * (invertY ? -1 : 1), 0.06, 1.25);
     if (b(5) || b(7) || b(10)) run = true;
-    if (edge(0)) { if (near) enterPortal(near.i); else jumpQueued = true; }
+    if (edge(0)) { if (!agir(actionCourante())) jumpQueued = true; }
+    if (edge(3)) ouvrirInventaire();
     if (edge(1)) jumpQueued = true;
     padPrev = pad.buttons.map(x => x.pressed);
   }
@@ -1497,6 +1521,7 @@ function updatePlayer(dt, t){
 }
 
 function enterPortal(i){
+  if (peche.etat !== 'rangee') { peche.etat = 'rangee'; peche.rodBar.visible = true; peche.held.visible = false; peche.bob.visible = false; peche.ligne.visible = false; setOutil('canne', false); } // la canne reste sur l'île
   if (state !== 'play') return;
   const p = portals[i]; state = 'warp'; near = null; showPrompt(null);
   warp = { p, t: 0, from: P.pos.clone(), to: p.g.localToWorld(new V3(0, p.ringY - 1, 0)), done: false };
@@ -1619,15 +1644,141 @@ function updateWorld(dt, t){
   mist.geometry.attributes.position.needsUpdate = true;
 }
 
+/* ================= PÊCHE ================= */
+// la canne est dans le tonneau au bord du lac : on la prend (E), on lance depuis la rive, on attend que ça morde et on ferre vite
+const peche = { etat: 'rangee', t: 0, rodBar: null, bx: 0, bz: 0, held: null, bob: null, ligne: null, ronds: [], poisson: null, cible: new V3(), depart: new V3(), prise: null };
+const PRISES = ['Un petit poisson argenté… tu le relâches.', 'Une vieille botte ! Tu la remets à l’eau.', 'Une algue toute molle. Raté !', 'Un poisson-lune minuscule. Il repart en nageant.'];
+function makeCanne(){
+  const g = new THREE.Group();
+  g.add(mesh(new THREE.CylinderGeometry(0.04, 0.045, 0.42, 10), new THREE.MeshStandardMaterial({ color: '#c49a6c', roughness: 0.9 }), { y: 0.2, cast: false }));
+  const reel = mesh(new THREE.CylinderGeometry(0.08, 0.08, 0.05, 14), new THREE.MeshStandardMaterial({ color: '#9aa3ad', metalness: 0.8, roughness: 0.35 }), { x: 0.06, y: 0.38, cast: false }); reel.rotation.z = Math.PI / 2; g.add(reel);
+  g.add(mesh(new THREE.CylinderGeometry(0.009, 0.026, 2.2, 8), new THREE.MeshStandardMaterial({ color: '#d9b66a', roughness: 0.6 }), { y: 1.5, cast: false }));
+  g.userData.tip = new V3(0, 2.6, 0);
+  return g;
+}
+function makeBouchon(){
+  const g = new THREE.Group();
+  g.add(mesh(new THREE.SphereGeometry(0.13, 14, 8, 0, Math.PI * 2, 0, Math.PI / 2), new THREE.MeshStandardMaterial({ color: '#e8352f', roughness: 0.4 }), { cast: false }));
+  g.add(mesh(new THREE.SphereGeometry(0.13, 14, 8, 0, Math.PI * 2, Math.PI / 2, Math.PI / 2), new THREE.MeshStandardMaterial({ color: '#f5f5f5', roughness: 0.4 }), { cast: false }));
+  return g;
+}
+function makePoisson(argent){ // poisson tout en cubes : l'objet venu de Minecraft
+  const g = new THREE.Group(), m = c => new THREE.MeshStandardMaterial({ color: c, roughness: 0.7, flatShading: true });
+  const B = argent ? ['#c9d3dc', '#e8eef3', '#8fa0ad'] : ['#b59a73', '#dccaa6', '#7a5f40'];
+  g.add(mesh(new THREE.BoxGeometry(0.16, 0.2, 0.42), m(B[0]), { cast: false }));
+  g.add(mesh(new THREE.BoxGeometry(0.165, 0.07, 0.36), m(B[1]), { y: -0.07, cast: false }));
+  g.add(mesh(new THREE.BoxGeometry(0.06, 0.2, 0.12), m(B[2]), { z: -0.27, cast: false }));
+  g.add(mesh(new THREE.BoxGeometry(0.04, 0.08, 0.16), m(B[2]), { y: 0.13, z: -0.02, cast: false }));
+  for (const sd of [-1, 1]) g.add(mesh(new THREE.BoxGeometry(0.02, 0.045, 0.045), m('#1b1b1b'), { x: sd * 0.083, y: 0.03, z: 0.15, cast: false }));
+  return g;
+}
+function initPeche(){
+  peche.held = makeCanne(); peche.held.visible = false; peche.held.position.set(-0.5, 0.62, 0.12); peche.held.rotation.set(0.75, 0, 0.12); player.g.add(peche.held);
+  peche.bob = makeBouchon(); peche.bob.visible = false; scene.add(peche.bob);
+  const lg = new THREE.BufferGeometry(); lg.setAttribute('position', new THREE.BufferAttribute(new Float32Array(16 * 3), 3));
+  peche.ligne = new THREE.Line(lg, new THREE.LineBasicMaterial({ color: '#f4f4f4', transparent: true, opacity: 0.85 })); peche.ligne.frustumCulled = false; peche.ligne.visible = false; scene.add(peche.ligne);
+  for (let i = 0; i < 4; i++) { const r = new THREE.Mesh(new THREE.RingGeometry(0.82, 1, 36).rotateX(-Math.PI / 2), new THREE.MeshBasicMaterial({ color: '#ffffff', transparent: true, opacity: 0, depthWrite: false })); r.userData.t = 9; r.renderOrder = 2; scene.add(r); peche.ronds.push(r); }
+  peche.poisson = new THREE.Group(); peche.poisson.visible = false; scene.add(peche.poisson);
+  if (lireInventaire().outils.canne) setOutil('canne', false); // la canne repart toujours du tonneau
+}
+const tipPos = new V3();
+function rond(x, z, s = 1){ const r = peche.ronds.find(q => q.userData.t > 1) || peche.ronds[0]; r.position.set(x, POND.level + 0.03, z); r.userData.t = 0; r.userData.s = s; }
+const presDuLac = (x, z) => pondQ(x, z) < 1.6;
+function cibleLancer(){
+  const f = P.facing; // loin devant, un peu du côté de la canne pour que le bouchon reste visible derrière le perso
+  let x = P.pos.x + Math.sin(f) * 5.5 - Math.cos(f) * 0.7, z = P.pos.z + Math.cos(f) * 5.5 + Math.sin(f) * 0.7;
+  for (let k = 0; k < 24 && pondQ(x, z) > 0.75; k++) { x += (POND.x - x) * 0.15; z += (POND.z - z) * 0.15; }
+  return peche.cible.set(x, POND.level + 0.02, z);
+}
+function actionPeche(){
+  const e = peche.etat, dB = Math.hypot(P.pos.x - peche.bx, P.pos.z - peche.bz);
+  if (e === 'touche') return { id: 'pe-ferrer', txt: 'Ça mord ! Appuie vite pour ferrer', prio: true, fn: ferrer, c: '#ffd23a' };
+  if (e === 'rangee') return dB < 2.4 ? { id: 'pe-prendre', txt: 'prendre la canne à pêche', fn: prendreCanne, c: '#d9b66a' } : null;
+  if (e === 'equipee') {
+    if (dB < 2.4) return { id: 'pe-ranger', txt: 'ranger la canne dans le tonneau', fn: rangerCanne, c: '#d9b66a' };
+    return presDuLac(P.pos.x, P.pos.z) ? { id: 'pe-lancer', txt: 'lancer la ligne', fn: lancerLigne, c: '#43b8ff' } : null;
+  }
+  if (e === 'attente') return { id: 'pe-remonter', txt: 'remonter la ligne', fn: () => remonter(), c: '#43b8ff' };
+  return null;
+}
+function prendreCanne(){ peche.etat = 'equipee'; peche.rodBar.visible = false; peche.held.visible = true; setOutil('canne', true); Sons.joue('prise', { vol: 0.35 }); toast('Canne à pêche récupérée ! Va au bord du lac et appuie sur E pour lancer.'); }
+function rangerCanne(){ peche.etat = 'rangee'; peche.rodBar.visible = true; peche.held.visible = false; setOutil('canne', false); toast('La canne retourne dans le tonneau.'); }
+function lancerLigne(){
+  const c = cibleLancer(); P.facing = Math.atan2(c.x - P.pos.x, c.z - P.pos.z); player.g.rotation.y = P.facing;
+  peche.etat = 'lancer'; peche.t = 0; peche.held.updateWorldMatrix(true, false); peche.depart.copy(peche.held.localToWorld(tipPos.copy(peche.held.userData.tip)));
+  peche.bob.visible = true; peche.ligne.visible = true; Sons.joue('lancer', { vol: 0.6 });
+}
+function remonter(msg){ peche.etat = 'remonte'; peche.t = 0; peche.depart.copy(peche.bob.position); if (msg) toast(msg); }
+function ferrer(){
+  peche.etat = 'prise'; peche.t = 0; const nouveau = !possede('poisson-cubique');
+  peche.poisson.clear(); peche.poisson.add(makePoisson(!nouveau)); peche.poisson.visible = true; peche.poisson.position.copy(peche.bob.position);
+  peche.prise = nouveau ? 'objet' : PRISES[Math.floor(Math.random() * PRISES.length)];
+  peche.bob.visible = false; rond(peche.cible.x, peche.cible.z, 1.4); Sons.joue('plouf', { vol: 0.8 });
+}
+function updatePeche(dt, t){
+  if (!peche.held) return;
+  const e = peche.etat;
+  if (peche.held.visible) { // canne tenue : coup de lancer, petits tremblements quand ça mord
+    let rx = 0.75; // > 0 : la canne penche vers l'avant
+    if (e === 'lancer') { const k = peche.t / 0.55; rx = k < 0.35 ? 0.75 - (k / 0.35) * 1.2 : -0.45 + Math.min(1, (k - 0.35) / 0.3) * 1.55; }
+    else if (e === 'attente') rx = 1.05 + Math.sin(t * 1.7) * 0.02;
+    else if (e === 'touche') rx = 1.15 + Math.sin(t * 40) * 0.06;
+    else if (e === 'prise' || e === 'remonte') rx = 0.35;
+    peche.held.rotation.x += (rx - peche.held.rotation.x) * Math.min(1, dt * (e === 'lancer' ? 30 : 10));
+  }
+  peche.held.updateWorldMatrix(true, false); const tip = peche.held.localToWorld(tipPos.copy(peche.held.userData.tip));
+  if (e === 'lancer') {
+    peche.t += dt; const k = Math.min(1, Math.max(0, (peche.t - 0.2) / 0.5));
+    if (peche.t < 0.2) peche.bob.position.copy(tip); else { peche.bob.position.lerpVectors(peche.depart, peche.cible, k); peche.bob.position.y += Math.sin(k * Math.PI) * 2.2; }
+    if (k >= 1) { peche.etat = 'attente'; peche.t = 2.5 + Math.random() * 4; rond(peche.cible.x, peche.cible.z); Sons.joue('plouf', { vol: 0.7 }); }
+  } else if (e === 'attente') {
+    peche.t -= dt; peche.bob.position.set(peche.cible.x, POND.level + 0.02 + Math.sin(t * 2.4) * 0.025, peche.cible.z);
+    if (Math.random() < dt * 0.5) rond(peche.cible.x, peche.cible.z, 0.45);
+    if (peche.t <= 0) { peche.etat = 'touche'; peche.t = 1.35; Sons.joue('touche'); rond(peche.cible.x, peche.cible.z, 1); }
+    else if (Math.hypot(P.pos.x - peche.cible.x, P.pos.z - peche.cible.z) > 8) remonter('Tu t’es trop éloigné : la ligne est remontée.');
+  } else if (e === 'touche') {
+    peche.t -= dt; peche.bob.position.set(peche.cible.x, POND.level - 0.09 + Math.sin(t * 30) * 0.04, peche.cible.z);
+    if (Math.random() < dt * 6) rond(peche.cible.x, peche.cible.z, 0.6);
+    if (peche.t <= 0) remonter('Trop tard, il s’est échappé ! Relance la ligne.');
+  } else if (e === 'remonte') {
+    peche.t += dt; const k = Math.min(1, peche.t / 0.35); peche.bob.position.lerpVectors(peche.depart, tip, k); peche.bob.position.y += Math.sin(k * Math.PI) * 0.6;
+    if (k >= 1) { peche.etat = 'equipee'; peche.bob.visible = false; peche.ligne.visible = false; }
+  } else if (e === 'prise') {
+    peche.t += dt; const k = Math.min(1, peche.t / 0.9), f = peche.poisson;
+    tmpV2.set(P.pos.x, P.pos.y + 1.7, P.pos.z); f.position.lerpVectors(peche.cible, tmpV2, k); f.position.y += Math.sin(k * Math.PI) * 2.4;
+    f.rotation.set(Math.sin(t * 18) * 0.4, t * 6, 0); f.scale.setScalar(k < 0.85 ? 1.7 : 1.7 * (1 - (k - 0.85) / 0.15) + 0.01);
+    if (k >= 1) {
+      f.visible = false; peche.etat = 'equipee'; peche.ligne.visible = false;
+      if (peche.prise === 'objet') { if (ajouterObjet('poisson-cubique')) { Sons.joue('prise'); const c = compte(); toast(`Nouvel objet à collectionner : le Poisson en blocs, venu de Minecraft ! (${c.n} / ${c.total})`); } }
+      else { Sons.joue('prise', { vol: 0.3 }); toast(peche.prise); }
+    }
+  }
+  if (peche.ligne.visible) { // ligne molle entre le bout de la canne et le bouchon
+    const a = peche.ligne.geometry.attributes.position, b = peche.bob.position, sag = e === 'attente' ? 0.55 : e === 'touche' ? 0.08 : 0.3;
+    for (let i = 0; i < 16; i++) { const k = i / 15; a.setXYZ(i, tip.x + (b.x - tip.x) * k, tip.y + (b.y - tip.y) * k - Math.sin(k * Math.PI) * sag, tip.z + (b.z - tip.z) * k); }
+    a.needsUpdate = true;
+  }
+  for (const r of peche.ronds) { if (r.userData.t > 1) { r.material.opacity = 0; continue; } r.userData.t += dt * 0.9; const k = r.userData.t; r.scale.setScalar((0.15 + k * 0.9) * (r.userData.s || 1)); r.material.opacity = (1 - k) * 0.7; }
+}
+
 /* ================= INTERFACE ================= */
 let promptKey = '';
-function showPrompt(i){
-  const el = $('#prompt'); const key = i === null || i === undefined ? '' : 'p' + i + (padOn ? 'g' : 'k');
+function actionCourante(){
+  if (state !== 'play') return null;
+  const pa = actionPeche();
+  if (pa && pa.prio) return pa;
+  if (near) return { id: 'p' + near.i, portail: near.i };
+  return pa;
+}
+function agir(a){ if (!a) return false; if (a.portail !== undefined) enterPortal(a.portail); else a.fn(); promptKey = ''; return true; }
+function showPrompt(a){
+  const el = $('#prompt'); const key = a ? a.id + (padOn ? 'g' : 'k') : '';
   if (key === promptKey) return; promptKey = key;
   if (!key) { el.classList.remove('on'); return; }
-  const p = portals[i];
-  el.style.setProperty('--c', p.couleur);
-  el.innerHTML = `<span class="dot"></span><span>${padOn ? '<span class="k">A</span>' : '<span class="k">Entrée</span>'} ou traverse le portail pour entrer dans <b>${p.nom}</b></span>`;
+  if (a.portail !== undefined) {
+    const p = portals[a.portail]; el.style.setProperty('--c', p.couleur);
+    el.innerHTML = `<span class="dot"></span><span>${padOn ? '<span class="k">A</span>' : '<span class="k">Entrée</span>'} ou traverse le portail pour entrer dans <b>${p.nom}</b></span>`;
+  } else { el.style.setProperty('--c', a.c || '#7fd0ff'); el.innerHTML = `<span class="dot"></span><span>${padOn ? '<span class="k">A</span>' : '<span class="k">E</span>'} ${a.txt}</span>`; }
   el.classList.add('on');
 }
 let toastTimer;
@@ -1680,25 +1831,35 @@ function publishState(){
   document.querySelectorAll('[data-dens]').forEach(b => b.setAttribute('aria-pressed', String(b.dataset.dens === densite)));
   window.dispatchEvent(new CustomEvent('multivers:reglages', { detail: { ...window.MULTIVERS } }));
 }
+let densChoisie = false; // le nombre d'anecdotes se choisit aussi à chaque lancement
+function majDepart(){
+  const ok = !!mode && densChoisie; $('#btnPlay').disabled = !ok;
+  const h = $('#modeHint'); h.classList.remove('warn');
+  h.textContent = !mode && !densChoisie ? 'Choisis ton mode et la quantité d’anecdotes pour commencer.' : !mode ? 'Choisis encore ton mode de voyage.' : !densChoisie ? 'Choisis encore combien d’anecdotes tu veux.'
+    : MODES[mode] + ' · ' + (densite === 'riche' ? 'beaucoup' : 'peu') + ' d’anecdotes. Tout reste modifiable dans les réglages.';
+}
 function chooseMode(m){
   mode = m; store.mode = m; save();
-  document.querySelectorAll('.mode').forEach(x => x.setAttribute('aria-pressed', String(x.dataset.mode === m)));
-  $('#btnPlay').disabled = false;
-  const h = $('#modeHint'); h.classList.remove('warn'); h.textContent = MODES[m] + ' choisi. Tu pourras le changer dans les réglages.';
-  publishState();
+  document.querySelectorAll('.mode[data-mode]').forEach(x => x.setAttribute('aria-pressed', String(x.dataset.mode === m)));
+  majDepart(); publishState();
+}
+function chooseDens(d){
+  densite = d === 'riche' ? 'riche' : 'essentiel'; densChoisie = true; store.densite = densite; save();
+  document.querySelectorAll('[data-dens-start]').forEach(x => x.setAttribute('aria-pressed', String(x.dataset.densStart === densite)));
+  majDepart(); publishState();
 }
 function startGame(){
   if (state !== 'intro') return;
-  if (!mode) { const h = $('#modeHint'); h.textContent = 'Choisis d\u2019abord ton mode de voyage pour entrer dans le multivers.'; h.classList.add('warn'); document.querySelector('.mode').focus(); return; }
+  if (!mode || !densChoisie) { const h = $('#modeHint'); h.textContent = !mode ? 'Choisis d\u2019abord ton mode de voyage pour entrer dans le multivers.' : 'Choisis d\u2019abord combien d\u2019anecdotes tu veux.'; h.classList.add('warn'); document.querySelector(!mode ? '.mode[data-mode]' : '[data-dens-start]').focus(); return; }
   state = 'play'; camLerp = 0.7; document.body.classList.remove('intro'); $('#start').hidden = true; $('#c').focus();
   if (!store.vu) { setTimeout(() => toast('Approche-toi d’un portail et traverse-le pour choisir ton univers d’entrée.'), 1600); store.vu = 1; save(); }
 }
 function applyQuality(){
-  const hi = quality === 'haute';
-  renderer.setPixelRatio(hi ? Math.min(devicePixelRatio, 1.75) : 1);
-  renderer.setSize(innerWidth, innerHeight); composer.setPixelRatio(renderer.getPixelRatio()); composer.setSize(innerWidth, innerHeight);
-  sun.castShadow = hi; useBloom = hi;
-  if (grass) grass.count = hi ? grass.userData.max : Math.floor(grass.userData.max * 0.3);
+  const hi = quality === 'qualite';
+  renderer.setPixelRatio(pixelRatio()); renderer.setSize(innerWidth, innerHeight);
+  if (hi) { ensureComposer(); composer.setPixelRatio(renderer.getPixelRatio()); composer.setSize(innerWidth, innerHeight); }
+  sun.castShadow = hi && !PERF; useBloom = hi;
+  if (grass) grass.count = hi ? grass.userData.max : Math.floor(grass.userData.max * (quality === 'equilibre' ? 0.3 : 0.12));
   if (clouds) sortClouds();
   document.querySelectorAll('[data-q]').forEach(b => b.setAttribute('aria-pressed', String(b.dataset.q === quality)));
 }
@@ -1708,13 +1869,14 @@ const GAME_CODES = new Set(['KeyW','KeyA','KeyS','KeyD','ArrowUp','ArrowDown','A
 addEventListener('keydown', e => {
   const tag = document.activeElement && document.activeElement.tagName;
   const uiFocus = tag === 'BUTTON' || tag === 'INPUT';
-  if (e.code === 'Escape') { $('#settings').hidden = true; $('#btnSet').setAttribute('aria-expanded', 'false'); if (state === 'arrive') backToHall(); return; }
+  if (e.code === 'Escape') { $('#settings').hidden = true; $('#btnSet').setAttribute('aria-expanded', 'false'); ouvrirInventaire(false); if (state === 'arrive') backToHall(); return; }
   if (state === 'intro' && (e.code === 'Enter' || e.code === 'Space') && !uiFocus) { e.preventDefault(); startGame(); return; }
   if (state !== 'play') return;
   if (uiFocus && (e.code === 'Enter' || e.code === 'Space')) return;
   if (GAME_CODES.has(e.code)) { e.preventDefault(); keys.add(e.code); }
   if (e.code === 'Space' && !e.repeat) jumpQueued = true;
-  if ((e.code === 'Enter' || e.code === 'KeyE') && near) { e.preventDefault(); enterPortal(near.i); }
+  if ((e.code === 'Enter' || e.code === 'KeyE') && !e.repeat) { const a = actionCourante(); if (a) { e.preventDefault(); agir(a); } }
+  if (e.code === 'KeyI' && !e.repeat) ouvrirInventaire();
   if (e.code === 'KeyH') $('#keys').classList.toggle('off');
 });
 addEventListener('keyup', e => keys.delete(e.code));
@@ -1728,16 +1890,43 @@ cv.addEventListener('pointerup', endDrag); cv.addEventListener('pointercancel', 
 cv.addEventListener('wheel', e => { e.preventDefault(); camDist = clamp(camDist + e.deltaY * 0.012, 5, 22); }, { passive: false });
 addEventListener('gamepadconnected', () => { padOn = true; promptKey = ''; toast('Manette connectée : stick gauche pour marcher, stick droit pour la caméra, A pour sauter ou entrer.'); });
 addEventListener('gamepaddisconnected', () => { padOn = !!readPad(); promptKey = ''; });
-addEventListener('resize', () => { camera.aspect = innerWidth / innerHeight; camera.updateProjectionMatrix(); renderer.setSize(innerWidth, innerHeight); composer.setSize(innerWidth, innerHeight); });
+addEventListener('resize', () => { camera.aspect = innerWidth / innerHeight; camera.updateProjectionMatrix(); renderer.setSize(innerWidth, innerHeight); if (composer) composer.setSize(innerWidth, innerHeight); });
 $('#btnPlay').addEventListener('click', startGame);
-document.querySelectorAll('.mode').forEach(b => b.addEventListener('click', () => chooseMode(b.dataset.mode)));
+document.querySelectorAll('.mode[data-mode]').forEach(b => b.addEventListener('click', () => chooseMode(b.dataset.mode)));
+document.querySelectorAll('[data-dens-start]').forEach(b => b.addEventListener('click', () => chooseDens(b.dataset.densStart)));
 document.querySelectorAll('[data-mode-set]').forEach(b => b.addEventListener('click', () => { mode = b.dataset.modeSet; store.mode = mode; save(); publishState(); toast(MODES[mode] + ' activé.'); }));
 document.querySelectorAll('[data-dens]').forEach(b => b.addEventListener('click', () => { densite = b.dataset.dens; store.densite = densite; save(); publishState(); toast(densite === 'riche' ? 'Beaucoup d\u2019anecdotes : 5 par scène.' : 'Peu d\u2019anecdotes : 3 par scène.'); }));
 $('#btnBack').addEventListener('click', backToHall);
 $('#btnAmb').addEventListener('click', () => { ambKey = AMB_KEYS[(AMB_KEYS.indexOf(ambKey) + 1) % AMB_KEYS.length]; ambSet(ambKey); store.amb = ambKey; save(); publishState(); });
-$('#btnSet').addEventListener('click', () => { const s = $('#settings'); s.hidden = !s.hidden; $('#btnSet').setAttribute('aria-expanded', String(!s.hidden)); });
+$('#btnSet').addEventListener('click', () => { const s = $('#settings'); s.hidden = !s.hidden; $('#btnSet').setAttribute('aria-expanded', String(!s.hidden)); if (!s.hidden) ouvrirInventaire(false); });
+// inventaire : objets à collectionner (communs à tout le multivers) et outils
+function majBadge(){ const c = compte(); $('#invBadge').textContent = c.n + '/' + c.total; }
+function ouvrirInventaire(on){
+  const el = $('#inventaire'), show = on ?? el.hidden;
+  if (show) { rendreInventaire($('#invBody')); $('#settings').hidden = true; $('#btnSet').setAttribute('aria-expanded', 'false'); }
+  if (el.hidden === !show) return;
+  el.hidden = !show; $('#btnInv').setAttribute('aria-expanded', String(show)); if (!show && state === 'play') $('#c').focus();
+}
+$('#btnInv').addEventListener('click', () => ouvrirInventaire());
+$('#invClose').addEventListener('click', () => ouvrirInventaire(false));
+addEventListener('multivers:inventaire', e => {
+  majBadge(); if (!$('#inventaire').hidden) rendreInventaire($('#invBody'));
+  if (e.detail && e.detail.quoi !== 'canne') { const b = $('#btnInv'); b.classList.remove('pulse'); void b.offsetWidth; b.classList.add('pulse'); }
+});
+majBadge();
 $('#setClose').addEventListener('click', () => { $('#settings').hidden = true; $('#btnSet').setAttribute('aria-expanded', 'false'); $('#c').focus(); });
-document.querySelectorAll('[data-q]').forEach(b => b.addEventListener('click', () => { quality = b.dataset.q; store.quality = quality; save(); applyQuality(); }));
+document.querySelectorAll('[data-q]').forEach(b => b.addEventListener('click', () => {
+  const q = b.dataset.q; if (q === quality || !QNOM[q]) return;
+  quality = q; store.quality = q;
+  if (q === 'performance' || PERF) { // textures et anticrénelage se règlent au chargement : on recharge en gardant la partie
+    store.reprise = { t: Date.now(), play: state === 'play', mode, densite, x: P.pos.x, z: P.pos.z, face: P.facing }; save();
+    document.querySelectorAll('[data-q]').forEach(x => x.setAttribute('aria-pressed', String(x.dataset.q === q)));
+    toast('Rechargement pour passer en mode ' + QNOM[q] + '…'); setTimeout(() => location.reload(), 700); return; }
+  save(); applyQuality(); toast('Mode ' + QNOM[q] + ' activé.');
+}));
+document.querySelectorAll('[data-snd]').forEach(b => b.addEventListener('click', () => { Sons.setActif(b.dataset.snd === 'on'); store.sons = Sons.actif; save(); majSons(); if (Sons.actif) Sons.joue('prise', { vol: 0.5 }); }));
+function majSons(){ document.querySelectorAll('[data-snd]').forEach(b => b.setAttribute('aria-pressed', String((b.dataset.snd === 'on') === Sons.actif))); }
+majSons();
 $('#optReduce').checked = reduceMotion; $('#optInvert').checked = invertY;
 $('#optReduce').addEventListener('change', e => { reduceMotion = e.target.checked; store.reduce = reduceMotion; save(); });
 $('#optInvert').addEventListener('change', e => { invertY = e.target.checked; store.invert = invertY; save(); });
@@ -1752,8 +1941,9 @@ function frame(){
   updateAmb(dt);
   updateWorld(dt, t);
   if (state === 'play') updatePlayer(dt, t); else if (state === 'warp') updateWarp(dt);
+  updatePeche(dt, t);
   updateCamera(dt, t);
-  if (state === 'play') showPrompt(near ? near.i : null);
+  if (state === 'play') showPrompt(actionCourante());
   drawMap();
   if (useBloom) composer.render(); else renderer.render(scene, camera);
 }
@@ -1764,13 +1954,18 @@ try {
   const retour = qs.get('retour'), pc = loadParcours();
   if (retour && pc && pc.mode) {
     // retour d'un univers : le parcours continue, pas de nouveau questionnaire
-    densite = pc.densite === 'riche' ? 'riche' : 'essentiel'; chooseMode(pc.mode === 'exploration' ? 'exploration' : 'guide'); startGame();
+    chooseDens(pc.densite); chooseMode(pc.mode === 'exploration' ? 'exploration' : 'guide'); startGame();
     const nom = s => (UNIVERS.find(u => u.slug === s) || { nom: s }).nom, sv = qs.get('suivant');
     setTimeout(() => toast(sv && sv !== 'hall' && !CONFIG.pages[sv]
       ? `De retour de ${nom(retour)}. Le multivers t’envoie vers ${nom(sv)}, mais sa scène est encore en construction : choisis un autre portail.`
       : `De retour de ${nom(retour)}. Choisis ton prochain portail.`), 900);
     history.replaceState(null, '', location.pathname);
-  } else { $('#start').hidden = false; publishState(); document.querySelector('.mode').focus(); }
+  } else if (store.reprise && Date.now() - store.reprise.t < 60000 && store.reprise.play && store.reprise.mode) {
+    // rechargement après un changement de qualité : on reprend où on était
+    const r = store.reprise; delete store.reprise; save();
+    chooseDens(r.densite); chooseMode(r.mode); startGame(); resetPlayer(r.x, r.z, r.face);
+    toast('Mode ' + QNOM[quality] + ' activé.');
+  } else { delete store.reprise; save(); $('#start').hidden = false; majDepart(); publishState(); document.querySelector('.mode[data-mode]').focus(); }
   frame();
 } catch (err) {
   console.error(err);
