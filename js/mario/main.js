@@ -1,5 +1,5 @@
-/* Univers Mario · Multivers Escape (SAÉ 301) — version 0.6.0 : le joueur
-   Le Voyageur est jouable : marche, course, sauts, nage, caméra qui le suit et les quatre pouvoirs. */
+/* Univers Mario · Multivers Escape (SAÉ 301) — version 0.7.0 : lunes et ennemis
+   En plus : les 14 lunes, les ennemis (Bouboules), les balises et le feu d'artifice final. */
 import * as THREE from 'three';
 import { DATA } from './data.js';
 import { $, esc, tick } from './core/utils.js';
@@ -26,6 +26,10 @@ import { P, PH, createPlayer, updatePlayer } from './gameplay/player.js';
 import { updateCamera, snapCamera } from './gameplay/camera.js';
 import { initMusic, updateMusic } from './core/music.js';
 import { ajouterStat } from '../commun/stats.js';
+import { buildMoons, updateMoons, checkMoonConditions, count as moonCount } from './gameplay/moons.js';
+import { buildEnemies, updateEnemies } from './gameplay/enemies.js';
+import { buildFlags, updateFlags } from './gameplay/flags.js';
+import { celebrate, updateFireworks } from './gameplay/fireworks.js';
 
 const SPAWN = { x: 0, z: 38, facing: Math.PI };
 function setLoad(txt, pct){ $('#loadTxt').textContent = txt; $('#loadBar').style.width = pct + '%'; }
@@ -41,19 +45,22 @@ async function start(){
   buildSky();
   setLoad('L’île sort des nuages…', 40); await tick();
   buildIsland(); buildLevel(); buildBeach(); buildWater();
-  setLoad('Les pièces et les pouvoirs…', 60); await tick();
-  buildCoins(); buildPowers();
+  setLoad('Les pièces, les lunes et les pouvoirs…', 60); await tick();
+  buildCoins(); buildPowers(); buildMoons(); buildFlags();
   setLoad('L’herbe pousse, les papillons s’envolent…', 68); await tick();
   buildGrass(); buildAmbient();
   setLoad('Le Voyageur arrive…', 75); await tick();
-  createPlayer(SPAWN.x, SPAWN.z, SPAWN.facing); snapCamera(P);
+  createPlayer(SPAWN.x, SPAWN.z, SPAWN.facing); snapCamera(P); buildEnemies();
 
   initMusic(); bindPointer(renderer.domElement);
+  checkMoonConditions(false);
+  on('moons:all', () => celebrate());
+  on('moons', n => console.info(`[v0.7.0] lunes : ${n} / ${DATA.lunes.length}`));
 
   setLoad('C’est parti !', 100);
   renderer.compile(scene, camera);
   hideLoader(); game.mode = 'play'; renderer.domElement.focus();
-  console.info(`[v0.6.0] prêt`);
+  console.info(`[v0.7.0] prêt`);
   requestAnimationFrame(frame);
 }
 
@@ -68,9 +75,9 @@ function frame(){
     updatePlayer(dt);
     { const d = Math.hypot(P.pos.x - ax, P.pos.z - az); if (d < 2) ajouterStat('distance', d); }
   }
-  updateGrass(t, P); updateAmbient(dt, t, P);
+  updateGrass(t, P); updateAmbient(dt, t, P); updateEnemies(dt, t, P, PH); updateFlags(dt, t, P); updateFireworks(dt, P);
   { const s = waterAt(P.pos.x, P.pos.z); updateMusic(s !== null && P.pos.y + 1.3 < s, insideCastle(P.pos.x, P.pos.y, P.pos.z)); }
-  updateCoins(dt, t, P, PH); updatePowers(dt, P, PH);
+  updateCoins(dt, t, P, PH); updateMoons(dt, t, P, PH); updatePowers(dt, P, PH);
   updateBlocks(dt, t); updateEffects(dt); updateLevel(dt, t, still); updateWater(dt, t, still); updateBeach(dt, t, still); updateCastle(dt, t, P);
   updateCamera(dt, P); updateSky(P.pos);
   render();
