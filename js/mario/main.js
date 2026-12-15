@@ -1,6 +1,5 @@
-/* Univers Mario · Multivers Escape (SAÉ 301) — version 0.3.0 : l’île
-   L’île flottante, le ciel (jour, coucher, nuit), la mer de nuages, l’eau, l’herbe et les papillons.
-   On la visite avec une caméra libre : ZQSD / flèches pour avancer, clic + glisser pour tourner. */
+/* Univers Mario · Multivers Escape (SAÉ 301) — version 0.4.0 : le décor
+   En plus : le château (on peut y entrer) et l’île-plage avec le lagon, le geyser et le phare. */
 import * as THREE from 'three';
 import { DATA } from './data.js';
 import { $, tick } from './core/utils.js';
@@ -16,12 +15,15 @@ import { buildIsland, H } from './world/terrain.js';
 import { buildWater, updateWater } from './world/water.js';
 import { buildGrass, updateGrass } from './world/grass.js';
 import { buildAmbient, updateAmbient } from './world/ambient.js';
+import { buildCastle, updateCastle } from './world/castle.js';
+import { buildBeach, updateBeach } from './world/beach.js';
 
 function setLoad(txt, pct){ $('#loadTxt').textContent = txt; $('#loadBar').style.width = pct + '%'; }
 function hideLoader(){ const l = $('#loader'); l.classList.add('done'); setTimeout(() => l.remove(), 700); }
 
 /* Visiteur provisoire : un point qui se promène sur l'île (remplacé par le vrai joueur en v0.6.0) */
 const P = { pos: new THREE.Vector3(0, 0, 38), facing: Math.PI, swim: false };
+const animated = []; // animations du château (portes…) : gérées par world/level.js à partir de la v0.5.0
 let yaw = 0, pitch = 0.35;
 
 async function start(){
@@ -33,12 +35,12 @@ async function start(){
   setLoad('Gonflage des nuages…', 25); await tick();
   buildSky();
   setLoad('L’île sort des nuages…', 45); await tick();
-  buildIsland(); buildWater();
+  buildIsland(); buildCastle(animated); buildBeach(); buildWater();
   setLoad('L’herbe pousse, les papillons s’envolent…', 70); await tick();
   buildGrass(); buildAmbient();
   P.pos.y = H(P.pos.x, P.pos.z);
   bindPointer(renderer.domElement); initMusic();
-  console.info(`[v0.3.0] ${DATA.scene.titre} construit`);
+  console.info(`[v0.4.0] ${DATA.scene.titre} construit`);
   setLoad('C’est parti !', 100);
   renderer.compile(game.scene, game.camera);
   hideLoader(); game.mode = 'play'; renderer.domElement.focus();
@@ -58,7 +60,7 @@ function frame(){
   const d = 14;
   camera.position.set(P.pos.x - fwd.x * d * Math.cos(pitch), P.pos.y + 2 + d * Math.sin(pitch), P.pos.z - fwd.z * d * Math.cos(pitch));
   camera.lookAt(P.pos.x, P.pos.y + 1.5, P.pos.z);
-  updateGrass(t, P); updateAmbient(dt, t, P); updateWater(dt, t, still);
+  updateGrass(t, P); updateAmbient(dt, t, P); updateWater(dt, t, still); updateBeach(dt, t, still); updateCastle(dt, t, P);
   updateSky(P.pos);
   render();
   endInputFrame();

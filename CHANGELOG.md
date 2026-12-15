@@ -2,6 +2,9 @@
 
 Une branche par version, fusionnée dans `develop`, puis dans `main` avec un tag `mario-vX.Y.Z`.
 
+## mario-v0.4.0 · `feature/mario-decor`
+Le château (on peut y entrer) et l’île-plage (lagon, geyser, phare).
+
 ## mario-v0.3.0 · `feature/mario-ile`
 L’île flottante : textures, matériaux, relief, collisions, ciel et ambiances, eau, herbe, papillons.
 
