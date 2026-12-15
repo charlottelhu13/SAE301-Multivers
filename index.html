@@ -1,0 +1,90 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Multivers Escape · Hall des portails</title>
+<meta name="description" content="Hall des portails de Multivers Escape : une île flottante en 3D avec six portails vers des univers de la culture pop.">
+<link rel="icon" href="data:,">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@500;600;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="css/hall.css">
+</head>
+<body class="intro">
+
+<div id="loader" role="status" aria-live="polite">
+  <p id="loadTxt">Chargement du multivers…</p>
+  <div class="bar"><i id="loadBar"></i></div>
+</div>
+
+<canvas id="c" tabindex="0" aria-label="Île flottante en 3D avec six portails. Utilise les flèches pour marcher et Entrée pour entrer dans un portail."></canvas>
+
+<header class="hud glass brand"><h1>Multivers Escape</h1><p id="brandSub">Hall des portails · choisis ton univers d'entrée</p></header>
+<div class="hud glass mapbox" aria-hidden="true"><canvas id="map" width="336" height="336"></canvas></div>
+<div class="hud tools">
+  <button class="btn" id="btnAmb" title="Changer l'ambiance du hall">Ambiance : Jour</button>
+  <button class="btn ghost" id="btnSet" aria-expanded="false" aria-controls="settings">Réglages</button>
+</div>
+<div class="hud glass" id="settings" hidden role="dialog" aria-label="Réglages">
+  <h2>Réglages</h2>
+  <div class="row" role="group" aria-label="Qualité graphique"><span>Qualité</span>
+    <button class="chip" data-q="haute" aria-pressed="true">Haute</button>
+    <button class="chip" data-q="basse" aria-pressed="false">Économe</button></div>
+  <div class="row" role="group" aria-label="Mode de voyage"><span>Mode</span>
+    <button class="chip" data-mode-set="guide" aria-pressed="false">Guidé</button>
+    <button class="chip" data-mode-set="exploration" aria-pressed="false">Exploration</button></div>
+  <div class="row" role="group" aria-label="Quantité d'anecdotes"><span>Anecdotes</span>
+    <button class="chip" data-dens="essentiel" aria-pressed="true">Peu (3)</button>
+    <button class="chip" data-dens="riche" aria-pressed="false">Beaucoup (5)</button></div>
+  <label class="chk"><input type="checkbox" id="optReduce"> Réduire les animations</label>
+  <label class="chk"><input type="checkbox" id="optInvert"> Inverser la caméra verticale</label>
+  <button class="btn" id="setClose">Fermer</button>
+</div>
+<div class="hud glass keys" id="keys">
+  <div><span class="k">↑↓←→</span> ou <span class="k">ZQSD</span> marcher · <span class="k">Maj</span> courir</div>
+  <div><span class="k">Clic + glisser</span> caméra · <span class="k">Molette</span> zoom</div>
+  <div><span class="k">Espace</span> sauter · <span class="k">Entrée</span> entrer · <span class="k">H</span> masquer</div>
+  <div id="padHint">Manette : stick gauche, stick droit, <span class="k">A</span></div>
+</div>
+<div class="hud glass" id="prompt" aria-live="polite"></div>
+<div class="hud glass" id="toast" aria-live="polite"></div>
+
+<div id="warp"></div>
+
+<section class="dialog" id="start" hidden role="dialog" aria-modal="true" aria-labelledby="startT">
+  <p class="tag">Hall des portails</p>
+  <h2 id="startT">Multivers Escape</h2>
+  <p class="lead">Une île flotte au-dessus des nuages. Six portails, six univers. Le premier que tu traverses devient ton univers d'entrée.</p>
+  <fieldset class="modes">
+    <legend>Comment veux-tu voyager ? <span class="req">Choix obligatoire</span></legend>
+    <button type="button" class="mode" data-mode="guide" aria-pressed="false"><b>Mode guidé</b><span>Le multivers choisit ton prochain univers, d'après les goûts des autres voyageurs.</span></button>
+    <button type="button" class="mode" data-mode="exploration" aria-pressed="false"><b>Mode exploration</b><span>À chaque objet-portail trouvé, tu choisis toi-même entre 2 univers.</span></button>
+  </fieldset>
+  <p class="hint" id="modeHint" aria-live="polite">Choisis un mode pour commencer.</p>
+  <button class="btn big" id="btnPlay" disabled>Jouer</button>
+  <p class="ctl small"><span class="k">↑↓←→</span> ou <span class="k">ZQSD</span> marcher · <span class="k">Clic + glisser</span> caméra · <span class="k">Espace</span> sauter · <span class="k">Entrée</span> entrer · manette compatible</p>
+</section>
+
+<section class="dialog" id="arrive" hidden role="dialog" aria-modal="true" aria-labelledby="arriveT">
+  <div class="swatch" aria-hidden="true"></div>
+  <p class="tag">Univers d'entrée choisi</p>
+  <h2 id="arriveT">Minecraft</h2>
+  <p class="lead" id="arriveTxt">La scène de cet univers se chargera ici.</p>
+  <button class="btn big" id="btnBack">Revenir au hall</button>
+</section>
+
+<section class="dialog" id="nogl" hidden role="alert">
+  <h2>Oups</h2>
+  <p class="lead">Ton navigateur ne peut pas afficher la 3D. Tu peux quand même choisir ton univers d'entrée :</p>
+  <div id="noglList" style="display:grid;gap:8px"></div>
+</section>
+
+<nav class="sr" id="srnav" aria-label="Accès direct aux portails"></nav>
+
+<script type="importmap">
+{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.170.0/examples/jsm/"}}
+</script>
+<script type="module" src="js/hall/main.js"></script>
+</body>
+</html>
