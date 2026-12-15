@@ -2,6 +2,9 @@
 
 Une branche par version, fusionnée dans `develop`, puis dans `main` avec un tag `mario-vX.Y.Z`.
 
+## mario-v1.0.0 · `release/mario-1.0`
+Version finale : bundle tout-en-un, README complet.
+
 ## mario-v0.9.0 · `feature/mario-interface`
 Toute l’interface : fenêtres, HUD, anecdotes, carnet des lunes, carte, voyage rapide, réglages, avis, inventaire, skins, récap.
 
