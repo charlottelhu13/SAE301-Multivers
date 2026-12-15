@@ -2,6 +2,9 @@
 
 Une branche par version, fusionnée dans `develop`, puis dans `main` avec un tag `mario-vX.Y.Z`.
 
+## mario-v0.9.0 · `feature/mario-interface`
+Toute l’interface : fenêtres, HUD, anecdotes, carnet des lunes, carte, voyage rapide, réglages, avis, inventaire, skins, récap.
+
 ## mario-v0.8.0 · `feature/mario-contenu-api`
 Points d’intérêt (anecdotes), objet-portail, objet à collectionner, API et données SQL de test.
 
