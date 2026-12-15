@@ -2,6 +2,9 @@
 
 Une branche par version, fusionnée dans `develop`, puis dans `main` avec un tag `mario-vX.Y.Z`.
 
+## mario-v0.7.0 · `feature/mario-lunes-ennemis`
+Les 14 lunes, les ennemis, les balises et le feu d’artifice final.
+
 ## mario-v0.6.0 · `feature/mario-joueur`
 Le Voyageur jouable : modèle, caméra à la 3e personne, déplacements, nage et pouvoirs.
 
