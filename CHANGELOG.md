@@ -2,6 +2,9 @@
 
 Une branche par version, fusionnée dans `develop`, puis dans `main` avec un tag `mario-vX.Y.Z`.
 
+## mario-v0.5.0 · `feature/mario-blocs-pieces`
+Effets, pièces, blocs à frapper et niveau complet (tuyaux, champignons qui font rebondir).
+
 ## mario-v0.4.0 · `feature/mario-decor`
 Le château (on peut y entrer) et l’île-plage (lagon, geyser, phare).
 
