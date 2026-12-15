@@ -118,3 +118,8 @@ body.touch #keys{display:none}
   .row .mcb{padding:8px 10px;font-size:13px}
 }
 @media (prefers-reduced-motion:reduce){*{transition:none!important}}
+
+/* portail du Nether : voile violet quand on se tient dedans */
+#nether{position:fixed;inset:0;z-index:2;pointer-events:none;opacity:0;background:radial-gradient(ellipse at 50% 50%,rgba(150,60,255,.18) 0%,rgba(110,30,200,.55) 60%,rgba(60,0,120,.85) 100%);animation:nether 2.4s ease-in-out infinite alternate}
+@keyframes nether{from{filter:hue-rotate(-12deg)}to{filter:hue-rotate(18deg)}}
+@media (prefers-reduced-motion:reduce){#nether{animation:none}}

@@ -3,6 +3,8 @@ import { RoundedBoxGeometry } from 'three/addons/geometries/RoundedBoxGeometry.j
 import { ImprovedNoise } from 'three/addons/math/ImprovedNoise.js';
 import { CONFIG } from './config.js';
 import { DATA } from './donnees.js';
+import { Sons } from './sons.js';
+import { creerAnimaux } from './animaux.js';
 
 /* =====================================================================
    Multivers Escape · univers Minecraft (Emrys)
@@ -34,6 +36,7 @@ parcours.courant = SLUG;
 const saveParcours = () => { parcours.maj = Date.now(); try { localStorage.setItem(PKEY, JSON.stringify(parcours)); } catch (e) {} };
 saveParcours();
 let reduceMotion = store.reduce ?? matchMedia('(prefers-reduced-motion: reduce)').matches;
+Sons.init(CONFIG.sons, store.sons !== false);
 let invertY = !!store.invert;
 let quality = store.quality === 'basse' ? 'basse' : 'haute';
 let ambKey = ['jour', 'aurore', 'nuit'].includes(store.amb) ? store.amb : 'jour';
@@ -163,6 +166,8 @@ function buildTiles(){
   tile('wallpaper', t => { for (let y = 0; y < 16; y++) for (let x = 0; x < 16; x++) t.set(x, y, t.pick(['#c9b24f', '#d1ba57', '#c3ab48'], [3, 2, 2])); for (let y = 1; y < 16; y += 4) for (let x = 1; x < 16; x += 4) { t.set(x, y, '#b39b3c'); t.set(x + 1, y + 1, '#dcc56a'); } });
   tile('neon', t => t.fill(['#ffffff', '#f6f8ff']));
   tile('gold_block', t => { t.fill(['#f5d142', '#e8c22f', '#fbe06a']); for (let i = 0; i < 16; i++) { t.set(i, 0, '#fff3a8'); t.set(0, i, '#fff3a8'); t.set(i, 15, '#b38a1a'); t.set(15, i, '#b38a1a'); } });
+  tile('obsidian', t => { t.fill(['#0f0b17', '#140e1f', '#0b0812', '#1a1228'], [3, 3, 2, 2]); for (let k = 0; k < 9; k++) { const x = (t.r() * 14) | 0, y = (t.r() * 14) | 0, c = t.pick(['#3b2a5e', '#2c1f47', '#4a3672']); t.set(x, y, c); t.set(x + 1, y, c); if (t.r() < 0.5) t.set(x, y + 1, c); } for (let k = 0; k < 4; k++) t.set((t.r() * 16) | 0, (t.r() * 16) | 0, '#5b4690'); });
+  tile('netherrack', t => { t.fill(['#6e2b2b', '#612424', '#7a3232', '#562020', '#833a3a'], [3, 3, 2, 2, 1]); for (let k = 0; k < 14; k++) { const x = (t.r() * 15) | 0, y = (t.r() * 16) | 0, c = t.pick(['#431818', '#4c1b1b', '#9a4646']); t.set(x, y, c); if (t.r() < 0.6) t.set(x + 1, y, c); } });
   tile('bulb_r', t => t.fill(['#ff3b3b', '#ff6a6a'])); tile('bulb_g', t => t.fill(['#3bff6a', '#7aff9a'])); tile('bulb_b', t => t.fill(['#3b8bff', '#7ab0ff'])); tile('bulb_y', t => t.fill(['#ffd83b', '#ffe67a']));
 }
 let atlas;
@@ -176,8 +181,8 @@ function buildAtlas(){
 }
 
 /* ---------- blocs ---------- */
-const B = { AIR: 0, GRASS: 1, DIRT: 2, STONE: 3, COBBLE: 4, LOG: 5, LEAVES: 6, PLANKS: 7, SAND: 8, WATER: 9, BEDROCK: 10, COAL: 11, IRON: 12, GOLD: 13, DIAMOND: 14, DEEP: 15, GRAVEL: 16, GLASS: 17, BOOKS: 18, CRAFT: 19, TORCH: 20, LAVA: 21, NOTE: 22, WOOL: 23, GLOW: 24, TALLGRASS: 25, POPPY: 26, DANDELION: 27, BRICKS: 28, CHEST: 29, DPLANKS: 30, GOLDB: 31 };
-const NB = 32;
+const B = { AIR: 0, GRASS: 1, DIRT: 2, STONE: 3, COBBLE: 4, LOG: 5, LEAVES: 6, PLANKS: 7, SAND: 8, WATER: 9, BEDROCK: 10, COAL: 11, IRON: 12, GOLD: 13, DIAMOND: 14, DEEP: 15, GRAVEL: 16, GLASS: 17, BOOKS: 18, CRAFT: 19, TORCH: 20, LAVA: 21, NOTE: 22, WOOL: 23, GLOW: 24, TALLGRASS: 25, POPPY: 26, DANDELION: 27, BRICKS: 28, CHEST: 29, DPLANKS: 30, GOLDB: 31, OBSIDIAN: 32, NETHERRACK: 33 };
+const NB = 40;
 const SOLID = new Uint8Array(NB), OPAQUE = new Uint8Array(NB), KIND = new Array(NB).fill('cube'), EMIT = new Uint8Array(NB), SKYCOST = new Uint8Array(NB).fill(1);
 for (let b = 1; b < NB; b++) { SOLID[b] = 1; OPAQUE[b] = 1; }
 for (const b of [B.LEAVES, B.GLASS]) OPAQUE[b] = 0;
@@ -200,7 +205,7 @@ function initTexOf(){
   TEXOF[B.GLASS] = TL.glass; TEXOF[B.BOOKS] = { top: TL.planks, side: TL.bookshelf }; TEXOF[B.CRAFT] = { top: TL.craft_top, bottom: TL.planks, side: TL.craft_side };
   TEXOF[B.TORCH] = TL.torch; TEXOF[B.LAVA] = TL.lava; TEXOF[B.NOTE] = TL.note; TEXOF[B.WOOL] = TL.wool; TEXOF[B.GLOW] = TL.glow;
   TEXOF[B.TALLGRASS] = TL.tallgrass; TEXOF[B.POPPY] = TL.poppy; TEXOF[B.DANDELION] = TL.dandelion; TEXOF[B.BRICKS] = TL.bricks;
-  TEXOF[B.CHEST] = { top: TL.chest_side, side: TL.chest_side, front: TL.chest_front }; TEXOF[B.DPLANKS] = TL.planks_dark; TEXOF[B.GOLDB] = TL.gold_block;
+  TEXOF[B.CHEST] = { top: TL.chest_side, side: TL.chest_side, front: TL.chest_front }; TEXOF[B.DPLANKS] = TL.planks_dark; TEXOF[B.GOLDB] = TL.gold_block; TEXOF[B.OBSIDIAN] = TL.obsidian; TEXOF[B.NETHERRACK] = TL.netherrack;
 }
 
 /* ---------- monde : un morceau de 64×64 blocs qui flotte au-dessus des nuages ---------- */
@@ -214,6 +219,8 @@ const HM = new Int16Array(WX * WZ);
 const perlin = new ImprovedNoise();
 const n2 = (x, z) => perlin.noise(x, z, 1.7);
 const fbm2 = (x, z) => n2(x, z) * 0.6 + n2(x * 2.1, z * 2.1) * 0.3 + n2(x * 4.3, z * 4.3) * 0.1;
+// portail du Nether : coin gauche quand on arrive, cadre d'obsidienne 4×5 tourné vers le point d'arrivée
+const NETHER = { x: 6, z0: 55, z1: 58, y: 27 };
 const LAKE = { x: 49, z: 35, level: 24 }, CABIN = { x0: 34, x1: 40, z0: 14, z1: 20, y: 27 }, SPAWN = { x: 32.5, z: 57.5 };
 function heightAt(x, z){
   let h = 26 + fbm2(x * 0.06, z * 0.06) * 5;
@@ -314,6 +321,22 @@ function generate(){
     const h = HM[z * WX + x]; if (get(x, h, z) !== B.GRASS || get(x, h + 1, z) !== B.AIR) continue;
     const u = r(); if (Math.hypot(x - SPAWN.x, z - SPAWN.z) < 4) continue;
     if (u < 0.09) set(x, h + 1, z, B.TALLGRASS); else if (u < 0.105) set(x, h + 1, z, B.POPPY); else if (u < 0.12) set(x, h + 1, z, B.DANDELION);
+  }
+  // portail du Nether : terrain aplani, un peu de netherrack au pied, cadre d'obsidienne
+  { const N = NETHER, cz = (N.z0 + N.z1) / 2;
+    for (let z = N.z0 - 4; z <= N.z1 + 4; z++) for (let x = N.x - 4; x <= N.x + 4; x++) {
+      const e = ((x + 0.5 - (N.x + 0.5)) / 3.6) ** 2 + ((z + 0.5 - (cz + 0.5)) / 4.6) ** 2; if (e > 1) continue;
+      for (let y = N.y - 4; y < N.y - 1; y++) if (!SOLID[get(x, y, z)]) set(x, y, z, B.DIRT);
+      const hh = (Math.imul(x, 374761393) ^ Math.imul(z, 668265263) ^ Math.imul(x * z, 1274126177)) >>> 0, nr = Math.hypot(x - N.x, z - cz) < 2.7 - (hh % 13) / 13 && (hh >>> 8) % 100 < 55;
+      set(x, N.y - 1, z, nr ? B.NETHERRACK : B.GRASS);
+      for (let y = N.y; y < N.y + 9; y++) set(x, y, z, B.AIR);
+      HM[z * WX + x] = N.y - 1;
+    }
+    for (let z = N.z0; z <= N.z1; z++) for (let y = N.y; y <= N.y + 4; y++) {
+      const cadre = z === N.z0 || z === N.z1 || y === N.y || y === N.y + 4;
+      set(N.x, y, z, cadre ? B.OBSIDIAN : B.AIR);
+      if (!cadre) EXTRA_LIGHT.push([N.x, y, z, 11]); // le portail éclaire autour de lui (niveau 11, comme dans le jeu)
+    }
   }
   for (const [x, y, z] of TORCHES) if (get(x, y, z) === B.AIR && SOLID[get(x, y - 1, z)]) set(x, y, z, B.TORCH);
   // cellules des points : air (le modèle est un objet à part)
@@ -747,6 +770,7 @@ function updateChips(){
   document.querySelectorAll('[data-mode]').forEach(b => b.setAttribute('aria-pressed', String(b.dataset.mode === parcours.mode)));
   document.querySelectorAll('[data-dens]').forEach(b => b.setAttribute('aria-pressed', String(b.dataset.dens === parcours.densite)));
   document.querySelectorAll('[data-q]').forEach(b => b.setAttribute('aria-pressed', String(b.dataset.q === quality)));
+  document.querySelectorAll('[data-snd]').forEach(b => b.setAttribute('aria-pressed', String((b.dataset.snd === 'on') === Sons.actif)));
   $('#optReduce').checked = reduceMotion; $('#optInvert').checked = invertY;
 }
 function updateProgress(){
@@ -830,11 +854,11 @@ function markDone(p){
 // son : bloc musical en synthèse (aucun fichier audio)
 let actx = null, voices = [];
 function playNote(n, inst, oct){
-  actx = actx || new (window.AudioContext || window.webkitAudioContext)();
-  const f = 185 * Math.pow(2, n / 12 + oct), t0 = actx.currentTime, g = actx.createGain(); g.connect(actx.destination);
+  actx = Sons.ensure(); if (!actx) return;
+  const f = 185 * Math.pow(2, n / 12 + oct), t0 = actx.currentTime, g = actx.createGain(); g.connect(Sons.sortie());
   const add = (type, mul, vol, dec) => { const o = actx.createOscillator(), og = actx.createGain(); o.type = type; o.frequency.value = f * mul; og.gain.setValueAtTime(vol, t0); og.gain.exponentialRampToValueAtTime(0.0001, t0 + dec); o.connect(og).connect(g); o.start(t0); o.stop(t0 + dec + 0.05); voices.push(o); };
   if (inst === 'cloches') { add('sine', 1, 0.28, 1.6); add('sine', 2.76, 0.08, 0.9); add('sine', 5.4, 0.04, 0.5); }
-  else if (inst === 'guitare') { const lp = actx.createBiquadFilter(); lp.type = 'lowpass'; lp.frequency.value = 1800; g.disconnect(); g.connect(lp).connect(actx.destination); add('sawtooth', 1, 0.16, 0.7); add('triangle', 2, 0.06, 0.4); }
+  else if (inst === 'guitare') { const lp = actx.createBiquadFilter(); lp.type = 'lowpass'; lp.frequency.value = 1800; g.disconnect(); g.connect(lp).connect(Sons.sortie()); add('sawtooth', 1, 0.16, 0.7); add('triangle', 2, 0.06, 0.4); }
   else { add('triangle', 1, 0.25, 0.9); add('sine', 2, 0.07, 0.5); }
 }
 function stopNotes(){ voices.forEach(o => { try { o.stop(); } catch (e) {} }); voices = []; }
@@ -913,6 +937,7 @@ $('#btnSet').addEventListener('click', () => { updateChips(); openW('#wSet'); })
 document.querySelectorAll('[data-amb]').forEach(b => b.addEventListener('click', () => { ambKey = b.dataset.amb; store.amb = ambKey; saveStore(); applyAmb(); }));
 document.querySelectorAll('[data-mode]').forEach(b => b.addEventListener('click', async () => { parcours.mode = b.dataset.mode; store.mode = parcours.mode; saveStore(); saveParcours(); suivants = await Api.suivant(); updateChips(); toast(MODES[parcours.mode] + ' activé.'); }));
 document.querySelectorAll('[data-dens]').forEach(b => b.addEventListener('click', async () => { if (parcours.densite === b.dataset.dens) return; parcours.densite = b.dataset.dens; store.densite = parcours.densite; saveStore(); saveParcours(); await rebuildPoints(); updateChips(); toast(parcours.densite === 'riche' ? 'Beaucoup d’anecdotes : 5 dans cette scène.' : 'Peu d’anecdotes : 3 dans cette scène.'); }));
+document.querySelectorAll('[data-snd]').forEach(b => b.addEventListener('click', () => { Sons.setActif(b.dataset.snd === 'on'); store.sons = Sons.actif; saveStore(); updateChips(); if (Sons.actif) Sons.joue('mouton', { vol: 0.5 }); }));
 document.querySelectorAll('[data-q]').forEach(b => b.addEventListener('click', () => { quality = b.dataset.q; store.quality = quality; saveStore(); applyQuality(); updateChips(); }));
 $('#optReduce').addEventListener('change', e => { reduceMotion = e.target.checked; store.reduce = reduceMotion; saveStore(); });
 $('#optInvert').addEventListener('change', e => { invertY = e.target.checked; store.invert = invertY; saveStore(); });
@@ -932,7 +957,7 @@ function applyQuality(){
 let mapBase = null;
 function buildMap(){
   const c = document.createElement('canvas'); c.width = c.height = 64; const x = c.getContext('2d'), im = x.createImageData(64, 64);
-  const COL = { [B.GRASS]: '#6aa83c', [B.SAND]: '#dcd3a1', [B.WATER]: '#3a6fe0', [B.STONE]: '#8a8a8a', [B.LEAVES]: '#2f6b23', [B.DPLANKS]: '#6b4e2e', [B.GRAVEL]: '#8a8480', [B.COBBLE]: '#777', [B.DIRT]: '#86603f', [B.LOG]: '#6b5132' };
+  const COL = { [B.GRASS]: '#6aa83c', [B.SAND]: '#dcd3a1', [B.WATER]: '#3a6fe0', [B.STONE]: '#8a8a8a', [B.LEAVES]: '#2f6b23', [B.DPLANKS]: '#6b4e2e', [B.GRAVEL]: '#8a8480', [B.COBBLE]: '#777', [B.DIRT]: '#86603f', [B.LOG]: '#6b5132', [B.OBSIDIAN]: '#1a1228', [B.NETHERRACK]: '#6e2b2b' };
   for (let z = 0; z < 64; z++) for (let xx = 0; xx < 64; xx++) {
     let y = WY - 1, b = 0; for (; y >= 0; y--) { b = get(xx, y, z); if (b && KIND[b] !== 'cross' && b !== B.TORCH) break; }
     const k = hex(COL[b] || '#7a7a7a'), sh = 0.75 + (y - 20) / 60, i = (z * 64 + xx) * 4; im.data[i] = k[0] * sh; im.data[i + 1] = k[1] * sh; im.data[i + 2] = k[2] * sh; im.data[i + 3] = 255;
@@ -943,6 +968,8 @@ function drawMap(){
   const c = $('#map'), x = c.getContext('2d'); x.imageSmoothingEnabled = false; x.drawImage(mapBase, 0, 0, 128, 128);
   const dot = (px, pz, col, s = 6) => { x.fillStyle = '#000'; x.fillRect(px * 2 - s / 2 - 1, pz * 2 - s / 2 - 1, s + 2, s + 2); x.fillStyle = col; x.fillRect(px * 2 - s / 2, pz * 2 - s / 2, s, s); };
   dot(MINE[0][0], MINE[0][2], '#2b2b2b', 8); x.fillStyle = '#ddd'; x.fillRect(MINE[0][0] * 2 - 1, MINE[0][2] * 2 - 3, 2, 6); x.fillRect(MINE[0][0] * 2 - 3, MINE[0][2] * 2 - 3, 6, 2);
+  x.fillStyle = '#000'; x.fillRect(NETHER.x * 2 - 1, NETHER.z0 * 2 - 1, 4, (NETHER.z1 - NETHER.z0 + 1) * 2 + 2); x.fillStyle = '#9b3dff'; x.fillRect(NETHER.x * 2, NETHER.z0 * 2, 2, (NETHER.z1 - NETHER.z0 + 1) * 2);
+  if (animaux) for (const a of animaux.list) dot(a.x, a.z, a.type === 'vache' ? '#5a3d2b' : a.type === 'cochon' ? '#f19c9a' : '#f4f4f4', 5);
   for (const p of points) { if (p.portal) { if (hintGiven || p.found) dot(p.x + 0.5, p.z + 0.5, '#c66bff', 7); continue; } dot(p.x + 0.5, p.z + 0.5, p.done ? '#5cff5c' : '#ffd23a'); }
   x.save(); x.translate(P.pos.x * 2, P.pos.z * 2); x.rotate(-P.facing + Math.PI); x.fillStyle = '#fff'; x.strokeStyle = '#000'; x.lineWidth = 1.5; x.beginPath(); x.moveTo(0, -6); x.lineTo(4.5, 5); x.lineTo(-4.5, 5); x.closePath(); x.fill(); x.stroke(); x.restore();
 }
@@ -977,6 +1004,7 @@ renderer.domElement.addEventListener('wheel', e => { camDist = clamp(camDist + e
 const ray = new THREE.Raycaster(), mv2 = new THREE.Vector2();
 function clickPick(e){
   mv2.set(e.clientX / innerWidth * 2 - 1, -(e.clientY / innerHeight) * 2 + 1); ray.setFromCamera(mv2, camera);
+  if (animaux && animaux.toucher(ray)) return;
   let best = null;
   for (const p of points) { const d = ray.ray.distanceToPoint(p.at); const dp = p.at.distanceTo(P.pos); if (d < 0.9 && dp < 9 && (!best || d < best.d)) best = { p, d }; }
   if (best) interact(best.p);
@@ -1044,6 +1072,7 @@ function updatePlayer(dt, t){
   if (!collides(P.pos.x, ny, P.pos.z)) { P.pos.y = ny; P.onGround = false; }
   else { if (P.vy < 0) { if (P.vy < -14) P.squash = 1; P.pos.y = Math.floor(ny) + 1; P.onGround = true; } else P.pos.y = Math.floor(ny + PH) - PH - 0.001; P.vy = 0; }
   if (!P.onGround && P.vy <= 0 && collides(P.pos.x, P.pos.y - 0.05, P.pos.z)) P.onGround = true;
+  if (animaux) animaux.repousser(collides);
   if (get(Math.floor(P.pos.x), Math.floor(P.pos.y + 0.2), Math.floor(P.pos.z)) === B.LAVA) { P.pos.set(CAVE.x - 3, CAVE.floor, CAVE.z + 2); P.vy = 0; toast('Aïe, la lave ! Tu reprends pied au bord de la grotte.'); }
   if (P.pos.y < -30) { spawn(); toast('Tu es tombé du monde ! Retour au point d’arrivée.'); }
   if (len > 0.05) { let d = Math.atan2(mx, mz) - P.facing; d = Math.atan2(Math.sin(d), Math.cos(d)); P.facing += d * (1 - Math.exp(-14 * dt)); }
@@ -1115,6 +1144,70 @@ function showNoGL(){
   $('#noglList').innerHTML = list.map(a => `<div class="srcs"><h3>${esc(a.titre)}</h3>${a.type === 'quiz' ? `<p>${esc(a.donnees_interaction.question)}</p>` : ''}<p>${esc(a.contenu)}</p><ul>${a.sources.map(s => `<li><a href="${esc(s.url)}" target="_blank" rel="noopener">${esc(s.titre)}</a></li>`).join('')}</ul></div>`).join('');
 }
 
+/* ---------- portail du Nether : surface animée, particules, effet quand on se tient dedans ---------- */
+let nether = null;
+function buildNether(){
+  const N = NETHER, w = N.z1 - N.z0 - 1, h = 3;
+  const mat = new THREE.ShaderMaterial({
+    uniforms: { uTime: terrainU.uTime, uFogC: terrainU.uFogC, uFogN: terrainU.uFogN, uFogF: terrainU.uFogF },
+    transparent: true, depthWrite: false, side: THREE.DoubleSide,
+    vertexShader: `varying vec2 vUv; varying float vD; void main(){ vUv = uv; vec4 mv = modelViewMatrix * vec4(position, 1.0); vD = -mv.z; gl_Position = projectionMatrix * mv; }`,
+    fragmentShader: `uniform float uTime, uFogN, uFogF; uniform vec3 uFogC; varying vec2 vUv; varying float vD;
+      float h(vec2 p){ return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453); }
+      void main(){
+        vec2 px = floor(vUv * vec2(${w * 16}.0, ${h * 16}.0)), b = px / 16.0, c = fract(b) - 0.5;
+        float t = uTime, r = length(c), a = atan(c.y, c.x);
+        float sw = sin(a * 2.0 + r * 20.0 - t * 2.6) * 0.5 + 0.5;
+        float wv = sin(b.x * 2.7 + b.y * 1.9 + t * 1.3) * 0.5 + 0.5;
+        float v = mix(sw, wv, 0.4) + (h(px + floor(t * 6.0)) - 0.5) * 0.18;
+        vec3 col = mix(vec3(0.26, 0.05, 0.56), vec3(0.55, 0.2, 0.95), smoothstep(0.25, 0.75, v));
+        col = mix(col, vec3(0.86, 0.66, 1.0), smoothstep(0.86, 1.02, v));
+        col = mix(col, uFogC, smoothstep(uFogN, uFogF, vD));
+        gl_FragColor = vec4(col, 0.8);
+      }` });
+  const g = new THREE.Group();
+  const plane = new THREE.Mesh(new THREE.PlaneGeometry(w, h), mat); plane.rotation.y = Math.PI / 2; plane.position.set(N.x + 0.5, N.y + 1 + h / 2, N.z0 + 1 + w / 2); plane.renderOrder = 3; g.add(plane);
+  const n = 42, pos = new Float32Array(n * 3), vel = [];
+  const respawn = i => { pos[i * 3] = N.x + 0.5 + (Math.random() < 0.5 ? -1 : 1) * rr(0.4, 1.6); pos[i * 3 + 1] = N.y + rr(0.2, 4.2); pos[i * 3 + 2] = rr(N.z0 + 0.3, N.z1 + 0.7); vel[i] = rr(0.25, 0.6); };
+  for (let i = 0; i < n; i++) respawn(i);
+  const pg = new THREE.BufferGeometry(); pg.setAttribute('position', new THREE.BufferAttribute(pos, 3));
+  const pts = new THREE.Points(pg, new THREE.PointsMaterial({ color: '#b36bff', size: 0.09, transparent: true, opacity: 0.9, depthWrite: false })); g.add(pts);
+  scene.add(g);
+  nether = { g, pts, pos, vel, respawn, t: 0, in: false, dit: false, c: new V3(N.x + 0.5, N.y + 2.5, (N.z0 + N.z1 + 1) / 2) };
+}
+const ecoute = () => ({ x: P.pos.x, z: P.pos.z, rx: Math.cos(camYaw), rz: -Math.sin(camYaw) });
+function updateNether(dt, t){
+  if (!nether) return;
+  const N = NETHER, a = nether.pts.geometry.attributes.position, cx = N.x + 0.5, m = reduceMotion ? 0.3 : 1;
+  for (let i = 0; i < nether.vel.length; i++) {
+    let x = a.getX(i), y = a.getY(i); const dx = cx - x;
+    x += Math.sign(dx) * nether.vel[i] * dt * m; y += dt * 0.25 * m;
+    if (Math.abs(cx - x) < 0.08 || y > N.y + 4.6) nether.respawn(i); else { a.setX(i, x); a.setY(i, y); }
+  }
+  a.needsUpdate = true;
+  // bourdonnement selon la distance
+  const L = ecoute(), dx = nether.c.x - L.x, dz = nether.c.z - L.z, d = Math.hypot(dx, dz);
+  Sons.portail(state === 'play' ? 0.42 * Math.pow(Math.max(0, 1 - d / 13), 2) : 0, d > 0.01 ? (dx * L.rx + dz * L.rz) / d : 0);
+  // se tenir dans le portail : écran violet qui ondule (le Nether reste fermé pendant la visite)
+  const inside = state === 'play' && Math.abs(P.pos.x - cx) < 0.55 && P.pos.z > N.z0 + 1 && P.pos.z < N.z1 && P.pos.y >= N.y + 0.9 && P.pos.y < N.y + 3;
+  if (inside && !nether.in) Sons.joue('portail_entree', { vol: 0.8 });
+  nether.in = inside;
+  nether.t = clamp(nether.t + (inside ? dt : -dt * 1.5), 0, 3.2);
+  const k = Math.min(1, nether.t / 3);
+  $('#nether').style.opacity = k.toFixed(3);
+  renderer.domElement.style.transform = k > 0.01 && !reduceMotion ? `scale(${1 + 0.03 * k}) skewX(${(Math.sin(t * 2.1) * 2.2 * k).toFixed(2)}deg)` : '';
+  if (nether.t >= 3 && !nether.dit) { nether.dit = true; toast('Le portail vibre… mais le Nether reste fermé pendant la visite. Retourne explorer le monde en blocs !', 5000); announce('Le portail du Nether est fermé pendant la visite.'); }
+  if (nether.t <= 0) nether.dit = false;
+}
+
+/* ---------- animaux ---------- */
+let animaux = null;
+const interditAnimaux = (x, z) =>
+  (x >= NETHER.x - 2 && x <= NETHER.x + 2 && z >= NETHER.z0 - 2 && z <= NETHER.z1 + 2) ||
+  (x >= CABIN.x0 - 1 && x <= CABIN.x1 + 1 && z >= CABIN.z0 - 1 && z <= CABIN.z1 + 1) ||
+  Math.hypot(x + 0.5 - MINE[0][0], z + 0.5 - MINE[0][2]) < 4 || z < 4 ||
+  points.some(p => Math.abs(p.x - x) <= 1 && Math.abs(p.z - z) <= 1);
+
 /* ---------- construction ---------- */
 async function build(){
   setLoad('Peinture des blocs…', 8); await tick();
@@ -1135,6 +1228,9 @@ async function build(){
   scene.add(terrainMesh, waterMesh);
   // les accessoires sont reconstruits avec la lumière finale
   await rebuildPoints();
+  buildNether();
+  animaux = creerAnimaux({ scene, get, groundY, SOLID, B, P, interdit: interditAnimaux, ecoute, reduceMotion: () => reduceMotion },
+    [{ type: 'mouton', x: 20.5, z: 50.5 }, { type: 'vache', x: 15.5, z: 44.5, vitesse: 0.9 }, { type: 'cochon', x: 40.5, z: 55.5, vitesse: 1.1 }]);
   setLoad('Dernières finitions…', 92); await tick();
   buildMap(); spawn(); updateChips(); applyQuality(); buildSrNav(); updateProgress();
   Api.entrer();
@@ -1151,6 +1247,6 @@ function frame(){
   requestAnimationFrame(frame);
   const dt = Math.min(0.05, clock.getDelta()); tm += dt;
   if (state === 'play') updatePlayer(dt, tm); else if (state === 'warp') updateWarp(dt);
-  updateCamera(dt); updateWorld(dt, tm); drawMap();
+  updateCamera(dt); updateWorld(dt, tm); if (animaux) animaux.update(dt, tm, state === 'play'); updateNether(dt, tm); drawMap();
   renderer.render(scene, camera);
 }

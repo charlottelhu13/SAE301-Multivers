@@ -1,10 +1,12 @@
 /* Multivers Escape · Minecraft — configuration
    - api : URL de l'API REST du cahier des charges (null = données locales + localStorage)
    - hall : page du hall des portails
-   - pages : pages des autres univers, quand elles existeront */
+   - pages : pages des autres univers, quand elles existeront
+   - sons : facultatif, vos propres fichiers audio (sinon les cris sont synthétisés par le code) */
 
 export const CONFIG = {
   api: null,               // ex. '/api'
   hall: 'index.html',      // ex. 'index.php'
   pages: {},               // ex. { backrooms: 'backrooms.html' }
+  sons: {},                // ex. { mouton: ['sons/mouton1.ogg', 'sons/mouton2.ogg'], vache: 'sons/vache.ogg', cochon: 'sons/cochon.ogg' }
 };
