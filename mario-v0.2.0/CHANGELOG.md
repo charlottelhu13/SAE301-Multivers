@@ -1,0 +1,9 @@
+# Journal des versions · univers Mario
+
+Une branche par version, fusionnée dans `develop`, puis dans `main` avec un tag `mario-vX.Y.Z`.
+
+## mario-v0.2.0 · `feature/mario-commandes-son`
+Commandes (clavier AZERTY/QWERTY, souris, tactile, manette), bruitages et musique.
+
+## mario-v0.1.0 · `feature/mario-base`
+Base : page, styles, données, état du jeu et moteur de rendu (scène de test).
