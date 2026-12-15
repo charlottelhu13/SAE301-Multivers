@@ -2,6 +2,9 @@
 
 Une branche par version, fusionnée dans `develop`, puis dans `main` avec un tag `mario-vX.Y.Z`.
 
+## mario-v0.8.0 · `feature/mario-contenu-api`
+Points d’intérêt (anecdotes), objet-portail, objet à collectionner, API et données SQL de test.
+
 ## mario-v0.7.0 · `feature/mario-lunes-ennemis`
 Les 14 lunes, les ennemis, les balises et le feu d’artifice final.
 
