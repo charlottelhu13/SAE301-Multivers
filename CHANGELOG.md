@@ -2,6 +2,9 @@
 
 Une branche par version, fusionnée dans `develop`, puis dans `main` avec un tag `mario-vX.Y.Z`.
 
+## mario-v0.6.0 · `feature/mario-joueur`
+Le Voyageur jouable : modèle, caméra à la 3e personne, déplacements, nage et pouvoirs.
+
 ## mario-v0.5.0 · `feature/mario-blocs-pieces`
 Effets, pièces, blocs à frapper et niveau complet (tuyaux, champignons qui font rebondir).
 
