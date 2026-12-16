@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Minecraft · Multivers Escape</title>
-<meta name="description" content="Univers Minecraft de Multivers Escape : un monde en blocs à explorer en 3D, avec des anecdotes rares et sourcées, et un objet-portail caché au fond de la mine.">
+<meta name="description" content="Univers Minecraft de Multivers Escape : un monde en blocs à explorer en 3D, avec des anecdotes rares et sourcées, et un portail vers le Nether où se cache l’objet-portail.">
 <link rel="icon" href="data:,">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@500;600;700&family=Press+Start+2P&display=swap" rel="stylesheet">
@@ -16,14 +16,14 @@
 
 <header class="hud dark" id="brand">
   <h1>Minecraft</h1>
-  <p>Monde en blocs · trouve les anecdotes, puis l’objet-portail caché.</p>
+  <p id="brandSous">Monde en blocs · trouve les anecdotes, puis l’objet-portail caché.</p>
   <div class="chips"><span class="chip acc" id="chipEntree">Entrée : …</span><span class="chip" id="chipMode">Mode …</span><span class="chip" id="chipDens">Anecdotes …</span></div>
 </header>
 
 <div class="hud" id="tools">
   <div class="dark" id="prog" aria-live="polite"><span id="progTxt">Anecdotes 0/3</span><span class="gems" id="gems" aria-hidden="true"></span></div>
   <div class="carte"><div class="carte-btns"><button class="mcb oeil" id="btnVue" aria-pressed="false" title="Vue épurée (V)"></button><button class="mcb skin-btn" id="btnSkin" aria-haspopup="dialog" aria-label="Mon personnage : changer de skin" title="Mon personnage (→ sur la manette)"></button></div>
-  <canvas id="map" width="128" height="128" aria-label="Carte du monde vue de dessus : ta position, les anecdotes et l’entrée de la mine" role="img"></canvas></div>
+  <canvas id="map" width="128" height="128" aria-label="Carte du monde vue de dessus : ta position, les anecdotes, l’entrée de la mine et le portail du Nether" role="img"></canvas></div>
   <div class="row">
     <button class="mcb" id="btnAvis">Noter l’univers</button>
     <button class="mcb" id="btnInv" aria-haspopup="dialog" title="Inventaire (touche I)">Inventaire <span class="badge" id="invBadge">0/6</span></button>

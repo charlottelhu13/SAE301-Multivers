@@ -25,7 +25,7 @@ export function statsParcours(){
     avis: Object.values(p.avis || {}).filter(a => a && a.texte).length,
     objets: c.n, objetsTotal: c.total, trouves: Object.keys(inv.objets || {}),
     duree: Math.max(0, fin - (p.debut || fin)),
-    distance: Math.round(s.distance || 0), sauts: s.sauts || 0, peche: s.peche || 0, minerais: s.minerais || 0, portails: s.portails || 0, lunes: s.lunes || 0, pieces: s.pieces || 0, gaufres: s.gaufres || 0, frayeurs: s.frayeurs || 0,
+    distance: Math.round(s.distance || 0), sauts: s.sauts || 0, peche: s.peche || 0, minerais: s.minerais || 0, portails: s.portails || 0, lunes: s.lunes || 0, pieces: s.pieces || 0, gaufres: s.gaufres || 0, frayeurs: s.frayeurs || 0, nether: s.nether || 0,
     date: new Date(fin)
   };
 }
@@ -166,9 +166,9 @@ export async function dessinerCarte(st, prof, perso, pct){
     const im = icones[i]; if (!im) return;
     x.globalAlpha = st.trouves.includes(o.id) ? 1 : 0.18; x.drawImage(im, ix + 5, 1227, 48, 48); x.globalAlpha = 1;
   });
-  // trouvailles propres aux univers (lunes et pièces de Mario, minerais de Minecraft, gaufres et frayeurs de Stranger Things)
+  // trouvailles propres aux univers (lunes et pièces de Mario, minerais et voyages dans le Nether de Minecraft, gaufres et frayeurs de Stranger Things)
   const pl = (n, mot) => `${n} ${mot}${n > 1 ? 's' : ''}`;
-  const extras = [st.lunes && pl(st.lunes, 'lune'), st.pieces && pl(st.pieces, 'pièce'), st.minerais && pl(st.minerais, 'minerai'), st.gaufres && pl(st.gaufres, 'gaufre'), st.frayeurs && pl(st.frayeurs, 'frayeur')].filter(Boolean);
+  const extras = [st.lunes && pl(st.lunes, 'lune'), st.pieces && pl(st.pieces, 'pièce'), st.minerais && pl(st.minerais, 'minerai'), st.gaufres && pl(st.gaufres, 'gaufre'), st.frayeurs && pl(st.frayeurs, 'frayeur'), st.nether && pl(st.nether, 'voyage') + ' dans le Nether'].filter(Boolean);
   if (extras.length) { // sur une ou deux lignes, à droite des objets
     x.font = F(21, 600); x.fillStyle = 'rgba(255,255,255,.85)'; x.textAlign = 'right';
     const lignes = []; let l = ''; for (const e of extras) { const t = l ? l + ' · ' + e : e; if (l && x.measureText(t).width > 320) { lignes.push(l); l = e; } else l = t; } lignes.push(l);
