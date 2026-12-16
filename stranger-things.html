@@ -71,6 +71,19 @@
   <div id="tbtn"><button class="btn" id="tLampe" aria-pressed="false" aria-label="Lampe torche">Lampe</button><button class="btn" id="tJump" aria-label="Sauter">Sauter</button><button class="btn" id="tAct" aria-label="Interagir">Agir</button></div>
 </div>
 
+<!-- fenêtre d'anecdote -->
+<div class="win" id="wAnec" hidden><section class="panel" role="dialog" aria-modal="true" aria-labelledby="anT">
+  <button class="btn x" data-close aria-label="Fermer">✕</button>
+  <div id="anTags"></div>
+  <h2 id="anT" tabindex="-1"></h2>
+  <div id="anBody"></div>
+  <div class="srcs" id="anSrc"></div>
+  <div class="react" role="group" aria-label="Ta réaction à cette anecdote"><span>Ton avis :</span>
+    <button class="btn" data-r="nul" aria-pressed="false">Nul</button>
+    <button class="btn" data-r="bien" aria-pressed="false">Bien</button>
+    <button class="btn" data-r="incroyable" aria-pressed="false">Incroyable</button>
+  </div>
+</section></div>
 
 <!-- objet-portail -->
 <div class="win" id="wPortal" hidden><section class="panel" role="dialog" aria-modal="true" aria-labelledby="poT">
