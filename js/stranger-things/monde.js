@@ -3,7 +3,8 @@
    Tout le décor fixe est fusionné par matériau (peu d'appels de dessin) ; les collisions sont enregistrées au fur et à mesure.
    Coordonnées en mètres : x vers l'est, z vers le sud. L'arrivée est au sud de la rue principale (0, 90). */
 import * as THREE from 'three';
-import { mulberry32, clamp, lerp, smooth, bruit2, boite, dalle, matrice, Lot, std, envers, U } from './outils.js';
+import { mulberry32, clamp, lerp, smooth, bruit2, boite, dalle, matrice, Lot, std, envers, decal, U, DECOUPE } from './outils.js';
+const DECOUPE_SOL = DECOUPE;
 import { enseigne } from './textures.js';
 
 export const CENTRE = { x: 0, z: -8 }, ILE = { A: 125, B: 122 };
@@ -51,46 +52,61 @@ export const distChemin = (x, z) => { let d = 1e9; for (const c of CHEMINS) for 
 /* ---------- construction ---------- */
 export function construireMonde(ctx){
   const { scene, T, col, qualite } = ctx, PERF = qualite === 'performance';
-  const n2 = bruit2(83), lot = new Lot(), elec = [], interieurs = [], lampes = [], vitres = [];
+  const n2 = bruit2(83), lot = new Lot(48), elec = [], interieurs = [], lampes = [], vitres = [];
   const rnd = mulberry32(1983);
   const R = (a, b) => a + rnd() * (b - a);
 
   /* matériaux */
   // couleurs unies : un matériau de base par type de surface, la couleur est portée par les sommets (bien moins d'appels de dessin)
   const bases = new Map();
-  const C = (hex, o = {}, e = {}) => { const k = JSON.stringify(o) + JSON.stringify(e); if (!bases.has(k)) bases.set(k, std(Object.assign({ vertexColors: true }, o), e)); return { teinte: true, base: bases.get(k), color: new THREE.Color(hex) }; };
+  const cleO = o => JSON.stringify(o, (k, v) => v && v.isTexture ? v.uuid : v);
+  const C = (hex, o = {}, e = {}) => { const k = cleO(o) + cleO(e); if (!bases.has(k)) bases.set(k, std(Object.assign({ vertexColors: true }, o), e)); return { teinte: true, base: bases.get(k), color: new THREE.Color(hex) }; };
+  const NT = (t, k = 1) => ({ map: t.map, normalMap: t.normal || null, normalScale: new THREE.Vector2(k, k) });
+  // sol : mélange de quatre textures (herbe, feuilles mortes, terre, roche) selon des poids portés par les sommets
+  const terrainMat = new THREE.MeshStandardMaterial({ vertexColors: true, map: T.herbe.map, normalMap: T.litiere.normal, normalScale: new THREE.Vector2(0.55, 0.55), roughness: 0.96 });
+  terrainMat.onBeforeCompile = sh => {
+    sh.uniforms.tLit = { value: T.litiere.map }; sh.uniforms.tTerre = { value: T.terre.map }; sh.uniforms.tRoche = { value: T.roche.map };
+    sh.fragmentShader = 'uniform sampler2D tLit, tTerre, tRoche;\n' + sh.fragmentShader.replace('#include <map_fragment>', `
+      vec2 uvS = vStW.xz / 3.4;
+      vec3 cH = texture2D(map, uvS).rgb * 0.7 + texture2D(map, vStW.xz / 23.0).rgb * 0.3;
+      vec3 cL = texture2D(tLit, uvS * 1.2 + 0.37).rgb, cT = texture2D(tTerre, uvS * 0.9).rgb, cR = texture2D(tRoche, vStW.xz / 7.0 + vStW.y * 0.04).rgb;
+      float nz = stN(vStW * 0.32) * 0.6 + stN(vStW * 1.4) * 0.4;
+      vec4 W = vec4(vColor, clamp(1.0 - vColor.r - vColor.g - vColor.b, 0.0, 1.0));
+      W = pow(max(W * (0.55 + vec4(nz, 1.0 - nz, nz * 0.8 + 0.2, 1.0 - nz * 0.5) * 0.9), 0.0), vec4(2.2)); W /= max(dot(W, vec4(1.0)), 1e-4);
+      diffuseColor.rgb *= cH * W.x + cL * W.y + cT * W.z + cR * W.w;`).replace('#include <color_fragment>', '');
+  };
   const M = {
-    terrain: std({ vertexColors: true, map: T.sol, roughness: 0.97 }, { sol: true }),
-    route: std({ map: T.route, roughness: 0.86 }), asphalte: std({ map: T.asphalte, roughness: 0.9 }),
-    beton: std({ map: T.beton, bumpMap: T.betonB, bumpScale: 1.2, roughness: 0.92 }),
-    chemin: std({ map: T.sol, color: '#9a7d5e', roughness: 1 }),
-    brique: std({ map: T.brique, bumpMap: T.briqueB, bumpScale: 2.2, roughness: 0.9 }),
-    briqueClaire: std({ map: T.brique, bumpMap: T.briqueB, bumpScale: 2.2, roughness: 0.9, color: '#e8d8c8' }),
-    bardeaux: std({ map: T.bardeaux, bumpMap: T.bardeauxB, bumpScale: 2, roughness: 0.92, color: '#9a9a9a' }),
-    bardeauxBrun: std({ map: T.bardeaux, bumpMap: T.bardeauxB, bumpScale: 2, roughness: 0.92, color: '#b89a84' }),
-    toitPlat: std({ map: T.asphalte, color: '#8a8a8a', roughness: 0.95 }),
-    planches: std({ map: T.planches, bumpMap: T.planchesB, bumpScale: 1.2, roughness: 0.82 }),
-    porche: std({ map: T.planches, bumpMap: T.planchesB, bumpScale: 1.2, roughness: 0.82, color: '#a9aea8' }),
-    rondins: std({ map: T.rondins, bumpMap: T.rondinsB, bumpScale: 3, roughness: 0.9 }),
-    ecorce: std({ map: T.ecorce, roughness: 0.95 }),
-    roche: std({ map: T.roche, roughness: 0.95 }),
-    metal: std({ map: T.metal, metalness: 0.55, roughness: 0.45 }),
-    tole: std({ map: T.metal, bumpMap: T.onduleB, bumpScale: 3, metalness: 0.5, roughness: 0.5 }),
+    terrain: envers(terrainMat, { sol: true, macro: true }),
+    route: decal(std({ ...NT(T.route, 0.6), roughness: 0.82 }), 1), asphalte: decal(std({ ...NT(T.asphalte, 0.6), roughness: 0.86 }), 2),
+    beton: std({ ...NT(T.beton, 0.8), roughness: 0.92 }),
+    chemin: decal(std({ map: T.terre.map, normalMap: T.terre.normal, color: '#c8b8a0', roughness: 1 }), 1),
+    brique: std({ ...NT(T.brique, 1), roughness: 0.9 }, { pied: true }),
+    briqueClaire: std({ ...NT(T.brique, 1), roughness: 0.9, color: '#e8d8c8' }, { pied: true }),
+    bardeaux: std({ ...NT(T.bardeaux, 1), roughness: 0.92, color: '#9a9a9a' }),
+    bardeauxBrun: std({ ...NT(T.bardeaux, 1), roughness: 0.92, color: '#b89a84' }),
+    toitPlat: std({ ...NT(T.asphalte, 0.5), color: '#d2cec4', roughness: 0.95 }),
+    planches: std({ ...NT(T.planches, 1), roughness: 0.82 }),
+    parquet: std({ ...NT(T.planches, 0.7), roughness: 0.55, color: '#c09a70' }),
+    porche: std({ ...NT(T.planches, 1), roughness: 0.82, color: '#a9aea8' }, { pied: true }),
+    rondins: std({ ...NT(T.rondins, 1.2), roughness: 0.9 }, { pied: true }),
+    ecorce: std({ ...NT(T.ecorce, 1.4), roughness: 0.95 }),
+    roche: std({ ...NT(T.roche, 1.2), roughness: 0.95 }),
+    metal: std({ map: T.metal.map, metalness: 0.55, roughness: 0.45 }),
+    tole: std({ map: T.tole.map, normalMap: T.tole.normal, metalness: 0.5, roughness: 0.5 }),
     chrome: std({ color: '#dfe4e8', metalness: 1, roughness: 0.16 }, { veines: false }),
     verre: std({ color: '#141c24', metalness: 0.4, roughness: 0.05 }, { veines: false }),
-    fenetre: std({ map: T.fenetre, emissiveMap: T.fenetreL, emissive: '#ffffff', emissiveIntensity: 0, roughness: 0.22, metalness: 0.15 }, { veines: false }),
+    fenetre: decal(std({ map: T.fenetre, emissiveMap: T.fenetreL, emissive: '#ffffff', emissiveIntensity: 0, roughness: 0.22, metalness: 0.15 }, { veines: false }), 2),
     porte: c => C(c, { map: T.porte, roughness: 0.6 }),
-    bardage: c => C(c, { map: T.bardage, bumpMap: T.bardageB, bumpScale: 1.8, roughness: 0.82 }),
-    parquet: std({ map: T.planches, bumpMap: T.planchesB, bumpScale: 1, roughness: 0.55, color: '#c09a70' }),
-    damier: std({ map: T.damier, roughness: 0.35 }), moquette: std({ map: T.moquette, roughness: 1 }),
-    papier: std({ map: T.papier, roughness: 0.9 }), carrelage: std({ map: T.carrelage, roughness: 0.4 }), parpaing: std({ map: T.parpaing, roughness: 0.9 }),
+    bardage: c => C(c, { map: T.bardage.map, normalMap: T.bardage.normal, roughness: 0.82 }, { pied: true }),
+    damier: std({ ...NT(T.damier, 0.4), roughness: 0.35 }), moquette: std({ map: T.moquette.map, roughness: 1 }),
+    papier: std({ map: T.papier.map, roughness: 0.9 }), carrelage: std({ ...NT(T.carrelage, 0.5), roughness: 0.4 }), parpaing: std({ ...NT(T.parpaing, 0.8), roughness: 0.9 }, { pied: true }),
     eau: std({ color: '#16303a', roughness: 0.06, metalness: 0.3 }, { veines: false }),
-    feuillage: envers(new THREE.MeshStandardMaterial({ map: T.feuilles, roughness: 0.88, vertexColors: true, side: THREE.DoubleSide }), { feuilles: true, veines: false })
+    feuillage: envers(new THREE.MeshStandardMaterial({ map: T.feuilles.map, normalMap: T.feuilles.normal, roughness: 0.85, vertexColors: true, side: THREE.DoubleSide }), { feuilles: true, veines: false, macro: true })
   };
   elec.push({ mat: M.fenetre, type: 'fenetre', base: 1.25 });
   const neons = new Map();
   const neon = (hex, base = 2.2, type = 'neon') => { const k = hex + base + type; if (neons.has(k)) return neons.get(k); const m = envers(new THREE.MeshStandardMaterial({ color: '#111', emissive: hex, emissiveIntensity: base, roughness: 0.4 }), { veines: false, force: 0.4 }); m.userData.sansOmbre = true; elec.push({ mat: m, type, base, ph: rnd() * 10 }); neons.set(k, m); return m; };
-  const panneauTex = (tex, base = 1.6, type = 'neon', o = {}) => { const m = envers(new THREE.MeshStandardMaterial(Object.assign({ map: tex, emissiveMap: tex, emissive: '#ffffff', emissiveIntensity: base, roughness: 0.5, transparent: true, alphaTest: 0.02 }, o)), { veines: false, force: 0.5 }); m.userData.sansOmbre = true; elec.push({ mat: m, type, base, ph: rnd() * 10 }); return m; };
+  const panneauTex = (tex, base = 1.6, type = 'neon', o = {}) => { const m = decal(envers(new THREE.MeshStandardMaterial(Object.assign({ map: tex, emissiveMap: tex, emissive: '#ffffff', emissiveIntensity: base, roughness: 0.5, transparent: true, alphaTest: 0.02 }, o)), { veines: false, force: 0.5 }), 3); m.userData.sansOmbre = true; elec.push({ mat: m, type, base, ph: rnd() * 10 }); return m; };
   const peint = (tex, o = {}) => std(Object.assign({ map: tex, roughness: 0.75 }, o), { veines: true });
 
   /* ---------- relief : grille de hauteurs (aussi utilisée pour marcher) ---------- */
@@ -157,6 +173,12 @@ export function construireMonde(ctx){
     for (const [lx, lz, ww, dd] of [[0, -0.15, w, 0.3], [0, -d + 0.15, w, 0.3], [-w / 2 + 0.15, -d / 2, 0.3, d], [w / 2 - 0.15, -d / 2, 0.3, d]]) r.box(mur, ww, 0.7, dd, lx, h + 0.35, lz, 1.6);
     r.box(C('#cfc8bb'), w + 0.1, 0.12, 0.42, 0, h + 0.72, -0.15, 1);
   }
+  // fenêtres sur les côtés et l'arrière (faces 1 droite, 2 arrière, 3 gauche)
+  function fenetresCotes(rep, w, d, h, etages = 1, k = 3, faces = [1, 2, 3]){
+    for (let e = 0; e < etages; e++) { const y = 1.7 + e * 3.2; if (y > h - 1) break;
+      if (faces.includes(2)) for (let x = -w / 2 + 2; x <= w / 2 - 1.9; x += 3.2) fenetre(rep, x, y, -d - 0.02, 1.1, 1.3, 2, k);
+      for (const f of [1, 3]) if (faces.includes(f)) for (let z = -2.2; z >= -d + 1.8; z -= 3.6) fenetre(rep, f === 1 ? w / 2 + 0.02 : -w / 2 - 0.02, y, z, 1.1, 1.3, f, k); }
+  }
   // murs pleins (bâtiment où l'on n'entre pas) : un bloc, une collision
   function bloc(rep, w, d, h, mur, t = 2){ rep.box(mur, w, h, d, 0, h / 2, -d / 2, t); rep.col(0, -d / 2, w / 2, d / 2, 0, h + 1); rep.pad(-w / 2, w / 2, -d, 0); }
   // murs creux avec une porte en façade (bâtiment où l'on entre)
@@ -200,7 +222,7 @@ export function construireMonde(ctx){
   /* --- cinéma (ouest) : marquise à ampoules, enseigne verticale --- */
   {
     const r = new Rep(-7.5, 50, H), w = 16, d = 20, h = 9.5;
-    bloc(r, w, d, h, M.briqueClaire, 1.6); toitPlat(r, w, d, h, M.briqueClaire);
+    bloc(r, w, d, h, M.briqueClaire, 1.6); toitPlat(r, w, d, h, M.briqueClaire); fenetresCotes(r, w, d, h, 2, 3, [2]);
     r.box(rougeSombre, w, 3.2, 0.3, 0, 1.6, 0.15, 2); // soubassement
     r.box(M.verre, 4.2, 2.6, 0.06, 0, 1.4, 0.32); r.box(M.chrome, 4.4, 0.1, 0.1, 0, 2.75, 0.33);
     for (const s of [-1, 1]) { r.box(noirMat, 1.6, 2.2, 0.1, s * 5.2, 1.5, 0.34); panneau(r, enseigne('', { w: 256, h: 360, fond: s < 0 ? '#1c2a4a' : '#4a1c22', lignes: s < 0 ? ['SÉANCE', '20 H'] : ['CE SOIR', '★★★'], police: '700 70px Oswald, Impact, sans-serif', couleur: '#f4e7c4' }), 1.4, 1.95, s * 5.2, 1.5, 0.4, 0, 0.5, 'neon'); }
@@ -218,7 +240,7 @@ export function construireMonde(ctx){
   /* --- bazar (ouest) : vitrine et auvent rayé --- */
   {
     const r = new Rep(-7.5, 34.5, H), w = 11, d = 16, h = 6;
-    bloc(r, w, d, h, M.brique); toitPlat(r, w, d, h, M.brique);
+    bloc(r, w, d, h, M.brique); toitPlat(r, w, d, h, M.brique); fenetresCotes(r, w, d, h, 1, 1);
     r.box(C('#3d5a3a'), w, 3, 0.2, 0, 1.5, 0.1, 2); r.box(M.verre, 3.6, 2.2, 0.05, -2.8, 1.5, 0.22); r.box(M.verre, 3.6, 2.2, 0.05, 2.8, 1.5, 0.22);
     r.geo(M.porte('#3d5a3a'), new THREE.PlaneGeometry(1.1, 2.3), 0, 1.15, 0.22);
     const ray = new THREE.CanvasTexture((() => { const c = document.createElement('canvas'); c.width = 64; c.height = 8; const x = c.getContext('2d'); for (let i = 0; i < 8; i++) { x.fillStyle = i % 2 ? '#f0e8d8' : '#2f6d4a'; x.fillRect(i * 8, 0, 8, 8); } return c; })()); ray.colorSpace = THREE.SRGBColorSpace; ray.wrapS = THREE.RepeatWrapping;
@@ -279,7 +301,7 @@ export function construireMonde(ctx){
   /* --- poste de police (est) --- */
   {
     const r = new Rep(7.5, 35, -H), w = 12, d = 16, h = 6.5;
-    bloc(r, w, d, h, M.brique); toitPlat(r, w, d, h, M.brique);
+    bloc(r, w, d, h, M.brique); toitPlat(r, w, d, h, M.brique); fenetresCotes(r, w, d, h, 2, 3);
     r.box(C('#c9c3b5'), 3.6, 3.2, 0.5, 0, 1.6, 0.25); r.geo(M.porte('#2a3a5a'), new THREE.PlaneGeometry(1.6, 2.4), 0, 1.2, 0.51);
     panneau(r, enseigne('POLICE', { fond: '#c9c3b5', couleur: '#1f2a44', police: '700 150px Oswald, Impact, sans-serif' }), 3.2, 0.8, 0, 2.85, 0.52, 0, 0.35, 'neon');
     const bleu = neon('#4a8aff', 2.4, 'lampe'); r.geo(bleu, new THREE.SphereGeometry(0.18, 12, 8), 2.1, 2.6, 0.35); r.geo(bleu, new THREE.SphereGeometry(0.18, 12, 8), -2.1, 2.6, 0.35);
@@ -290,7 +312,7 @@ export function construireMonde(ctx){
   const tvs = [];
   {
     const r = new Rep(7.5, 22, -H), w = 10, d = 12, h = 5;
-    bloc(r, w, d, h, M.bardage('#8a9aa0')); toitPlat(r, w, d, h, M.bardage('#8a9aa0'));
+    bloc(r, w, d, h, M.bardage('#8a9aa0')); toitPlat(r, w, d, h, M.bardage('#8a9aa0')); fenetresCotes(r, w, d, h, 1, 2);
     r.box(C('#2c3440'), w, 2.8, 0.2, 0, 1.4, 0.1); r.box(M.verre, 6.4, 2, 0.05, -0.6, 1.5, 0.22); r.geo(M.porte('#2c3440'), new THREE.PlaneGeometry(1.1, 2.3), 3.8, 1.15, 0.22);
     panneau(r, enseigne('RADIO · TÉLÉVISION', { fond: '#f1e6c8', couleur: '#8a2a1a', police: '700 110px Oswald, Impact, sans-serif' }), 6.5, 0.9, 0, 3.6, 0.05, 0, 0.35, 'neon');
     for (let k = 0; k < 4; k++) { const lx = -3.1 + k * 1.65; r.box(C('#4a3424', { roughness: 0.6 }), 1.1, 0.9, 0.7, lx, 1.05, -0.6); const [x, z] = r.w(lx, -0.24); tvs.push({ x, y: 1.1, z, ry: r.ry }); }
@@ -319,7 +341,7 @@ export function construireMonde(ctx){
     for (let k = 0; k < nf; k++) { const lx = -w / 2 + 1.6 + k * (w - 3.2) / Math.max(1, nf - 1); if (Math.abs(lx - px) < 1) continue; fenetre(r, lx, 1.75, 0.02, 1.1, 1.35, 0, null, vol); }
     for (const s of [1, 3]) for (const lz of [-d * 0.3, -d * 0.72]) fenetre(r, s === 1 ? w / 2 + 0.02 : -w / 2 - 0.02, 1.75, lz, 1.0, 1.3, s, null);
     if (o.cheminee) { r.box(M.brique, 0.9, h + hh + 1.2, 0.9, w / 2 - 1.2, (h + hh + 1.2) / 2, -d * 0.55, 1.6); }
-    if (o.garage) { const g = new Rep(...r.w(o.garage * (w / 2 + 2.6), -1), ry); g.box(mur, 4.8, 2.8, 6, 0, 1.4, -3, 2); g.col(0, -3, 2.4, 3, 0, 3.2); toit(g, 4.8, 6, 2.8, 0.4, o.toitMat || M.bardeaux, mur, 0.3); g.geo(C('#e8e4da', { map: T.bardage, roughness: 0.7 }), new THREE.PlaneGeometry(3.6, 2.3), 0, 1.15, 0.02); g.pad(-2.4, 2.4, -6, 0); }
+    if (o.garage) { const g = new Rep(...r.w(o.garage * (w / 2 + 2.6), -1), ry); g.box(mur, 4.8, 2.8, 6, 0, 1.4, -3, 2); g.col(0, -3, 2.4, 3, 0, 3.2); toit(g, 4.8, 6, 2.8, 0.4, o.toitMat || M.bardeaux, mur, 0.3); g.geo(C('#e8e4da', { map: T.bardage.map, roughness: 0.7 }), new THREE.PlaneGeometry(3.6, 2.3), 0, 1.15, 0.02); g.pad(-2.4, 2.4, -6, 0); }
     if (o.sousSol) for (const lx of [-2, 2]) { const m = neon('#ffb060', 1.6, 'fenetre'); r.box(m, 0.9, 0.3, 0.03, lx, 0.25, 0.07); }
     if (o.boite !== false) { r.box(C('#3a3a3a', { metalness: 0.5, roughness: 0.5 }), 0.25, 0.25, 0.5, w / 2 - 0.5, 1.1, 5.6); r.box(boisFonce, 0.08, 1, 0.08, w / 2 - 0.5, 0.5, 5.6); }
     // barrière blanche
@@ -415,7 +437,7 @@ export function construireMonde(ctx){
   }
   /* --- laboratoire national : béton, rubans de fenêtres, hall où l'on entre, faille au fond --- */
   const labo = (() => {
-    const r = new Rep(-80, -78, 0), w = 32, d = 24, h = 12, beton = C('#b8b4aa', { map: T.beton, roughness: 0.95 });
+    const r = new Rep(-80, -78, 0), w = 32, d = 24, h = 12, beton = C('#b8b4aa', { map: T.beton.map, normalMap: T.beton.normal, roughness: 0.95 }, { pied: true });
     // bâtiment principal autour du hall (hall : 16 × 12 au centre de la façade)
     const ail = (lx, ww) => { r.box(beton, ww, h, d, lx, h / 2, -d / 2, 3); r.col(lx, -d / 2, ww / 2, d / 2, 0, h + 1); };
     ail(-12, 8); ail(12, 8); r.box(beton, 16, h, 12, 0, h / 2, -18, 3); r.col(0, -18, 8, 6, 0, h + 1);
@@ -525,26 +547,6 @@ export function construireMonde(ctx){
   /* =====================================================================
      RELIEF (après les emprises, pour aplanir sous les bâtiments)
      ===================================================================== */
-  {
-    const pos = [], cols = [], uvs = [], idx = [];
-    const cc = new THREE.Color(), herbe = new THREE.Color('#6f7a3c'), herbe2 = new THREE.Color('#8f8744'), feuilles = new THREE.Color('#7a5232'), terre = new THREE.Color('#6e5a44'), rocheC = new THREE.Color('#77736c');
-    for (let j = 0; j <= N; j++) for (let i = 0; i <= N; i++) {
-      let x = O + i * G, z = O + j * G; const dx = x - CENTRE.x, dz = z - CENTRE.z, a = Math.atan2(dz, dx), re = rayonIle(a), d = Math.hypot(dx, dz);
-      if (d > re) { x = CENTRE.x + Math.cos(a) * re; z = CENTRE.z + Math.sin(a) * re; }
-      const y = HF[j * (N + 1) + i];
-      pos.push(x, y, z); uvs.push(x / 4, z / 4);
-      const bois = smooth(-30, -55, z) + smooth(-55, -95, x) * 0.8, n = n2(x * 0.08, z * 0.08), dc = distChemin(x, z);
-      cc.copy(herbe).lerp(herbe2, n * 0.8); cc.lerp(feuilles, clamp(bois, 0, 1) * 0.85 + (n > 0.7 ? 0.2 : 0));
-      const pente = Math.abs(y - (HF[j * (N + 1) + Math.min(N, i + 1)] || y)) + Math.abs(y - (HF[Math.min(N, j + 1) * (N + 1) + i] || y));
-      if (pente > 1.1 || Math.hypot(x - CARRIERE.x, z - CARRIERE.z) < CARRIERE.r - 1) cc.lerp(rocheC, 0.85);
-      if (dc < 3) cc.lerp(terre, smooth(3, 1.2, dc) * 0.7);
-      if (d > re - 3) cc.lerp(terre, 0.5);
-      cols.push(cc.r, cc.g, cc.b);
-    }
-    for (let j = 0; j < N; j++) for (let i = 0; i < N; i++) { const a = j * (N + 1) + i, b = a + 1, c = a + N + 1, d2 = c + 1; idx.push(a, c, b, b, c, d2); }
-    const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); g.setAttribute('color', new THREE.Float32BufferAttribute(cols, 3)); g.setAttribute('uv', new THREE.Float32BufferAttribute(uvs, 2)); g.setIndex(idx); g.computeVertexNormals();
-    const me = new THREE.Mesh(g, M.terrain); me.receiveShadow = true; me.matrixAutoUpdate = false; scene.add(me);
-  }
   /* dessous de l'île : cône de roche déchiquetée, racines pendantes */
   {
     const NA = 160, rings = [[1, 0.2], [0.985, -2.5], [0.93, -8], [0.8, -18], [0.6, -32], [0.36, -48], [0.14, -62], [0.0, -74]], pos = [], uvs = [], idx = [];
@@ -565,7 +567,7 @@ export function construireMonde(ctx){
     for (let k = 0; k < 2; k++) for (let i = 0; i <= NA; i++) { const a = i / NA * 6.283, r = CARRIERE.r - 2 + (n2(i * 0.6, 4) - 0.5) * 2 + (k ? -1.5 : 0.5), x = CARRIERE.x + Math.cos(a) * r, z = CARRIERE.z + Math.sin(a) * r; pos.push(x, k ? CARRIERE.fond - 0.5 : 0.3, z); uvs.push(i / NA * 12, k ? 0 : 1.2); }
     for (let i = 0; i < NA; i++) { const a = i, b = i + 1, c = i + NA + 1, d = c + 1; idx.push(a, c, b, b, c, d); }
     const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); g.setAttribute('uv', new THREE.Float32BufferAttribute(uvs, 2)); g.setIndex(idx); g.computeVertexNormals();
-    const me = new THREE.Mesh(g, std({ map: T.roche, roughness: 0.95, side: THREE.DoubleSide })); scene.add(me);
+    const me = new THREE.Mesh(g, std({ map: T.roche.map, normalMap: T.roche.normal, roughness: 0.95, side: THREE.DoubleSide })); scene.add(me);
     const eau = new THREE.Mesh(new THREE.CircleGeometry(CARRIERE.r - 2.5, 40).rotateX(-H), M.eau); eau.position.set(CARRIERE.x, CARRIERE.eau, CARRIERE.z); scene.add(eau);
     for (let i = 0; i < 40; i++) { const a = i / 40 * 6.283, x = CARRIERE.x + Math.cos(a) * (CARRIERE.r + 1.2), z = CARRIERE.z + Math.sin(a) * (CARRIERE.r + 1.2); if (!dansIle(x, z, 2)) continue; const y = hauteur(x, z); lot.ajouter(boisFonce, boite(0.12, 1.1, 0.12), matrice(x, y + 0.55, z)); const b = (i + 1) / 40 * 6.283, x2 = CARRIERE.x + Math.cos(b) * (CARRIERE.r + 1.2), z2 = CARRIERE.z + Math.sin(b) * (CARRIERE.r + 1.2); lot.ajouter(boisFonce, boite(Math.hypot(x2 - x, z2 - z), 0.08, 0.06), matrice((x + x2) / 2, y + 0.9, (z + z2) / 2, -Math.atan2(z2 - z, x2 - x))); col.boite((x + x2) / 2, (z + z2) / 2, Math.hypot(x2 - x, z2 - z) / 2, 0.1, -Math.atan2(z2 - z, x2 - x), y - 2, y + 1.2, { camera: false }); }
     panneau(new Rep(CARRIERE.x - CARRIERE.r - 2.4, CARRIERE.z - 4, -H, hauteur(CARRIERE.x - CARRIERE.r - 2.4, CARRIERE.z - 4)), enseigne('', { fond: '#e8c02a', couleur: '#1a1a1a', lignes: ['DANGER', 'CARRIÈRE'], police: '700 120px Oswald, Impact, sans-serif', bord: '#1a1a1a' }), 1.4, 1, 0, 1.5, 0, 0, 0.3, 'neon');
@@ -574,6 +576,7 @@ export function construireMonde(ctx){
   /* =====================================================================
      ROUTES, TROTTOIRS, PARKINGS, CHEMINS
      ===================================================================== */
+  const lignePeinte = decal(std({ color: '#e8e6dc', roughness: 0.75 }, { veines: true, macro: false }), 4);
   for (const r of ROUTES) {
     const w = r.x1 - r.x0, d = r.z1 - r.z0, ns = r.sens === 'ns';
     const g = ns ? dalle(w, d, 8, 8) : dalle(d, w, 8, 8);
@@ -583,11 +586,11 @@ export function construireMonde(ctx){
   for (const c of CARREFOURS) lot.ajouter(M.asphalte, dalle(c[1] - c[0] + 0.02, c[3] - c[2] + 0.02, 6), matrice((c[0] + c[1]) / 2, 0.03, (c[2] + c[3]) / 2));
   for (const p of PARKINGS) {
     lot.ajouter(M.asphalte, dalle(p[1] - p[0], p[3] - p[2], 6), matrice((p[0] + p[1]) / 2, 0.025, (p[2] + p[3]) / 2));
-    const ligne = C('#e8e6dc', { roughness: 0.8 }), n = Math.floor((p[1] - p[0]) / 2.8);
+    const ligne = lignePeinte, n = Math.floor((p[1] - p[0]) / 2.8);
     if (p[1] - p[0] > 15) for (let k = 0; k <= n; k++) lot.ajouter(ligne, dalle(0.12, 5), matrice(p[0] + 1.5 + k * 2.8, 0.035, p[2] + 3));
   }
   // passages piétons au grand carrefour
-  { const ligne = C('#e8e6dc', { roughness: 0.8 }); for (let k = 0; k < 8; k++) { lot.ajouter(ligne, dalle(0.45, 2.6), matrice(-3.4 + k * 0.97, 0.04, 15.6)); lot.ajouter(ligne, dalle(0.45, 2.6), matrice(-3.4 + k * 0.97, 0.04, 4.4)); } }
+  { const ligne = lignePeinte; for (let k = 0; k < 8; k++) { lot.ajouter(ligne, dalle(0.45, 2.6), matrice(-3.4 + k * 0.97, 0.04, 15.6)); lot.ajouter(ligne, dalle(0.45, 2.6), matrice(-3.4 + k * 0.97, 0.04, 4.4)); } }
   for (const t of TROTTOIRS) { const w = t[1] - t[0], d = t[3] - t[2]; lot.ajouter(M.beton, boite(w, 0.15, d, 3), matrice((t[0] + t[1]) / 2, 0.075, (t[2] + t[3]) / 2)); col.boite((t[0] + t[1]) / 2, (t[2] + t[3]) / 2, w / 2, d / 2, 0, -1, 0.15, { sol: true, camera: false }); }
   // chemins de terre posés sur le relief
   for (const c of CHEMINS) for (let i = 0; i < c.length - 1; i++) {
@@ -602,12 +605,17 @@ export function construireMonde(ctx){
      DÉCOR DE RUE : lampadaires, poteaux électriques et fils, bouches d'incendie, feux, panneaux, poubelles
      ===================================================================== */
   const ampoule = neon('#ffe0a8', 2.6, 'lampe');
+  const haloTex = (() => { const c = document.createElement('canvas'); c.width = c.height = 128; const x = c.getContext('2d'), g = x.createRadialGradient(64, 64, 0, 64, 64, 64); g.addColorStop(0, 'rgba(255,255,255,1)'); g.addColorStop(0.35, 'rgba(255,255,255,.55)'); g.addColorStop(1, 'rgba(255,255,255,0)'); x.fillStyle = g; x.fillRect(0, 0, 128, 128); return new THREE.CanvasTexture(c); })();
+  const haloM = decal(new THREE.MeshBasicMaterial({ map: haloTex, color: '#ffc880', transparent: true, opacity: 0, depthWrite: false, blending: THREE.AdditiveBlending, toneMapped: false }), 6);
+  elec.push({ mat: haloM, type: 'lampe', base: 1, halo: true, ph: 3 });
+  const haloG = new THREE.CircleGeometry(5.5, 24).rotateX(-H);
   function lampadaire(x, z, ry){
     const y = hauteur(x, z), r = new Rep(x, z, ry, y);
     r.geo(C('#3a3d40', { metalness: 0.6, roughness: 0.45 }), new THREE.CylinderGeometry(0.08, 0.13, 6, 8), 0, 3, 0); r.geo(C('#3a3d40', { metalness: 0.6, roughness: 0.45 }), new THREE.CylinderGeometry(0.05, 0.05, 1.8, 6), 0.8, 5.9, 0, 0, 0, H);
     r.box(C('#2c2e30', { metalness: 0.5, roughness: 0.5 }), 0.7, 0.18, 0.35, 1.6, 5.85, 0); r.box(ampoule, 0.5, 0.05, 0.25, 1.6, 5.74, 0);
     col.cyl(x, z, 0.16, y, y + 6);
     const [lx, lz] = r.w(1.6, 0); lampes.push({ x: lx, y: y + 5.6, z: lz });
+    lot.ajouter(haloM, haloG, matrice(lx, sol(lx, lz, y + 1) + 0.04, lz));
   }
   for (let z = 20; z <= 96; z += 13) { lampadaire(-5.4, z, PI); lampadaire(5.4, z + 6, 0); }
   for (let x = -86; x <= 86; x += 16) { if (Math.abs(x) < 8) continue; lampadaire(x, 4.6, -H); }
@@ -616,7 +624,7 @@ export function construireMonde(ctx){
   for (const [x, z] of [[50, -60], [70, -60], [88, -60], [-70, -72], [-84, -72], [-20, 84], [-10, 94]]) lampadaire(x, z, rnd() * 6.28);
   // poteaux électriques en bois et fils qui pendent
   {
-    const poteau = new THREE.CylinderGeometry(0.12, 0.16, 9, 7), traverse = boite(2.2, 0.12, 0.12), fil = C('#1a1a1a', { roughness: 0.8 }), boisP = C('#5a4636', { roughness: 0.95, map: T.ecorce });
+    const poteau = new THREE.CylinderGeometry(0.12, 0.16, 9, 7), traverse = boite(2.2, 0.12, 0.12), fil = C('#1a1a1a', { roughness: 0.8 }), boisP = C('#5a4636', { roughness: 0.95, map: T.ecorce.map, normalMap: T.ecorce.normal });
     const ligne = pts => {
       for (const [x, z] of pts) { const y = hauteur(x, z); lot.ajouter(boisP, poteau, matrice(x, y + 4.5, z)); lot.ajouter(boisP, traverse, matrice(x, y + 8.4, z)); col.cyl(x, z, 0.2, y, y + 9); }
       for (let i = 0; i < pts.length - 1; i++) for (const s of [-0.9, 0, 0.9]) { const [ax, az] = pts[i], [bx, bz] = pts[i + 1], ya = hauteur(ax, az) + 8.5, yb = hauteur(bx, bz) + 8.5, cp = []; for (let k = 0; k <= 8; k++) { const t = k / 8; cp.push(new THREE.Vector3(ax + (bx - ax) * t + s * 0, ya + (yb - ya) * t - Math.sin(t * PI) * 0.7, az + (bz - az) * t + s)); } lot.ajouter(fil, new THREE.TubeGeometry(new THREE.CatmullRomCurve3(cp), 10, 0.015, 3)); }
@@ -677,25 +685,75 @@ export function construireMonde(ctx){
   { const uv = tronc.attributes.uv; for (let i = 0; i < uv.count; i++) uv.setXY(i, uv.getX(i) * 1.5, uv.getY(i) * 3); }
   // feuillage : boules irrégulières (feuillus) et étages en étoile (pins), ombrées vers le bas (couleurs de sommets)
   function ombrer(g, y0, y1){ const p = g.attributes.position, c = new Float32Array(p.count * 3), nn = bruit2(7); for (let i = 0; i < p.count; i++) { const t = clamp((p.getY(i) - y0) / (y1 - y0), 0, 1), k = (0.42 + 0.58 * Math.pow(t, 0.8)) * (0.85 + nn(p.getX(i) * 3, p.getZ(i) * 3 + p.getY(i)) * 0.3); c[i * 3] = c[i * 3 + 1] = c[i * 3 + 2] = k; } g.setAttribute('color', new THREE.BufferAttribute(c, 3)); return g; }
-  function blob(seed, rx, ry, rz, det = 2){ const g = new THREE.IcosahedronGeometry(1, det), p = g.attributes.position, nn = bruit2(seed); for (let i = 0; i < p.count; i++) { const x = p.getX(i), y = p.getY(i), z = p.getZ(i), k = 0.74 + nn(x * 2.2 + 5, z * 2.2 + y * 1.7) * 0.34 + nn(x * 7 + 1, z * 7 + y * 6) * 0.12; p.setXYZ(i, x * rx * k, y * ry * k, z * rz * k); } g.computeVertexNormals(); const uv = g.attributes.uv; for (let i = 0; i < uv.count; i++) uv.setXY(i, uv.getX(i) * 10, uv.getY(i) * 7); return g; }
+  // normales lissées : on moyenne celles des sommets confondus (les géométries non indexées sont sinon à facettes)
+  function lisser(g){ const p = g.attributes.position, n = g.attributes.normal, acc = new Map(), key = i => Math.round(p.getX(i) * 1e3) + ',' + Math.round(p.getY(i) * 1e3) + ',' + Math.round(p.getZ(i) * 1e3);
+    for (let i = 0; i < p.count; i++) { const k = key(i), a = acc.get(k) || [0, 0, 0]; a[0] += n.getX(i); a[1] += n.getY(i); a[2] += n.getZ(i); acc.set(k, a); }
+    for (let i = 0; i < p.count; i++) { const a = acc.get(key(i)), l = Math.hypot(a[0], a[1], a[2]) || 1; n.setXYZ(i, a[0] / l, a[1] / l, a[2] / l); } }
+  function blob(seed, rx, ry, rz, det = 2){ const g = new THREE.IcosahedronGeometry(1, det), p = g.attributes.position, nn = bruit2(seed); for (let i = 0; i < p.count; i++) { const x = p.getX(i), y = p.getY(i), z = p.getZ(i), k = 0.74 + nn(x * 2.2 + 5, z * 2.2 + y * 1.7) * 0.34 + nn(x * 7 + 1, z * 7 + y * 6) * 0.12; p.setXYZ(i, x * rx * k, y * ry * k, z * rz * k); } g.computeVertexNormals(); lisser(g); const uv = g.attributes.uv; for (let i = 0; i < uv.count; i++) uv.setXY(i, uv.getX(i) * 10, uv.getY(i) * 7); return g; }
   function fusion(parts){ const out = []; for (const [g, x, y, z, s] of parts) { const c = g.clone(); c.scale(s, s, s); c.translate(x, y, z); out.push(c.index ? c.toNonIndexed() : c); } return mergeSimple(out); }
   function mergeSimple(list){ let n = 0; for (const g of list) n += g.attributes.position.count; const P = new Float32Array(n * 3), Nn = new Float32Array(n * 3), UV = new Float32Array(n * 2); let o = 0; for (const g of list) { P.set(g.attributes.position.array, o * 3); Nn.set(g.attributes.normal.array, o * 3); UV.set(g.attributes.uv.array, o * 2); o += g.attributes.position.count; } const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.BufferAttribute(P, 3)); g.setAttribute('normal', new THREE.BufferAttribute(Nn, 3)); g.setAttribute('uv', new THREE.BufferAttribute(UV, 2)); return g; }
-  const feuillu = (() => { const r2 = mulberry32(42), det = qualite === 'qualite' ? 2 : 1, parts = [[blob(1, 1.5, 1.2, 1.5, det), 0, 4.5, 0, 1]]; for (let k = 0; k < 11; k++) { const a = k / 11 * 6.283 + r2() * 0.4, rad = 1.1 + r2() * 0.7, y = 3.6 + r2() * 2.4; parts.push([blob(10 + k, 0.8 + r2() * 0.35, 0.7 + r2() * 0.25, 0.8 + r2() * 0.35, det), Math.cos(a) * rad * (1.2 - (y - 3.6) / 4), y, Math.sin(a) * rad * (1.2 - (y - 3.6) / 4), 1]); } return ombrer(fusion(parts), 2.8, 6.4); })();
-  const etage = (r, h, y, seed) => { const g = new THREE.ConeGeometry(r, h, 16, 4, true), p = g.attributes.position, nn = bruit2(seed); for (let i = 0; i < p.count; i++) { const x = p.getX(i), yy = p.getY(i), z = p.getZ(i), a = Math.atan2(z, x), bas = yy < -h / 2 + 0.01; let k = 0.86 + nn(x * 3 + yy, z * 3) * 0.24; if (bas) k *= (Math.round(a / (Math.PI / 8)) % 2 ? 1.12 : 0.8); p.setXYZ(i, x * k, yy - (bas ? nn(a * 3, seed) * 0.35 : 0), z * k); } g.computeVertexNormals(); const uv = g.attributes.uv; for (let i = 0; i < uv.count; i++) uv.setXY(i, uv.getX(i) * 6, uv.getY(i) * 3); g.translate(0, y, 0); return g.index ? g.toNonIndexed() : g; };
+  // version détaillée (proche) et version simplifiée (au loin) de chaque arbre
+  const feuilluG = det => { const r2 = mulberry32(42), parts = [[blob(1, 1.5, 1.2, 1.5, det), 0, 4.5, 0, 1]], nb = det ? 11 : 5; for (let k = 0; k < nb; k++) { const a = k / nb * 6.283 + r2() * 0.4, rad = 1.1 + r2() * 0.7, y = 3.6 + r2() * 2.4; parts.push([blob(10 + k, 0.8 + r2() * 0.35 + (det ? 0 : 0.3), 0.7 + r2() * 0.25 + (det ? 0 : 0.2), 0.8 + r2() * 0.35 + (det ? 0 : 0.3), det), Math.cos(a) * rad * (1.2 - (y - 3.6) / 4), y, Math.sin(a) * rad * (1.2 - (y - 3.6) / 4), 1]); } return ombrer(fusion(parts), 2.8, 6.4); };
+  const feuillu = feuilluG(qualite === 'performance' ? 1 : 2), feuilluLoin = feuilluG(0);
+  const etage = (r, h, y, seed, seg = 16, hs = 4) => { const g = new THREE.ConeGeometry(r, h, seg, hs, true), p = g.attributes.position, nn = bruit2(seed); for (let i = 0; i < p.count; i++) { const x = p.getX(i), yy = p.getY(i), z = p.getZ(i), a = Math.atan2(z, x), bas = yy < -h / 2 + 0.01; let k = 0.86 + nn(x * 3 + yy, z * 3) * 0.24; if (bas) k *= (Math.round(a / (Math.PI / (seg / 2))) % 2 ? 1.12 : 0.8); p.setXYZ(i, x * k, yy - (bas ? nn(a * 3, seed) * 0.35 : 0), z * k); } g.computeVertexNormals(); const uv = g.attributes.uv; for (let i = 0; i < uv.count; i++) uv.setXY(i, uv.getX(i) * 6, uv.getY(i) * 3); g.translate(0, y, 0); return g.index ? g.toNonIndexed() : g; };
   const pinG = ombrer(mergeSimple([etage(2.3, 2.6, 2.4, 1), etage(2.0, 2.4, 3.7, 2), etage(1.65, 2.2, 4.9, 3), etage(1.3, 2.0, 6.0, 4), etage(0.95, 1.8, 7.0, 5), etage(0.6, 1.5, 7.9, 6)]), 1.2, 8.6);
+  const pinLoin = ombrer(mergeSimple([etage(2.3, 3.4, 2.8, 1, 8, 1), etage(1.75, 3.0, 4.9, 3, 8, 1), etage(1.1, 2.6, 6.8, 5, 8, 1)]), 1.2, 8.6);
+  const troncLoin = new THREE.CylinderGeometry(0.16, 0.3, 1, 5); troncLoin.translate(0, 0.5, 0);
   const AUTOMNE = ['#c8641e', '#d8901e', '#b83a1c', '#e0b02c', '#8a6a24', '#6e7a2c', '#a8481a', '#d47a28'], PINS = ['#2f4a2a', '#344d2c', '#2a4226', '#3a5230'];
+  // les arbres sont rangés par carrés de 48 m : chaque carré a ses versions proche et lointaine (la scène choisit selon la distance)
+  const vegetation = [];
   {
-    const feu = arbres.filter(a => !a.pin), pins = arbres.filter(a => a.pin), d = new THREE.Object3D(), cc = new THREE.Color();
-    const mk = (geo, mat, list, f) => { const im = new THREE.InstancedMesh(geo, mat, list.length); list.forEach((a, i) => { f(a, d); d.updateMatrix(); im.setMatrixAt(i, d.matrix); if (im.instanceColor !== undefined && mat === M.feuillage) { cc.set(a.pin ? PINS[(i * 7) % PINS.length] : AUTOMNE[(i * 5 + (a.x | 0)) % AUTOMNE.length]); cc.offsetHSL(0, 0, (rnd() - 0.5) * 0.08); im.setColorAt(i, cc); } }); if (im.instanceColor) im.instanceColor.needsUpdate = true; im.castShadow = !PERF; im.receiveShadow = true; scene.add(im); return im; };
-    mk(tronc, M.ecorce, arbres, (a, o) => { o.position.set(a.x, a.y - 0.2, a.z); o.rotation.set(0, a.ry, 0); o.scale.set(a.s, a.s * (a.pin ? 3.2 : 4.4), a.s); });
-    mk(feuillu, M.feuillage, feu, (a, o) => { o.position.set(a.x, a.y, a.z); o.rotation.set(0, a.ry, 0); o.scale.setScalar(a.s); });
-    mk(pinG, M.feuillage, pins, (a, o) => { o.position.set(a.x, a.y, a.z); o.rotation.set(0, a.ry, 0); o.scale.set(a.s, a.s * 1.15, a.s); });
+    const d = new THREE.Object3D(), cc = new THREE.Color(), CEL = 48, carres = new Map();
+    const buissons = [], bg = ombrer(blob(9, 1, 0.75, 1, 1), -0.8, 0.8);
+    for (let k = 0; k < (PERF ? 60 : 150); k++) { const x = R(-120, 120), z = R(-120, 110); if (!dansIle(x, z, 5) || rnd() > 0.7) continue; let ok = true; for (const r of ROUTES) if (distRect(x, z, [r.x0, r.x1, r.z0, r.z1]) < 2.5) ok = false; for (const t of TROTTOIRS) if (distRect(x, z, t) < 0.5) ok = false; for (const p of PADS) if (dansRect(x, z, p, -0.2)) ok = false; for (const p of PARKINGS) if (distRect(x, z, p) < 1.5) ok = false; if (x > -30 && x < 30 && z > 14 && z < 62) ok = false; if (!ok || Math.hypot(x - CARRIERE.x, z - CARRIERE.z) < CARRIERE.r + 2 || distChemin(x, z) < 2.5 || (x > -108 && x < -44 && z > -116 && z < -62)) continue; buissons.push({ x, z, y: hauteur(x, z), s: R(0.5, 1.1), ry: rnd() * 6.28, buisson: true }); }
+    arbres.forEach((a, i) => { a.i = i; }); buissons.forEach((a, i) => { a.i = i; });
+    for (const a of [...arbres, ...buissons]) { const k = Math.floor(a.x / CEL) + ',' + Math.floor(a.z / CEL); if (!carres.has(k)) carres.set(k, []); carres.get(k).push(a); }
+    const pose = (a, o) => { if (a.buisson) { o.position.set(a.x, a.y + 0.4 * a.s, a.z); o.rotation.set(0, a.ry, 0); o.scale.setScalar(a.s); } else { o.position.set(a.x, a.y, a.z); o.rotation.set(0, a.ry, 0); a.pin ? o.scale.set(a.s, a.s * 1.15, a.s) : o.scale.setScalar(a.s); } };
+    const poseTronc = (a, o) => { o.position.set(a.x, a.y - 0.2, a.z); o.rotation.set(0, a.ry, 0); o.scale.set(a.s, a.s * (a.pin ? 3.2 : 4.4), a.s); };
+    const couleur = a => { if (a.buisson) cc.set(['#4a5a2a', '#5a6a2c', '#6a5a24', '#7a4a20'][a.i % 4]); else { cc.set(a.pin ? PINS[(a.i * 7) % PINS.length] : AUTOMNE[(a.i * 5 + (a.x | 0)) % AUTOMNE.length]); cc.offsetHSL(0, 0, ((a.i * 37 % 100) / 100 - 0.5) * 0.08); } return cc; };
+    const mk = (geo, mat, list, f, ombre, couleurs = true) => { if (!list.length) return null; const im = new THREE.InstancedMesh(geo, mat, list.length); list.forEach((a, i) => { f(a, d); d.updateMatrix(); im.setMatrixAt(i, d.matrix); if (couleurs) im.setColorAt(i, couleur(a)); }); if (im.instanceColor) im.instanceColor.needsUpdate = true; im.castShadow = ombre && !PERF; im.receiveShadow = true; im.computeBoundingSphere(); scene.add(im); return im; };
+    for (const [k, list] of carres) {
+      const feu = list.filter(a => !a.pin && !a.buisson), pins = list.filter(a => a.pin), tr = list.filter(a => !a.buisson), bu = list.filter(a => a.buisson);
+      const [cx, cz] = k.split(',').map(v => (+v + 0.5) * CEL);
+      const proche = [mk(tronc, M.ecorce, tr, poseTronc, true, false), mk(feuillu, M.feuillage, feu, pose, true), mk(pinG, M.feuillage, pins, pose, true), mk(bg, M.feuillage, bu, pose, false)].filter(Boolean);
+      const loin = [mk(troncLoin, M.ecorce, tr, poseTronc, false, false), mk(feuilluLoin, M.feuillage, feu, pose, false), mk(pinLoin, M.feuillage, pins, pose, false)].filter(Boolean);
+      loin.forEach(m => { m.visible = false; });
+      vegetation.push({ x: cx, z: cz, proche, loin, etat: 1 });
+    }
     for (const a of arbres) col.cyl(a.x, a.z, 0.3 * a.s, a.y - 1, a.y + 6);
-    // buissons au pied des maisons et des bâtiments
-    const buissons = [], bg = ombrer(blob(9, 1, 0.75, 1), -0.8, 0.8);
-    for (let k = 0; k < (PERF ? 60 : 150); k++) { const x = R(-120, 120), z = R(-120, 110); if (!dansIle(x, z, 5) || rnd() > 0.7) continue; let ok = true; for (const r of ROUTES) if (distRect(x, z, [r.x0, r.x1, r.z0, r.z1]) < 2.5) ok = false; for (const t of TROTTOIRS) if (distRect(x, z, t) < 0.5) ok = false; for (const p of PADS) if (dansRect(x, z, p, -0.2)) ok = false; if (x > -30 && x < 30 && z > 14 && z < 62) ok = false; if (!ok || Math.hypot(x - CARRIERE.x, z - CARRIERE.z) < CARRIERE.r + 2 || distChemin(x, z) < 2.5 || (x > -108 && x < -44 && z > -116 && z < -62)) continue; buissons.push({ x, z, y: hauteur(x, z), s: R(0.5, 1.1), ry: rnd() * 6.28, pin: false }); }
-    const im = mk(bg, M.feuillage, buissons, (a, o) => { o.position.set(a.x, a.y + 0.4 * a.s, a.z); o.rotation.set(0, a.ry, 0); o.scale.setScalar(a.s); });
-    buissons.forEach((a, i) => { cc.set(['#4a5a2a', '#5a6a2c', '#6a5a24', '#7a4a20'][i % 4]); im.setColorAt(i, cc); }); if (im.instanceColor) im.instanceColor.needsUpdate = true;
+  }
+
+  /* sol : maillage du relief, poids de mélange (herbe, feuilles mortes, terre, roche) dans les couleurs de sommets */
+  {
+    // densité d'arbres (feuilles mortes sous les arbres), rasterisée sur la grille du relief
+    const dens = new Float32Array((N + 1) * (N + 1));
+    for (const a of arbres) { const ci = Math.round((a.x - O) / G), cj = Math.round((a.z - O) / G); for (let dj = -3; dj <= 3; dj++) for (let di = -3; di <= 3; di++) { const i = ci + di, j = cj + dj; if (i < 0 || j < 0 || i > N || j > N) continue; dens[j * (N + 1) + i] += Math.exp(-(di * di + dj * dj) / 4) * (a.pin ? 0.6 : 1); } }
+    const pos = [], cols = [], uvs = [], idx = [];
+    for (let j = 0; j <= N; j++) for (let i = 0; i <= N; i++) {
+      let x = O + i * G, z = O + j * G; const dx = x - CENTRE.x, dz = z - CENTRE.z, a = Math.atan2(dz, dx), re = rayonIle(a), d = Math.hypot(dx, dz);
+      if (d > re) { x = CENTRE.x + Math.cos(a) * re; z = CENTRE.z + Math.sin(a) * re; }
+      const y = HF[j * (N + 1) + i];
+      pos.push(x, y, z); uvs.push(x / 4, z / 4);
+      const bois = clamp(smooth(-30, -55, z) + smooth(-55, -95, x) * 0.8, 0, 1), n = n2(x * 0.08, z * 0.08), dc = distChemin(x, z), sousArbres = clamp(dens[j * (N + 1) + i] * 0.45, 0, 1);
+      const pente = Math.abs(y - (HF[j * (N + 1) + Math.min(N, i + 1)] ?? y)) + Math.abs(y - (HF[Math.min(N, j + 1) * (N + 1) + i] ?? y));
+      let wl = clamp(bois * 0.85 + sousArbres * 0.7 + (n > 0.7 ? 0.15 : 0), 0, 1), wt = clamp(smooth(3, 1.2, dc) * 0.8 + (d > re - 3 ? 0.5 : 0) + (n < 0.18 ? 0.25 : 0), 0, 1), wr = 0;
+      if (pente > 1.1 || Math.hypot(x - CARRIERE.x, z - CARRIERE.z) < CARRIERE.r - 1) wr = 0.85;
+      let wh = Math.max(0, 1 - wl - wt - wr); const sum = wh + wl + wt + wr;
+      cols.push(wh / sum, wl / sum, wt / sum);
+    }
+    for (let j = 0; j < N; j++) for (let i = 0; i < N; i++) { const a = j * (N + 1) + i, b = a + 1, c = a + N + 1, d2 = c + 1; idx.push(a, c, b, b, c, d2); }
+    // découpé en 4 × 4 morceaux (la caméra ignore ceux qu'elle ne voit pas)
+    const P = new THREE.Float32BufferAttribute(pos, 3), Cc = new THREE.Float32BufferAttribute(cols, 3), UVa = new THREE.Float32BufferAttribute(uvs, 2);
+    const base = new THREE.BufferGeometry(); base.setAttribute('position', P); base.setAttribute('color', Cc); base.setAttribute('uv', UVa); base.setIndex(idx); base.computeVertexNormals();
+    const Q = 4, pas = N / Q;
+    for (let qj = 0; qj < Q; qj++) for (let qi = 0; qi < Q; qi++) {
+      const sub = []; for (let j = qj * pas; j < (qj + 1) * pas; j++) for (let i = qi * pas; i < (qi + 1) * pas; i++) { const a = j * (N + 1) + i, b = a + 1, c = a + N + 1, d2 = c + 1; sub.push(a, c, b, b, c, d2); }
+      const g = new THREE.BufferGeometry(); g.setAttribute('position', P); g.setAttribute('normal', base.attributes.normal); g.setAttribute('color', Cc); g.setAttribute('uv', UVa); g.setIndex(sub);
+      g.boundingSphere = null; g.computeBoundingSphere();
+      // la sphère englobante calculée sur tous les sommets est trop grande : on la recalcule sur ceux du morceau
+      { const box = new THREE.Box3(), v = new THREE.Vector3(); for (const k of sub) { v.fromBufferAttribute(P, k); box.expandByPoint(v); } g.boundingSphere = box.getBoundingSphere(new THREE.Sphere()); g.boundingBox = box; }
+      const me = new THREE.Mesh(g, M.terrain); me.receiveShadow = true; me.matrixAutoUpdate = false; scene.add(me); DECOUPE_SOL.push(me);
+    }
   }
 
   /* limite de l'île : on ne tombe pas (barrière invisible juste avant le bord) */
@@ -722,7 +780,7 @@ export function construireMonde(ctx){
   /* ---------- ancres pour le reste de la scène ---------- */
   const W = (rep, lx, lz) => rep.w(lx, lz);
   return {
-    hauteur, sol, M, elec, lampes, interieurs, faille, tvs, feux, statiques, dessinerFond, arbres,
+    hauteur, sol, M, elec, lampes, interieurs, faille, tvs, feux, statiques, dessinerFond, arbres, vegetation,
     arcade, diner, maisonBois, labo,
     arrivee: { x: 0, z: 92, cap: PI },
     gaufres: [
@@ -736,7 +794,7 @@ export function construireMonde(ctx){
     ],
     collect: { x: 26.2, z: -98.75, y: 1.18 }, // table du porche de la cabane
     velos: [{ x: 41.2, z: -7.4, ry: 0.05 }, { x: 42.6, z: -7.4, ry: 0.05 }, { x: -5.6, z: 26.5, ry: PI }, { x: -14.5, z: -69.6, ry: 2.2 }, { x: 31.5, z: 54.5, ry: 1.2 }],
-    voitures: { boucle: [[2, 76], [2, 8], [-54, 8], [-54, 76]], garees: [{ x: 27, z: 33, ry: 0, type: 'police' }, { x: 50, z: -60, ry: PI / 2, type: 'berline' }, { x: 62, z: -66, ry: -PI / 2, type: 'break' }, { x: 78, z: -58, ry: PI / 2, type: 'pickup' }, { x: -66, z: -70.5, ry: 0, type: 'fourgon' }, { x: -16, z: 92.6, ry: H, type: 'break' }, { x: 20, z: -20, ry: 0, type: 'bus' }, { x: -62.6, z: 52.6, ry: H, type: 'berline' }] },
+    voitures: { boucle: [[2, 76], [2, 8], [-54, 8], [-54, 76]], garees: [{ x: 27, z: 33, ry: 0, type: 'police' }, { x: 47.7, z: -70.8, ry: PI, type: 'berline' }, { x: 53.3, z: -70.8, ry: PI, type: 'break' }, { x: 86.9, z: -70.8, ry: PI, type: 'pickup' }, { x: -66, z: -70.5, ry: 0, type: 'fourgon' }, { x: -16, z: 92.6, ry: H, type: 'break' }, { x: 20, z: -20, ry: 0, type: 'bus' }, { x: -62.6, z: 52.6, ry: H, type: 'berline' }] },
     trottoirs: [
       [[5.5, 96], [5.5, 18]], [[-5.5, 98], [-5.5, 82]], [[-5.5, 69], [-5.5, 18]], [[8, 4.5], [88, 4.5]], [[-8, 4.5], [-46, 4.5]], [[8, 15.5], [86, 15.5]], [[-8, 15.5], [-44, 15.5]],
       [[-57.5, 18], [-57.5, 69]], [[-46.5, 18], [-46.5, 66]], [[-8, 68.5], [-44, 68.5]], [[30, 30], [56, 30], [56, 50], [30, 50], [30, 30]], [[52, -50], [90, -50]], [[-60, 4.5], [-90, 4.5]]

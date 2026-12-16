@@ -7,6 +7,7 @@ import { RenderPass } from 'three/addons/postprocessing/RenderPass.js';
 import { UnrealBloomPass } from 'three/addons/postprocessing/UnrealBloomPass.js';
 import { ShaderPass } from 'three/addons/postprocessing/ShaderPass.js';
 import { OutputPass } from 'three/addons/postprocessing/OutputPass.js';
+import { FXAAShader } from 'three/addons/shaders/FXAAShader.js';
 import { mulberry32, clamp, lerp, U } from './outils.js';
 
 export const AMB = {
@@ -21,7 +22,7 @@ const ENVERS = { // le Monde à l'envers, nuancé par l'ambiance choisie
 };
 
 export function creerAmbiance(ctx){
-  const { scene, renderer, camera, qualite, elec } = ctx, PERF = qualite === 'performance', HI = qualite === 'qualite', rnd = mulberry32(31);
+  const { scene, renderer, camera, qualite, elec } = ctx, DRAW = ctx.distance || 200, PERF = qualite === 'performance', HI = qualite === 'qualite', rnd = mulberry32(31);
   const c = (h) => new THREE.Color(h);
   /* ciel */
   const SU = { uHaut: { value: c('#000') }, uHor: { value: c('#000') }, uBas: { value: c('#000') }, uNuage: { value: c('#fff') }, uSolDir: { value: new THREE.Vector3(0.5, 0.5, 0.3).normalize() }, uSolC: { value: c('#fff') }, uEtoiles: { value: 0 }, uEclair: { value: 0 }, uEnvers: U.uEnvers, uTemps: U.uTemps, uEH: { value: c('#000') }, uEHor: { value: c('#000') }, uEB: { value: c('#000') } };
@@ -58,12 +59,12 @@ export function creerAmbiance(ctx){
   /* lumières */
   const hemi = new THREE.HemisphereLight('#fff', '#444', 1); scene.add(hemi);
   const soleil = new THREE.DirectionalLight('#fff', 2); scene.add(soleil, soleil.target);
-  if (!PERF) { soleil.castShadow = true; const s = HI ? 2048 : 1024; soleil.shadow.mapSize.set(s, s); const cam = soleil.shadow.camera; cam.left = cam.bottom = -38; cam.right = cam.top = 38; cam.near = 1; cam.far = 220; soleil.shadow.bias = -0.0006; soleil.shadow.normalBias = 0.06; }
-  const rouge = new THREE.DirectionalLight('#ff3a2a', 0); rouge.position.set(-60, 30, -80); scene.add(rouge); // contre-jour rouge du Monde à l'envers
+  if (!PERF) { soleil.castShadow = true; const s = HI ? 2048 : 1024; soleil.shadow.mapSize.set(s, s); const cam = soleil.shadow.camera; cam.left = cam.bottom = -30; cam.right = cam.top = 30; cam.near = 1; cam.far = 200; soleil.shadow.bias = -0.0006; soleil.shadow.normalBias = 0.06; }
   scene.fog = new THREE.FogExp2('#000', 0.01);
-  // lampadaires (quelques vraies lumières près de la caméra), lumière des intérieurs
-  const nL = HI ? 4 : qualite === 'equilibre' ? 2 : 0, pool = [];
-  for (let i = 0; i < nL; i++) { const l = new THREE.PointLight('#ffd9a0', 0, 18, 1.6); scene.add(l); pool.push(l); }
+  // ombres recalculées toutes les 2 ou 3 images (et dès que le joueur s'est déplacé) plutôt qu'à chaque image
+  if (!PERF) renderer.shadowMap.autoUpdate = false;
+  const pasOmbre = HI ? 2 : 3; let nOmbre = 0; const derOmbre = new THREE.Vector3(1e9, 0, 0);
+  // une seule vraie lumière ponctuelle (l'intérieur où l'on se trouve) ; les lampadaires sont des halos peints au sol
   const interieur = new THREE.PointLight('#ffd6a0', 0, 16, 1.4); scene.add(interieur);
 
   /* spores (Monde à l'envers) et feuilles mortes (Hawkins normal) autour de la caméra */
@@ -95,6 +96,8 @@ export function creerAmbiance(ctx){
   for (const t of ctx.tvs) { const s = t.s || 1, m = new THREE.Mesh(new THREE.PlaneGeometry(0.62 * s, 0.46 * s), matTV); m.position.set(t.x + Math.sin(t.ry) * 0.01, t.y, t.z + Math.cos(t.ry) * 0.01); m.rotation.y = t.ry; scene.add(m); }
   for (const e of ctx.ecrans) { const m = new THREE.Mesh(new THREE.PlaneGeometry(0.55, 0.62), matA); m.position.set(e.x, e.y, e.z); m.rotation.y = e.ry; m.rotation.x = -0.18; scene.add(m); }
   let tEcr = 0, frame = 0;
+  const posEcrans = [...ctx.tvs, ...ctx.ecrans].map(e => [e.x, e.z]);
+  const ecransProches = p => posEcrans.some(([x, z]) => (x - p.x) ** 2 + (z - p.z) ** 2 < 900);
   function dessinerEcrans(envers){
     frame++;
     if (envers > 0.5) { const im = xtv.createImageData(96, 72); for (let i = 0; i < im.data.length; i += 4) { const v = Math.random() * 200; im.data[i] = v; im.data[i + 1] = v * 0.7; im.data[i + 2] = v * 0.75; im.data[i + 3] = 255; } xtv.putImageData(im, 0, 0); }
@@ -112,7 +115,7 @@ export function creerAmbiance(ctx){
   }
 
   /* post-traitement (mode Qualité) : bloom des néons, grain et vignette de pellicule */
-  let composer = null, bloom = null, grade = null;
+  let composer = null, bloom = null, grade = null, fxaa = null;
   if (HI) {
     composer = new EffectComposer(renderer); composer.addPass(new RenderPass(scene, camera));
     bloom = new UnrealBloomPass(new THREE.Vector2(innerWidth / 2, innerHeight / 2), 0.55, 0.55, 0.85); composer.addPass(bloom);
@@ -130,6 +133,7 @@ export function creerAmbiance(ctx){
           c = mix(c, c * vec3(1.6, 0.35, 0.3), uFrayeur * 0.5);
           gl_FragColor = vec4(c, 1.0); }` });
     composer.addPass(grade); composer.addPass(new OutputPass());
+    fxaa = new ShaderPass(FXAAShader); composer.addPass(fxaa); // lissage des bords (le rendu en passes perd l'anticrénelage du canvas)
   }
 
   /* état */
@@ -140,10 +144,9 @@ export function creerAmbiance(ctx){
     const a = AMB[st.amb], e = ENVERS[st.amb];
     SU.uHaut.value.set(a.haut); SU.uHor.value.set(a.hor); SU.uBas.value.set(a.bas); SU.uNuage.value.set(a.nuage); SU.uSolC.value.set(a.solC); SU.uSolDir.value.set(...a.sol).normalize();
     SU.uEH.value.set(e.haut); SU.uEHor.value.set(e.hor); SU.uEB.value.set(e.bas); SU.uEtoiles.value = st.amb === 'nuit' ? 1 : 0;
-    mixC(hemi.color, a.hc, e.hc, envers); mixC(hemi.groundColor, a.hs, e.hs, envers); hemi.intensity = lerp(a.hi, e.hi, envers);
+    mixC(hemi.color, a.hc, e.hc, envers); mixC(hemi.groundColor, a.hs, e.hs, envers); hemi.intensity = lerp(a.hi, e.hi, envers); hemi.groundColor.lerp(cB.set('#6a1812'), envers * 0.3); // reflets rouges du Monde à l'envers
     mixC(soleil.color, a.dc, e.dc, envers); soleil.intensity = lerp(a.di, e.di, envers);
-    mixC(scene.fog.color, a.fog, e.fog, envers); scene.fog.density = lerp(a.fd, e.fd, envers) * (PERF ? 1.25 : 1);
-    rouge.intensity = envers * 0.9;
+    mixC(scene.fog.color, a.fog, e.fog, envers); scene.fog.density = Math.max(lerp(a.fd, e.fd, envers), 1.75 / DRAW); // le brouillard cache la limite d'affichage
     renderer.toneMappingExposure = lerp(1.0, 1.2, envers);
     if (bloom) { bloom.strength = lerp(st.amb === 'nuit' ? 0.75 : 0.4, 0.85, envers); bloom.threshold = lerp(st.amb === 'jour' ? 0.92 : 0.8, 0.72, envers); }
     SPU.uFeuilles.value = st.amb === 'nuit' ? 0 : 1;
@@ -165,7 +168,8 @@ export function creerAmbiance(ctx){
         case 'feu': { const k = o.mat.userData.feu, cycle = Math.floor(t / 3.5) % 3, ordre = [0, 2, 1][cycle]; v = N * (k === ordre ? b : 0.04) + E * (k === 1 && Math.sin(t * 5) > 0 ? b * 0.6 : 0.02); break; }
         default: v = b;
       }
-      o.mat.emissiveIntensity = v;
+      if (o.halo) { const op = v > 0.2 ? Math.min(0.75, v * 0.5) : 0; o.mat.opacity = op; o.mat.visible = op > 0; }
+      else o.mat.emissiveIntensity = v;
     }
   }
   function maj(dt, t, envers, cam, cible, dedansIt, son){
@@ -178,25 +182,21 @@ export function creerAmbiance(ctx){
     st.eclair *= Math.exp(-dt * 7);
     SU.uEclair.value = st.eclair * envers;
     appliquer(envers);
-    soleil.intensity += st.eclair * envers * 2.2; rouge.intensity += st.eclair * envers * 4; hemi.intensity += st.eclair * envers * 0.6;
+    soleil.intensity += st.eclair * envers * 2.2; hemi.intensity += st.eclair * envers * 1.4;
     // le soleil (et l'ombre) suit le joueur
     const sd = new THREE.Vector3(...AMB[st.amb].sol).normalize(); if (sd.y < 0.2) sd.y = 0.2; if (envers > 0.5) sd.set(-0.35, 0.8, -0.45).normalize();
     soleil.position.copy(cible).addScaledVector(sd, 100); soleil.target.position.copy(cible);
+    if (!PERF) { nOmbre++; if (nOmbre >= pasOmbre || derOmbre.distanceToSquared(cible) > 0.6) { nOmbre = 0; derOmbre.copy(cible); renderer.shadowMap.needsUpdate = true; } }
     SPU.uCam.value.copy(cam.position); SPU.uPR.value = renderer.getPixelRatio();
     spores.visible = !(envers < 0.05 && st.amb === 'nuit');
     majElec(t, envers);
-    // lampadaires réels : les plus proches de la caméra
-    if (pool.length) {
-      const nuit = AMB[st.amb].nuit, k = (nuit > 0.5 ? 1 : 0) * (1 - envers);
-      const tri = ctx.lampes.map(l => [l, (l.x - cam.position.x) ** 2 + (l.z - cam.position.z) ** 2]).sort((a, b) => a[1] - b[1]);
-      pool.forEach((p, i) => { const l = tri[i][0]; p.position.set(l.x, l.y - 0.3, l.z); p.intensity = 14 * k + envers * (flick(t, i * 3.3, 0.75) ? 5 : 0); });
-    }
     // lumière de l'intérieur où l'on se trouve (ou du plus proche)
     if (dedansIt) { const [x, z] = dedansIt.rep.w(0, -dedansIt.d / 2); interieur.position.set(x, dedansIt.h - 0.6, z); interieur.color.set(dedansIt.lum); interieur.intensity = dedansIt.lumI * 9 * (1 - envers) + envers * (flick(t, 1, 0.6) ? 6 : 1.5); interieur.distance = Math.max(dedansIt.w, dedansIt.d) * 1.3; }
     else interieur.intensity = 0;
-    tEcr += dt; if (tEcr > 0.09) { tEcr = 0; dessinerEcrans(envers); }
+    tEcr += dt; if (tEcr > 0.15) { tEcr = 0; if (ecransProches(cam.position)) dessinerEcrans(envers); } // écrans animés seulement quand on est à côté
   }
   function rendre(frayeur = 0){ if (composer) { grade.uniforms.uFrayeur.value = frayeur; composer.render(); } else renderer.render(scene, camera); }
-  function taille(w, h){ if (composer) { composer.setSize(w, h); composer.setPixelRatio(renderer.getPixelRatio()); } }
+  function taille(w, h){ if (composer) { composer.setPixelRatio(renderer.getPixelRatio()); composer.setSize(w, h); const pr = renderer.getPixelRatio(); fxaa.material.uniforms.resolution.value.set(1 / (w * pr), 1 / (h * pr)); } }
+  taille(innerWidth, innerHeight);
   return { st, maj, rendre, taille, appliquer, soleil, hemi, ciel, eclair: () => st.eclair };
 }

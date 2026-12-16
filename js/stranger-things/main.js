@@ -12,7 +12,7 @@ import { terminerParcours, rendreRecap, recommencer } from '../commun/recap.js';
 import { ajouterStat, nouveauParcours } from '../commun/stats.js';
 import { lireSkin, rendreSkins, iconeSkin } from '../commun/skins.js';
 import { creerVueEpuree } from '../commun/epure.js';
-import { Collisions, U, clamp, mulberry32, angleProche } from './outils.js';
+import { Collisions, U, clamp, mulberry32, angleProche, DECOUPE } from './outils.js';
 import { creerTextures, enseigne } from './textures.js';
 import { construireMonde, dansIle } from './monde.js';
 import { creerVehicules, creerVelo } from './vehicules.js';
@@ -59,6 +59,8 @@ const QNOM = { qualite: 'Qualité', equilibre: 'Équilibré', performance: 'Perf
 const faible = (navigator.deviceMemory || 8) <= 2 || (navigator.hardwareConcurrency || 8) <= 2;
 let quality = QNOM[store.quality] ? store.quality : store.quality === 'haute' ? 'qualite' : store.quality === 'basse' ? 'equilibre' : faible ? 'performance' : 'qualite';
 const Q0 = quality, PERF = quality === 'performance'; // le niveau de détail est fixé au chargement
+// distance d'affichage (le brouillard la masque) et distance où les arbres passent en version simplifiée
+const DRAW = { qualite: 260, equilibre: 180, performance: 120 }[Q0], LOD = { qualite: 80, equilibre: 58, performance: 40 }[Q0];
 const pixelRatio = () => quality === 'qualite' ? Math.min(devicePixelRatio, 2) : quality === 'equilibre' ? 1 : Math.min(devicePixelRatio, 1) * 0.7;
 let ambKey = ['jour', 'aurore', 'nuit'].includes(store.amb) ? store.amb : 'nuit';
 const uni = s => DATA.univers_liste.find(u => u.slug === s) || { nom: s, couleur: '#fff' };
@@ -110,7 +112,7 @@ document.body.prepend(renderer.domElement);
 renderer.domElement.setAttribute('aria-label', 'Ville de Hawkins en 3D, dans le Monde à l’envers. Flèches ou ZQSD pour marcher, E pour interagir, F pour la lampe torche.');
 renderer.domElement.tabIndex = -1;
 const scene = new THREE.Scene();
-const camera = new THREE.PerspectiveCamera(62, innerWidth / innerHeight, 0.08, 1500);
+const camera = new THREE.PerspectiveCamera(62, innerWidth / innerHeight, 0.15, DRAW + 80); // plan proche plus loin = moins de scintillement au loin
 const clock = new THREE.Clock();
 { const pm = new THREE.PMREMGenerator(renderer); scene.environment = pm.fromScene(new RoomEnvironment(), 0.04).texture; scene.environmentIntensity = 0.3; pm.dispose(); }
 
@@ -256,7 +258,7 @@ async function rebuildPoints(){ props.clear(); objet = null; points = []; await 
 let matGaufre = null, matAssiette = null, matBeurre = null;
 function modeleGaufre(){
   const g = new THREE.Group(), assiette = mesh(new THREE.CylinderGeometry(0.2, 0.16, 0.025, 28), matAssiette || (matAssiette = stdM('#f4f2ec', { roughness: 0.3 })), { y: 0.013 }); g.add(assiette);
-  const dessus = matGaufre || (matGaufre = new THREE.MeshStandardMaterial({ map: T.gaufre, bumpMap: T.gaufreB, bumpScale: 3, roughness: 0.55, color: '#ffffff', emissive: '#4a2a00', emissiveIntensity: 0.35 }));
+  const dessus = matGaufre || (matGaufre = new THREE.MeshStandardMaterial({ map: T.gaufre, normalMap: T.gaufreN, normalScale: new THREE.Vector2(1.4, 1.4), roughness: 0.55, color: '#ffffff', emissive: '#4a2a00', emissiveIntensity: 0.35 }));
   g.add(mesh(new THREE.CylinderGeometry(0.135, 0.135, 0.075, 28), dessus, { y: 0.064 })); // deux gaufres empilées (un seul maillage)
   g.add(mesh(new THREE.BoxGeometry(0.05, 0.02, 0.04), matBeurre || (matBeurre = stdM('#ffe680', { roughness: 0.3 })), { y: 0.112 }));
   const l = lueur('#ffb040', 0.9); l.position.y = 0.12; g.add(l); g.userData.l = l;
@@ -749,7 +751,7 @@ async function build(){
   setLoad('Les habitants sortent de chez eux…', 64); await tick();
   gens = creerGens({ scene, sol: monde.sol, qualite: Q0, trottoirs: monde.trottoirs, chemin: veh.chemin });
   setLoad('Le ciel se déchire…', 74); await tick();
-  amb = creerAmbiance({ scene, renderer, camera, qualite: Q0, elec: monde.elec, lampes: monde.lampes, tvs: monde.tvs, ecrans: monde.arcade.ecrans || [] });
+  amb = creerAmbiance({ scene, renderer, camera, qualite: Q0, distance: DRAW, elec: monde.elec, lampes: monde.lampes, tvs: monde.tvs, ecrans: monde.arcade.ecrans || [] });
   amb.st.amb = ambKey;
   const eviter = (x, z) => !!interieurDe(x, z) || (Math.abs(x) < 10 && z > 70);
   rodeurs = creerRodeurs({ scene, sol: monde.sol, qualite: Q0, dansIle, eviter });
@@ -764,7 +766,7 @@ async function build(){
   spawn(); updateChips(); updateProgress(); setControle(controle);
   Api.entrer();
 }
-function creterTextures(){ return creerTextures({ taille: PERF ? 256 : 512, aniso: maxAniso }); }
+function creterTextures(){ return creerTextures({ taille: PERF ? 256 : 512, grand: Q0 === 'qualite' ? 1024 : PERF ? 256 : 512, aniso: maxAniso }); }
 async function demarrer(){
 try {
   await build();
@@ -776,23 +778,46 @@ try {
     toast(`Bienvenue à Hawkins… dans le Monde à l’envers. ${n} anecdotes t’attendent. Une gaufre ramène la ville à la normale ; F allume la lampe torche.`, 8000);
     announce(`Arrivée à Hawkins, dans le Monde à l’envers. ${n} anecdotes à découvrir, puis l’objet-portail. Les gaufres ramènent le Hawkins normal pendant une minute.`);
   }
-  frame();
+  cull(true); frame();
 } catch (err) { console.error(err); showNoGL(); }
 }
 demarrer();
+/* ---------- optimisation : n'afficher que ce qui est utile ---------- */
+// morceaux de décor hors de la distance d'affichage masqués, arbres simplifiés au loin, passants lointains figés
+let nCull = 0;
+function cull(force = false){
+  if (!force && ++nCull % 6) return;
+  const cx = camera.position.x, cz = camera.position.z;
+  for (const m of DECOUPE) { const g = m.geometry; if (!g.boundingSphere) g.computeBoundingSphere(); const b = g.boundingSphere; m.visible = Math.hypot(b.center.x - cx, b.center.z - cz) - b.radius < DRAW; }
+  for (const v of monde.vegetation) { const d = Math.hypot(v.x - cx, v.z - cz), e = d > DRAW + 34 ? 0 : d < LOD + 34 ? 1 : 2; if (e !== v.etat) { v.etat = e; for (const m of v.proche) m.visible = e === 1; for (const m of v.loin) m.visible = e === 2; } }
+  for (const c of veh.roulantes) c.g.visible = Math.hypot(c.x - cx, c.z - cz) < DRAW;
+}
+// résolution dynamique : si l'image met trop de temps à sortir, on calcule moins de pixels (et on remonte quand ça va mieux)
+let echelle = 1, tRes = 0, sRes = 0, nRes = 0;
+function resolutionDynamique(brut){
+  if (brut > 1) return; sRes += brut; nRes++; tRes += brut;
+  if (tRes < 1.5) return;
+  const ms = sRes / nRes * 1000; tRes = sRes = nRes = 0;
+  let e = echelle;
+  if (ms > 21) e = Math.max(0.55, 0.5 / pixelRatio(), echelle - (ms > 32 ? 0.15 : 0.08)); // jamais sous un demi-pixel else if (ms < 15.5 && echelle < 1) e = Math.min(1, echelle + 0.05);
+  if (e !== echelle) { echelle = e; renderer.setPixelRatio(pixelRatio() * echelle); renderer.setSize(innerWidth, innerHeight); amb.taille(innerWidth, innerHeight); }
+}
+let tCarte = -1;
 function frame(){
   requestAnimationFrame(frame);
-  const dt = Math.min(0.05, clock.getDelta()); tm += dt;
+  const brut = clock.getDelta(), dt = Math.min(0.05, brut); tm += dt;
+  resolutionDynamique(brut);
   const menuPad = manette.lire() ? gererManette(dt) : false;
   if (state === 'play') { const ax = P.pos.x, az = P.pos.z; updatePlayer(dt, tm, menuPad); const d = Math.hypot(P.pos.x - ax, P.pos.z - az); if (d < 3) ajouterStat('distance', d); } else if (state === 'warp') updateWarp(dt);
   const E = U.uEnvers.value;
   veh.majRoulantes(dt, tm, E, state === 'play' ? P.pos : null);
-  gens.maj(dt, tm, E, P.pos);
+  gens.maj(dt, tm, E, P.pos, camera.position, Math.min(DRAW, 110));
   rodeurs.maj(dt, tm, state === 'play' ? E : Math.min(E, 0.5), { x: P.pos.x, z: P.pos.z, dedans: !!dedans }, lampeInfo, frayeur, (nom, r) => { const dx = r.x - P.pos.x, dz = r.z - P.pos.z; SonsST.joue(nom, { pan: (dx * Math.cos(camYaw) - dz * Math.sin(camYaw)) / Math.max(4, Math.hypot(dx, dz)), vol: clamp(1.4 - Math.hypot(dx, dz) / 20, 0.2, 1) }); });
   updateCamera(dt, tm); updateWorld(dt, tm); majSynthe(dt);
   amb.maj(dt, tm, E, camera, P.pos, dedans || nearInterieur(), (n) => SonsST.joue(n, { vol: 0.9 }));
   SonsST.ambiance(E, AMB[ambKey].nuit);
-  drawMap(tm);
+  if (tm - tCarte > 0.1) { tCarte = tm; drawMap(tm); } // la carte n'a pas besoin de 60 images par seconde
+  cull();
   amb.rendre(clamp(frayeurT, 0, 1));
 }
 function nearInterieur(){ let b = null, bd = 14; for (const it of monde.interieurs) { const [x, z] = it.rep.w(0, -it.d / 2), d = Math.hypot(x - P.pos.x, z - P.pos.z); if (d < bd) { bd = d; b = it; } } return b; }

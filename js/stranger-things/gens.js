@@ -118,7 +118,8 @@ export function creerGens(ctx){
 
   let echo = -1;
   function modeEcho(on){ if (echo === +on) return; echo = +on; for (const me of meshes) { me.material = on ? (me.isSkinnedMesh ? fantomeS : fantome) : me.userData.mat; me.castShadow = !on && !PERF; } }
-  function maj(dt, t, envers, joueur){
+  function maj(dt, t, envers, joueur, cam = null, loin = 1e9){
+    const L2 = loin * loin, vu = (x, z) => !cam || (x - cam.x) ** 2 + (z - cam.z) ** 2 < L2;
     modeEcho(envers > 0.5); fantome.uniforms.uT.value = t; fantome.uniforms.uOp.value = clamp((envers - 0.5) * 2, 0, 1);
     const lent = envers > 0.5 ? 0.35 : 1;
     for (const o of passants) {
@@ -137,6 +138,7 @@ export function creerGens(ctx){
       o.x = q.x + nx * o.dec; o.z = q.z + nz * o.dec;
       if (marche) o.cap = angleProche(o.cap, cap, 1 - Math.exp(-6 * dt));
       o.ph += dt * o.v * 4.2 * marche * lent;
+      o.h.g.visible = vu(o.x, o.z); if (!o.h.g.visible) continue; // trop loin : ni affiché ni animé
       o.h.g.position.set(o.x, sol(o.x, o.z, 1), o.z); o.h.g.rotation.y = o.cap;
       poseMarche(o.h, o.ph, marche ? 1 : 0.0);
       if (!marche) o.h.tete.rotation.y = Math.sin(t * 0.7 + o.k) * 0.3;
@@ -147,6 +149,7 @@ export function creerGens(ctx){
       c.s += v * dt * ralenti;
       const p = chemin.at(c.s), p2 = chemin.at(c.s + 1.5), cap = Math.atan2(p2.x - p.x, p2.z - p.z), dx = Math.cos(cap) * -1.6, dz = Math.sin(cap) * 1.6; // un peu à droite de la voie
       const x = p.x + dx, z = p.z + dz;
+      c.g.visible = vu(x, z); if (!c.g.visible) continue;
       c.g.position.set(x, sol(x, z, 0.5), z); c.g.rotation.y = cap;
       c.ph += v * ralenti * dt / c.v.R * 0.5;
       c.v.pedalier.rotation.x = c.ph; for (const w of c.v.roues) w.rotation.x = c.ph * 2;

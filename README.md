@@ -173,6 +173,8 @@ Pour cacher l'objet dans son univers, chaque page importe `js/commun/inventaire.
 
 Trois modes dans les réglages, communs au hall et aux univers : **Qualité** (tout activé : ombres, halo lumineux, haute résolution), **Équilibré** (sans ombres ni halo, moins d'herbe et de nuages) et **Performance** (textures réduites de moitié, résolution plus basse, sans anticrénelage : pour les petits PC). Le mode Performance est choisi automatiquement sur les machines très modestes ; passer en Performance ou en sortir recharge la page en gardant la position du joueur.
 
+Dans Stranger Things, la ville est découpée en carrés de 48 m : seuls les carrés dans le champ de la caméra et dans la distance d'affichage (260 m en Qualité, 180 m en Équilibré, 120 m en Performance, cachée par le brouillard) sont dessinés. Les arbres passent en version simplifiée au loin, les passants lointains ne sont plus animés, les lampadaires éclairent le sol par des halos peints au lieu de vraies lumières, et les ombres sont recalculées toutes les 2 ou 3 images. Si l'image met trop de temps à sortir, la résolution baisse un peu toute seule, puis remonte quand ça va mieux (`cull()` et `resolutionDynamique()` dans `js/stranger-things/main.js`).
+
 ## Technologies
 
 HTML5, CSS3, JavaScript (modules ES), Three.js 0.170 (WebGL), JSON, SQL (MySQL). Les shaders GLSL sont écrits dans les fichiers JS (pratique standard avec Three.js). Toutes les textures et tous les sons sont générés par le code : aucune image ni fichier audio externe.
