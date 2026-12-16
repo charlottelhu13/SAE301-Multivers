@@ -41,9 +41,12 @@ export function dalle(w, d, tuile = 1, tuileV = tuile){
 const M4 = new THREE.Matrix4(), Q = new THREE.Quaternion(), E = new THREE.Euler(), S1 = new THREE.Vector3(1, 1, 1), P = new THREE.Vector3();
 export function matrice(x, y, z, ry = 0, rx = 0, rz = 0, s = 1){ E.set(rx, ry, rz, 'YXZ'); Q.setFromEuler(E); P.set(x, y, z); return new THREE.Matrix4().compose(P, Q, typeof s === 'number' ? S1.clone().setScalar(s) : s); }
 
-/* ---------- lot de géométries statiques : tout ce qui partage un matériau devient un seul maillage ---------- */
+/* ---------- lot de géométries statiques : tout ce qui partage un matériau devient un seul maillage ----------
+   Avec une taille de cellule, le décor est découpé en carrés : chaque carré est un maillage à part,
+   que la caméra peut ignorer quand il est hors de l'écran ou trop loin (liste DECOUPE). */
+export const DECOUPE = [];
 export class Lot {
-  constructor(){ this.par = new Map(); }
+  constructor(cellule = 0){ this.par = new Map(); this.cellule = cellule; }
   // geo est copiée puis transformée ; parent : matrice d'un groupe (bâtiment tourné, etc.)
   // mat peut être une teinte { teinte: true, base, color } : la couleur passe dans les sommets, le matériau de base est partagé
   ajouter(mat, geo, m, parent){
@@ -54,17 +57,25 @@ export class Lot {
     if (mat.vertexColors && (!g.attributes.color || teinte)) { const n = g.attributes.position.count, c = new Float32Array(n * 3); if (teinte) for (let i = 0; i < n; i++) { c[i * 3] = teinte.r; c[i * 3 + 1] = teinte.g; c[i * 3 + 2] = teinte.b; } else c.fill(1); g.setAttribute('color', new THREE.Float32BufferAttribute(c, 3)); }
     if (!mat.vertexColors && g.attributes.color) g.deleteAttribute('color');
     if (m) g.applyMatrix4(m); if (parent) g.applyMatrix4(parent);
-    if (!this.par.has(mat)) this.par.set(mat, []);
-    this.par.get(mat).push(g);
+    let cle = mat;
+    if (this.cellule) { g.computeBoundingBox(); const b = g.boundingBox, C = this.cellule; cle = Math.floor((b.min.x + b.max.x) / 2 / C) + ',' + Math.floor((b.min.z + b.max.z) / 2 / C); }
+    if (!this.par.has(mat)) this.par.set(mat, new Map());
+    const m2 = this.par.get(mat); if (!m2.has(cle)) m2.set(cle, []); m2.get(cle).push(g);
     return g;
+  }
+  // un matériau peu chargé reste en un seul morceau (un découpage ne ferait qu'ajouter des appels de dessin)
+  _groupes(cellules){
+    if (!this.cellule) return [...cellules.values()];
+    let n = 0; for (const l of cellules.values()) for (const g of l) n += g.attributes.position.count;
+    return n < 24000 ? [[...cellules.values()].flat()] : [...cellules.values()];
   }
   construire(parent, { ombre = true, recoit = true } = {}){
     const meshes = [];
-    for (const [mat, list] of this.par) {
+    for (const [mat, cellules] of this.par) for (const list of this._groupes(cellules)) {
       const g = mergeGeometries(list, false); if (!g) continue;
       g.computeBoundingSphere();
       const me = new THREE.Mesh(g, mat); me.castShadow = ombre && !mat.transparent && !mat.userData.sansOmbre; me.receiveShadow = recoit; me.matrixAutoUpdate = false;
-      parent.add(me); meshes.push(me);
+      parent.add(me); meshes.push(me); if (this.cellule) DECOUPE.push(me);
       list.forEach(x => x.dispose());
     }
     this.par.clear();
@@ -152,7 +163,7 @@ float stN(vec3 x){ vec3 i = floor(x); vec3 f = fract(x); f = f * f * (3.0 - 2.0 
   return mix(mix(mix(stH(i), stH(i + vec3(1,0,0)), f.x), mix(stH(i + vec3(0,1,0)), stH(i + vec3(1,1,0)), f.x), f.y),
              mix(mix(stH(i + vec3(0,0,1)), stH(i + vec3(1,0,1)), f.x), mix(stH(i + vec3(0,1,1)), stH(i + vec3(1,1,1)), f.x), f.y), f.z); }
 `;
-export function envers(mat, { veines = true, feuilles = false, force = 1, sol = false } = {}){
+export function envers(mat, { veines = true, feuilles = false, force = 1, sol = false, macro = veines, pied = false } = {}){
   const avant = mat.onBeforeCompile;
   mat.onBeforeCompile = (sh, r) => {
     if (avant) avant(sh, r);
@@ -165,10 +176,13 @@ export function envers(mat, { veines = true, feuilles = false, force = 1, sol = 
         vStW = (modelMatrix * stW).xyz; }`);
     let f = GLSL_BRUIT + sh.fragmentShader;
     if (feuilles) f = f.replace('#include <alphatest_fragment>', `#include <alphatest_fragment>
-      if (stN(vStW * 2.6) < uEnvers * 0.8) discard;`);
+      if (stN(vStW * 2.6) < uEnvers * 0.8) discard;
+      { float fr = 1.0 - abs(dot(normalize(vNormal), normalize(vViewPosition))); if (stN(vStW * 7.0) * 0.8 + stN(vStW * 19.0) * 0.2 < smoothstep(0.42, 0.95, fr) * 0.95) discard; }`);
     f = f.replace('#include <tonemapping_fragment>', `{
       vec3 c = gl_FragColor.rgb; float l = dot(c, vec3(0.299, 0.587, 0.114));
       float k = uEnvers * ${force.toFixed(2)};
+      ${macro ? 'c *= 0.84 + 0.3 * stN(vStW * 0.045 + 5.0) * (0.7 + 0.3 * stN(vStW * 0.31));' : ''}
+      ${pied ? 'c *= mix(0.62, 1.0, smoothstep(0.0, 1.5, vStW.y)) * mix(0.9, 1.0, smoothstep(0.25, 0.75, stN(vec3(vStW.x * 2.0, 0.0, vStW.z * 2.0))));' : ''}
       c = mix(c, vec3(l * 0.6, l * 0.66, l * 0.92) * 0.78, k * 0.82);
       ${veines ? `
       vec3 q = vStW * vec3(0.5, 0.36, 0.5);
@@ -184,8 +198,11 @@ export function envers(mat, { veines = true, feuilles = false, force = 1, sol = 
       #include <tonemapping_fragment>`);
     sh.fragmentShader = f;
   };
-  mat.customProgramCacheKey = () => 'envers' + veines + feuilles + force + sol;
+  mat.customProgramCacheKey = () => 'envers' + veines + feuilles + force + sol + macro + pied;
   return mat;
 }
 // matériau standard de la ville (bascule comprise)
 export function std(o = {}, e = {}){ return envers(new THREE.MeshStandardMaterial(Object.assign({ roughness: 0.85, metalness: 0 }, o)), e); }
+
+// décalque (route posée sur le sol, vitre sur un mur…) : décalage de profondeur pour éviter le scintillement de loin
+export function decal(mat, k = 1){ mat.polygonOffset = true; mat.polygonOffsetFactor = -k; mat.polygonOffsetUnits = -k * 2; return mat; }

@@ -45,7 +45,7 @@ export function creerRodeurs(ctx){
     g.position.set(dep.x, 0, dep.z); scene.add(g);
     rodeurs.push({ g, mat, om, pm, pts, vit, bras, x: dep.x, z: dep.z, y: 0, cap: rnd() * 6, but: errance(), etat: 'errer', t: 0, eclaire: 0, fade: 1, cri: 0 });
   }
-  const lum = PERF ? null : new THREE.PointLight('#ff3a1a', 0, 9, 1.8); if (lum) scene.add(lum);
+  const lum = null; // plus de lumière ponctuelle : les yeux brillent déjà (bloom), et chaque lumière coûte sur toute la scène
 
   function maj(dt, t, envers, joueur, lampe, frayeur, son){
     let plusProche = null, pd = 1e9;
