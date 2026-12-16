@@ -27,6 +27,7 @@
   <button class="btn" id="btnAmb" title="Changer l'ambiance du hall (← sur la manette)">Ambiance : Jour</button>
   <button class="btn ghost" id="btnInv" aria-expanded="false" aria-controls="inventaire" title="Inventaire (touche I)">Inventaire <span class="badge" id="invBadge">0/6</span></button>
   <button class="btn ghost" id="btnSet" aria-expanded="false" aria-controls="settings">Réglages</button>
+  <button class="btn ghost fin" id="btnFin">Terminer le parcours</button>
 </div>
 <div class="hud glass panneau" id="skins" hidden role="dialog" aria-labelledby="skT">
   <h2 id="skT" class="sk-h" tabindex="-1">Mon personnage</h2>
@@ -55,6 +56,7 @@
     <button class="chip" data-dens="riche" aria-pressed="false">Beaucoup (5)</button></div>
   <label class="chk"><input type="checkbox" id="optReduce"> Réduire les animations</label>
   <label class="chk"><input type="checkbox" id="optInvert"> Inverser la caméra verticale</label>
+  <div class="row"><span>Parcours</span><button class="chip" id="setFin">Terminer le parcours</button></div>
   <button class="btn" id="setClose">Fermer</button>
 </div>
 <div class="hud glass keys" id="keys" role="group" aria-label="Touches">
@@ -103,6 +105,16 @@
   <h2 id="arriveT">Minecraft</h2>
   <p class="lead" id="arriveTxt">La scène de cet univers se chargera ici.</p>
   <button class="btn big" id="btnBack">Revenir au hall</button>
+</section>
+
+<section class="dialog" id="fin" hidden role="alertdialog" aria-modal="true" aria-labelledby="finT" aria-describedby="finTxt">
+  <h2 id="finT">Êtes-vous sûr de terminer maintenant ?</h2>
+  <p class="lead" id="finTxt">Ton parcours sera clôturé et tu obtiendras ta carte avec toutes tes statistiques. Tu ne pourras plus le reprendre.</p>
+  <div class="fin-actions"><button class="btn big" id="finOui">Oui, terminer</button><button class="btn ghost big" id="finNon">Non, continuer</button></div>
+</section>
+
+<section class="dialog recap" id="recap" hidden role="dialog" aria-modal="true" aria-labelledby="recapT" tabindex="-1">
+  <div id="recapBody"></div>
 </section>
 
 <section class="dialog" id="nogl" hidden role="alert">

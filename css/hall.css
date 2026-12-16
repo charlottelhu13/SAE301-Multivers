@@ -160,3 +160,20 @@ body.intro .skin-btn{opacity:0;pointer-events:none}
 .sk-btn[aria-pressed="true"]{background:#fff;color:#0c3a6c}
 .sk-pastille{width:36px;height:36px;padding:0;background:var(--p);border-color:rgba(255,255,255,.8)}
 .sk-pastille[aria-pressed="true"]{background:var(--p);box-shadow:0 0 0 3px #0c3a6c,0 0 0 6px #fff}
+
+/* fin de parcours */
+.tools .btn.fin{margin-top:6px;background:rgba(255,224,102,.22);border-color:#ffe066}
+#fin h2{font-size:clamp(30px,4.4vw,44px)}
+.fin-actions{display:flex;flex-wrap:wrap;gap:12px;justify-content:center}
+.fin-actions .btn.big{font-size:19px;padding:12px 28px;min-height:52px}
+.dialog.recap{width:min(960px,calc(100% - 32px));max-height:calc(100vh - 32px);overflow:auto;padding:24px 28px}
+.dialog.recap h2{font-size:clamp(30px,4vw,42px);margin:0 0 4px}
+.rc-lead{margin:0 0 12px;font-size:17px}
+.rc-carte{display:grid;place-items:center;min-height:200px}
+.rc-img{display:block;height:min(62vh,700px);width:auto;max-width:100%;border-radius:18px;box-shadow:0 18px 40px rgba(0,20,60,.45)}
+.rc-attente{font-size:17px;opacity:.9}
+.rc-actions{display:flex;flex-wrap:wrap;gap:12px;justify-content:center;margin-top:16px}
+.rc-btn{display:inline-flex;align-items:center;justify-content:center;font:600 18px Fredoka,"Trebuchet MS",sans-serif;color:#0c3a6c;background:#fff;border:0;border-radius:999px;padding:12px 26px;min-height:50px;cursor:pointer;text-decoration:none;box-shadow:0 4px 0 #9fc6ec,0 10px 24px rgba(0,40,90,.25)}
+.rc-btn[aria-disabled="true"]{opacity:.5;cursor:wait}
+.rc-btn:focus-visible{outline:3px solid #ffe066;outline-offset:3px}
+.rc-re{background:#ffe066;box-shadow:0 4px 0 #c9a92e,0 10px 24px rgba(0,40,90,.25)}

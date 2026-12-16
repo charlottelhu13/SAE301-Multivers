@@ -29,6 +29,7 @@
     <button class="mcb" id="btnSrc">Sources</button>
     <button class="mcb" id="btnInv" aria-haspopup="dialog" title="Inventaire (touche I)">Inventaire <span class="badge" id="invBadge">0/6</span></button>
     <button class="mcb" id="btnSet" aria-haspopup="dialog">Réglages</button>
+    <button class="mcb fin" id="btnFin" aria-haspopup="dialog">Terminer le parcours</button>
   </div>
 </div>
 
@@ -135,6 +136,18 @@
     <button class="mcb" data-snd="on" aria-pressed="true">Activés</button><button class="mcb" data-snd="off" aria-pressed="false">Coupés</button></div>
   <label class="chk"><input type="checkbox" id="optReduce"> Réduire les animations</label>
   <label class="chk"><input type="checkbox" id="optInvert"> Inverser l’axe vertical de la caméra</label>
+  <div class="setrow" role="group" aria-label="Parcours"><span>Parcours</span><button class="mcb" id="setFin">Terminer le parcours</button></div>
+</section></div>
+
+<!-- fin du parcours : confirmation puis carte -->
+<div class="win" id="wFin" hidden><section class="panel fin" role="alertdialog" aria-modal="true" aria-labelledby="finT" aria-describedby="finTxt">
+  <button class="mcb x" data-close aria-label="Fermer">✕</button>
+  <h2 id="finT" tabindex="-1">Êtes-vous sûr de terminer maintenant ?</h2>
+  <p id="finTxt">Ton parcours sera clôturé et tu obtiendras ta carte avec toutes tes statistiques. Tu ne pourras plus le reprendre.</p>
+  <div class="fin-actions"><button class="mcb big" id="finOui">Oui, terminer</button><button class="mcb big" id="finNon">Non, continuer</button></div>
+</section></div>
+<div class="win" id="wRecap" hidden><section class="panel recap" role="dialog" aria-modal="true" aria-labelledby="recapT">
+  <div id="recapBody"></div>
 </section></div>
 
 <div id="nogl" hidden><section class="panel"><h2>Minecraft</h2><p>Ton navigateur ne peut pas afficher la scène en 3D. Voici les anecdotes de cette scène :</p><div id="noglList"></div></section></div>
