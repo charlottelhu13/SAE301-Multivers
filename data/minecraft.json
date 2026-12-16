@@ -7,18 +7,23 @@
   },
   "scene": {
     "titre": "Le monde en blocs",
-    "description": "Un morceau de monde en blocs flotte au-dessus des nuages : une cabane, un lac, une colline et une mine qui descend jusqu’à l’ardoise des profondeurs."
+    "description": "Un morceau de monde en blocs flotte au-dessus des nuages : une cabane, un lac, une colline, une mine qui descend jusqu’à l’ardoise des profondeurs, et un portail d’obsidienne qui mène au Nether."
+  },
+  "scene_nether": {
+    "titre": "Le Nether",
+    "description": "Une caverne de netherrack sous un plafond hérissé de pierre lumineuse : une mer de lave traversée par le pont d’une forteresse, une forêt de champignons carmin et une vallée de sable des âmes. Le portail de retour est au même endroit que dans le monde en blocs."
   },
   "points": [
     {
       "id": "p-ghast",
       "type": "anecdote",
       "modele": "panneau",
-      "x": 29,
-      "z": 51,
+      "scene": "nether",
+      "x": 26,
+      "z": 41,
       "face": 0,
-      "libelle": "Panneau au bord du chemin",
-      "texte_alt": "Panneau en bois au bord du chemin, près du point d’arrivée : quiz sur le cri des ghasts"
+      "libelle": "Panneau au bord de la mer de lave",
+      "texte_alt": "Panneau en bois dans le Nether, au bord de la mer de lave, à l’entrée du pont de la forteresse : quiz sur le cri des ghasts"
     },
     {
       "id": "p-diamant",
@@ -104,11 +109,12 @@
       "id": "p-objet",
       "type": "portail",
       "modele": "objet",
-      "x": 12,
-      "y": 9,
-      "z": 2,
+      "scene": "nether",
+      "x": 31,
+      "y": 21,
+      "z": 8,
       "libelle": "Objet étrange",
-      "texte_alt": "Objet-portail : un objet venu d’un autre univers, caché dans une alcôve au fond de la mine"
+      "texte_alt": "Objet-portail : un objet venu d’un autre univers, posé sous l’abri de la forteresse du Nether, au bout du pont qui traverse la mer de lave"
     }
   ],
   "anecdotes": [

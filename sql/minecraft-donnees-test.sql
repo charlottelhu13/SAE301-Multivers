@@ -1,13 +1,16 @@
--- Données de test : scène Minecraft (SAÉ 301 Multivers Escape)
--- Généré à partir de data.json. Les univers doivent déjà exister (slugs du hall).
+-- Données de test : univers Minecraft (SAÉ 301 Multivers Escape)
+-- Généré à partir de data/minecraft.json. Les univers doivent déjà exister (slugs du hall).
+-- Deux scènes : le monde en blocs et le Nether (on passe de l’une à l’autre par le portail d’obsidienne).
 -- pos_x = x et pos_y = z dans le monde 3D (le site calcule la hauteur du sol).
 
 SET NAMES utf8mb4;
 
-INSERT INTO scene (univers_id, titre, description, image_fond) SELECT id, 'Le monde en blocs', 'Un morceau de monde en blocs flotte au-dessus des nuages : une cabane, un lac, une colline et une mine qui descend jusqu’à l’ardoise des profondeurs.', NULL FROM univers WHERE slug = 'minecraft';
+INSERT INTO scene (univers_id, titre, description, image_fond) SELECT id, 'Le monde en blocs', 'Un morceau de monde en blocs flotte au-dessus des nuages : une cabane, un lac, une colline, une mine qui descend jusqu’à l’ardoise des profondeurs, et un portail d’obsidienne qui mène au Nether.', NULL FROM univers WHERE slug = 'minecraft';
 SET @scene := LAST_INSERT_ID();
+INSERT INTO scene (univers_id, titre, description, image_fond) SELECT id, 'Le Nether', 'Une caverne de netherrack sous un plafond hérissé de pierre lumineuse : une mer de lave traversée par le pont d’une forteresse, une forêt de champignons carmin et une vallée de sable des âmes. Le portail de retour est au même endroit que dans le monde en blocs.', NULL FROM univers WHERE slug = 'minecraft';
+SET @scene_nether := LAST_INSERT_ID();
 
-INSERT INTO point_interactif (scene_id, type, libelle, texte_alt, pos_x, pos_y) VALUES (@scene, 'anecdote', 'Panneau au bord du chemin', 'Panneau en bois au bord du chemin, près du point d’arrivée : quiz sur le cri des ghasts', 29, 51);
+INSERT INTO point_interactif (scene_id, type, libelle, texte_alt, pos_x, pos_y) VALUES (@scene_nether, 'anecdote', 'Panneau au bord de la mer de lave', 'Panneau en bois dans le Nether, au bord de la mer de lave, à l’entrée du pont de la forteresse : quiz sur le cri des ghasts', 26, 41);
 SET @p_ghast := LAST_INSERT_ID();
 INSERT INTO point_interactif (scene_id, type, libelle, texte_alt, pos_x, pos_y) VALUES (@scene, 'anecdote', 'Minerai de diamant', 'Minerai de diamant incrusté dans la paroi de la grotte, au fond de la mine : objet à miner', 5, 10);
 SET @p_diamant := LAST_INSERT_ID();
@@ -25,7 +28,7 @@ INSERT INTO point_interactif (scene_id, type, libelle, texte_alt, pos_x, pos_y) 
 SET @p_stranger := LAST_INSERT_ID();
 INSERT INTO point_interactif (scene_id, type, libelle, texte_alt, pos_x, pos_y) VALUES (@scene, 'anecdote', 'Panneau au sommet de la colline', 'Panneau planté au sommet de la colline', 16, 17);
 SET @p_sommet := LAST_INSERT_ID();
-INSERT INTO point_interactif (scene_id, type, libelle, texte_alt, pos_x, pos_y) VALUES (@scene, 'portail', 'Objet étrange', 'Objet-portail : un objet venu d’un autre univers, caché dans une alcôve au fond de la mine', 12, 2);
+INSERT INTO point_interactif (scene_id, type, libelle, texte_alt, pos_x, pos_y) VALUES (@scene_nether, 'portail', 'Objet étrange', 'Objet-portail : un objet venu d’un autre univers, posé sous l’abri de la forteresse du Nether, au bout du pont qui traverse la mer de lave', 31, 8);
 SET @p_objet := LAST_INSERT_ID();
 
 INSERT INTO anecdote (point_id, univers_entree_id, type, titre, contenu, media, donnees_interaction, densite, actif) VALUES (@p_ghast, NULL, 'quiz', 'Le cri des ghasts', 'C’est bien le chat de Daniel Rosenfeld, alias C418, le compositeur qui a aussi créé une partie des bruitages du jeu. Il l’a raconté sur Reddit en décembre 2011 : quand on le réveille pendant sa sieste, son chat râle avec une voix étrangement humaine, et un micro traînait juste à côté. Les coups de feu ralentis ont vraiment servi, mais pour un autre son : faute de vrais bruits d’explosion, C418 a baissé la hauteur de bruits de tirs pour faire exploser les creepers.

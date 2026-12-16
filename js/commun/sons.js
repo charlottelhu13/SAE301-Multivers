@@ -1,5 +1,5 @@
 /* Multivers Escape · bruitages communs (Web Audio API, aucun fichier audio)
-   - Minecraft : cris du mouton, de la vache et du cochon, bourdonnement du portail du Nether
+   - Minecraft : cris du mouton, de la vache et du cochon, bourdonnement du portail du Nether, grondement du Nether
    - Hall et toutes les scènes : pêche (lancer, plouf, touche, prise) et objet ramassé
    Pour utiliser vos propres enregistrements, renseignez CONFIG.sons dans le config.js de la page. */
 
@@ -74,6 +74,13 @@ export const Sons = {
     const t = this.ctx.currentTime;
     this.amb.gain.gain.setTargetAtTime(this.actif ? niveau : 0, t, 0.15);
     if (this.amb.pan) this.amb.pan.pan.setTargetAtTime(Math.max(-1, Math.min(1, pan)), t, 0.1);
+  },
+
+  // grondement sourd du Nether (Minecraft) : niveau 0..1, coupé hors du Nether
+  nether(niveau){
+    if (!this.pret()) return;
+    if (!this.ambN) { if (niveau <= 0) return; this.ambN = ambianceNether(this.ctx, this.master, this.bruit); }
+    this.ambN.gain.gain.setTargetAtTime(this.actif ? niveau : 0, this.ctx.currentTime, 0.6);
   },
 };
 
@@ -179,6 +186,17 @@ const SYNTH = {
     for (const s of [ns, o]) { s.start(t); s.stop(t + d + 0.1); }
   },
 };
+
+function ambianceNether(c, master, buf){
+  const g = gain(c, 0); g.connect(master);
+  const ns = noiseSrc(c, buf), lp = filt(c, 'lowpass', 140, 0.8), ng = gain(c, 1.6); ns.connect(lp).connect(ng).connect(g);
+  const souffle = gain(c, 0.6), ls = lfo(c, 0.07, 0.4, souffle.gain); ng.disconnect(); ng.connect(souffle).connect(g);
+  const l1 = lfo(c, 0.05, 50, lp.frequency);
+  const h1 = osc(c, 'sine', 41), h2 = osc(c, 'sine', 43.3), h3 = osc(c, 'triangle', 82.5);
+  h1.connect(gain(c, 0.16)).connect(g); h2.connect(gain(c, 0.14)).connect(g); h3.connect(gain(c, 0.025)).connect(g);
+  for (const s of [ns, ls, l1, h1, h2, h3]) s.start();
+  return { gain: g };
+}
 
 function ambiancePortail(c, master, buf){
   const g = gain(c, 0), p = c.createStereoPanner ? c.createStereoPanner() : null;

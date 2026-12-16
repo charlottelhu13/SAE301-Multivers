@@ -183,6 +183,30 @@ function buildTiles(){
   tile('gold_block', t => { t.fill(['#f5d142', '#e8c22f', '#fbe06a']); for (let i = 0; i < 16; i++) { t.set(i, 0, '#fff3a8'); t.set(0, i, '#fff3a8'); t.set(i, 15, '#b38a1a'); t.set(15, i, '#b38a1a'); } });
   tile('obsidian', t => { t.fill(['#0f0b17', '#140e1f', '#0b0812', '#1a1228'], [3, 3, 2, 2]); for (let k = 0; k < 9; k++) { const x = (t.r() * 14) | 0, y = (t.r() * 14) | 0, c = t.pick(['#3b2a5e', '#2c1f47', '#4a3672']); t.set(x, y, c); t.set(x + 1, y, c); if (t.r() < 0.5) t.set(x, y + 1, c); } for (let k = 0; k < 4; k++) t.set((t.r() * 16) | 0, (t.r() * 16) | 0, '#5b4690'); });
   tile('netherrack', t => { t.fill(['#6e2b2b', '#612424', '#7a3232', '#562020', '#833a3a'], [3, 3, 2, 2, 1]); for (let k = 0; k < 14; k++) { const x = (t.r() * 15) | 0, y = (t.r() * 16) | 0, c = t.pick(['#431818', '#4c1b1b', '#9a4646']); t.set(x, y, c); if (t.r() < 0.6) t.set(x + 1, y, c); } });
+  // Nether : briques de forteresse, sable et terre des âmes, basalte, os, nylium et champignons carmin, minerais, magma, flammes
+  const nrack = t => { t.fill(['#6e2b2b', '#612424', '#7a3232', '#562020', '#833a3a'], [3, 3, 2, 2, 1]); for (let k = 0; k < 14; k++) { const x = (t.r() * 15) | 0, y = (t.r() * 16) | 0, c = t.pick(['#431818', '#4c1b1b', '#9a4646']); t.set(x, y, c); if (t.r() < 0.6) t.set(x + 1, y, c); } };
+  tile('nether_bricks', t => { for (let y = 0; y < 16; y++) for (let x = 0; x < 16; x++) t.set(x, y, t.pick(['#2c1418', '#341a1e', '#3a1c20', '#281214'], [3, 3, 2, 2])); for (let y = 0; y < 16; y += 4) { for (let x = 0; x < 16; x++) { t.set(x, y + 3, '#160a0c'); t.set(x, y, t.pick(['#4a2428', '#3e1e22'])); } const off = (y / 4) % 2 ? 0 : 8; for (let k = 0; k < 4; k++) { t.set(off, y + k, '#160a0c'); t.set((off + 7) % 16, y + k, k < 3 ? '#200e10' : '#160a0c'); } } });
+  tile('soul_sand', t => { t.fill(['#4f3b2f', '#5a4434', '#463428', '#614b3a'], [3, 3, 2, 1]); for (let k = 0; k < 5; k++) { const x = 1 + ((t.r() * 12) | 0), y = 1 + ((t.r() * 12) | 0); t.set(x, y, '#2e221a'); t.set(x + 2, y, '#2e221a'); t.set(x + 1, y + 2, '#2a1e16'); } });
+  tile('soul_soil', t => { t.fill(['#4a3a2e', '#3f3127', '#54423a', '#3a2c22'], [3, 3, 2, 2]); for (let k = 0; k < 10; k++) t.set((t.r() * 16) | 0, (t.r() * 16) | 0, '#2a2018'); });
+  tile('basalt_side', t => { for (let x = 0; x < 16; x++) { const c = t.pick(['#4f4f55', '#5a5a60', '#45454b', '#626268']); for (let y = 0; y < 16; y++) { const k = hex(c), v = (t.r() - 0.5) * 10; t.set(x, y, [k[0] + v, k[1] + v, k[2] + v]); } if (t.r() < 0.3) for (let y = 0; y < 16; y++) t.set(x, y, '#3a3a40'); } });
+  tile('basalt_top', t => { for (let y = 0; y < 16; y++) for (let x = 0; x < 16; x++) { const d = Math.max(Math.abs(x - 7.5), Math.abs(y - 7.5)); t.set(x, y, Math.floor(d) % 3 === 0 ? '#3e3e44' : t.pick(['#55555b', '#5e5e64', '#4c4c52'])); } });
+  tile('bone_side', t => { t.fill(['#e6e0c8', '#ddd7bc', '#ece6d0']); for (const x of [3, 8, 12]) for (let y = 0; y < 16; y++) if (t.r() < 0.85) t.set(x, y, '#c9c2a4'); });
+  tile('bone_top', t => { t.fill(['#e6e0c8', '#ddd7bc']); for (let i = 3; i < 13; i++) { t.set(i, 3, '#c2bb9c'); t.set(i, 12, '#c2bb9c'); t.set(3, i, '#c2bb9c'); t.set(12, i, '#c2bb9c'); } for (let i = 6; i < 10; i++) for (let j = 6; j < 10; j++) t.set(i, j, '#d0c9ac'); });
+  tile('nylium_top', t => { t.fill(['#8a1c1c', '#9e2424', '#7a1616', '#a83030'], [3, 3, 2, 1]); for (let k = 0; k < 10; k++) t.set((t.r() * 16) | 0, (t.r() * 16) | 0, t.pick(['#6a1010', '#c04040'])); });
+  tile('nylium_side', t => { nrack(t); for (let x = 0; x < 16; x++) { const d = 2 + (t.r() < 0.5 ? 1 : 0) + (t.r() < 0.3 ? 1 : 0); for (let y = 0; y < d; y++) t.set(x, y, t.pick(['#8a1c1c', '#9e2424', '#7a1616'])); } });
+  tile('stem_side', t => { for (let x = 0; x < 16; x++) { const c = t.pick(['#7a2a44', '#6a2238', '#8a3450', '#5c1c30']); for (let y = 0; y < 16; y++) { const k = hex(c), v = (t.r() - 0.5) * 12; t.set(x, y, [k[0] + v, k[1] + v, k[2] + v]); } } for (let k = 0; k < 6; k++) t.set((t.r() * 16) | 0, (t.r() * 16) | 0, '#d0506e'); });
+  tile('stem_top', t => { for (let y = 0; y < 16; y++) for (let x = 0; x < 16; x++) { const d = Math.max(Math.abs(x - 7.5), Math.abs(y - 7.5)); t.set(x, y, d >= 6.5 ? '#5c1c30' : (Math.floor(d) % 2 ? '#8a3a54' : '#a04864')); } });
+  tile('wart', t => { t.fill(['#8c1414', '#7a1010', '#a01c1c', '#6a0c0c'], [3, 3, 2, 2]); for (let k = 0; k < 8; k++) { const x = (t.r() * 15) | 0, y = (t.r() * 15) | 0; t.set(x, y, '#b82a2a'); t.set(x + 1, y + 1, '#5a0808'); } });
+  tile('shroomlight', t => { t.fill(['#f0a040', '#ffb850', '#e08a30']); for (let k = 0; k < 10; k++) { const x = (t.r() * 14) | 0, y = (t.r() * 14) | 0; t.set(x, y, '#ffe0a0'); t.set(x + 1, y, '#ffd080'); t.set(x, y + 1, '#ffd080'); } for (let i = 0; i < 16; i++) { t.set(i, 0, '#c86a20'); t.set(0, i, '#c86a20'); } });
+  tile('quartz_ore', t => { nrack(t); for (let k = 0; k < 6; k++) { const x = 1 + ((t.r() * 13) | 0), y = 1 + ((t.r() * 13) | 0); t.set(x, y, '#ece6dc'); t.set(x + 1, y, '#d4ccc0'); t.set(x, y + 1, '#fffaf0'); } });
+  tile('ngold_ore', t => { nrack(t); for (let k = 0; k < 9; k++) { const x = (t.r() * 15) | 0, y = (t.r() * 15) | 0; t.set(x, y, '#f2c43a'); if (t.r() < 0.5) t.set(x + 1, y, '#d8a420'); } });
+  tile('magma', t => { t.fill(['#3a1608', '#4a1c0a', '#301206']); for (let y = 0; y < 16; y += 4) for (let x = 0; x < 16; x++) if (t.r() < 0.7) t.set(x, y + ((x >> 2) % 2 ? 1 : 2), t.pick(['#ff7a1a', '#ffae3a', '#e05a10'])); for (let x = 0; x < 16; x += 5) for (let y = 0; y < 16; y++) if (t.r() < 0.5) t.set(x + ((y >> 2) % 2), y, '#ff8a20'); });
+  const brins = (cols, bas) => t => { for (let y = 0; y < 16; y++) for (let x = 0; x < 16; x++) t.set(x, y, '#000', 0); for (let b = 0; b < 6; b++) { let x = 1 + ((t.r() * 14) | 0); const h = 6 + ((t.r() * 10) | 0); for (let k = 0; k < h; k++) { const y = bas ? 15 - k : k; t.set(x, y, t.pick(cols)); if (t.r() < 0.25) x = clamp(x + (t.r() < 0.5 ? -1 : 1), 0, 15); } } };
+  tile('roots', brins(['#a01c2c', '#c0283a', '#7a1020'], true));
+  tile('vines', brins(['#b01c1c', '#d0302a', '#8a1414'], false));
+  const flamme = cols => t => { for (let y = 0; y < 16; y++) for (let x = 0; x < 16; x++) t.set(x, y, '#000', 0); for (let b = 0; b < 5; b++) { const cx = 2 + b * 3 + ((t.r() * 2) | 0), h = 7 + ((t.r() * 8) | 0); for (let k = 0; k < h; k++) { const w = Math.max(0, Math.round((1 - k / h) * 1.6)); for (let dx = -w; dx <= w; dx++) t.set(cx + dx + (k > h / 2 && t.r() < 0.3 ? 1 : 0), 15 - k, k < h * 0.3 ? cols[2] : k < h * 0.7 ? cols[1] : cols[0]); } } };
+  tile('fire', flamme(['#ffe27a', '#ffa22a', '#e8521a']));
+  tile('soul_fire', flamme(['#c8fbff', '#5ee6f0', '#1a9cc8']));
   tile('bulb_r', t => t.fill(['#ff3b3b', '#ff6a6a'])); tile('bulb_g', t => t.fill(['#3bff6a', '#7aff9a'])); tile('bulb_b', t => t.fill(['#3b8bff', '#7ab0ff'])); tile('bulb_y', t => t.fill(['#ffd83b', '#ffe67a']));
 }
 let atlas;
@@ -197,16 +221,17 @@ function buildAtlas(){
 }
 
 /* ---------- blocs ---------- */
-const B = { AIR: 0, GRASS: 1, DIRT: 2, STONE: 3, COBBLE: 4, LOG: 5, LEAVES: 6, PLANKS: 7, SAND: 8, WATER: 9, BEDROCK: 10, COAL: 11, IRON: 12, GOLD: 13, DIAMOND: 14, DEEP: 15, GRAVEL: 16, GLASS: 17, BOOKS: 18, CRAFT: 19, TORCH: 20, LAVA: 21, NOTE: 22, WOOL: 23, GLOW: 24, TALLGRASS: 25, POPPY: 26, DANDELION: 27, BRICKS: 28, CHEST: 29, DPLANKS: 30, GOLDB: 31, OBSIDIAN: 32, NETHERRACK: 33 };
-const NB = 40;
+const B = { AIR: 0, GRASS: 1, DIRT: 2, STONE: 3, COBBLE: 4, LOG: 5, LEAVES: 6, PLANKS: 7, SAND: 8, WATER: 9, BEDROCK: 10, COAL: 11, IRON: 12, GOLD: 13, DIAMOND: 14, DEEP: 15, GRAVEL: 16, GLASS: 17, BOOKS: 18, CRAFT: 19, TORCH: 20, LAVA: 21, NOTE: 22, WOOL: 23, GLOW: 24, TALLGRASS: 25, POPPY: 26, DANDELION: 27, BRICKS: 28, CHEST: 29, DPLANKS: 30, GOLDB: 31, OBSIDIAN: 32, NETHERRACK: 33,
+  NBRICK: 34, SOULSAND: 35, SOULSOIL: 36, BASALT: 37, BONE: 38, NYLIUM: 39, STEM: 40, WART: 41, SHROOM: 42, QUARTZ: 43, NGOLD: 44, MAGMA: 45, ROOTS: 46, VINES: 47, FIRE: 48, SOULFIRE: 49 };
+const NB = 64;
 const SOLID = new Uint8Array(NB), OPAQUE = new Uint8Array(NB), KIND = new Array(NB).fill('cube'), EMIT = new Uint8Array(NB), SKYCOST = new Uint8Array(NB).fill(1);
 for (let b = 1; b < NB; b++) { SOLID[b] = 1; OPAQUE[b] = 1; }
 for (const b of [B.LEAVES, B.GLASS]) OPAQUE[b] = 0;
 for (const b of [B.WATER, B.LAVA]) { SOLID[b] = 0; OPAQUE[b] = 0; KIND[b] = 'liquid'; }
-for (const b of [B.TALLGRASS, B.POPPY, B.DANDELION]) { SOLID[b] = 0; OPAQUE[b] = 0; KIND[b] = 'cross'; }
+for (const b of [B.TALLGRASS, B.POPPY, B.DANDELION, B.ROOTS, B.VINES, B.FIRE, B.SOULFIRE]) { SOLID[b] = 0; OPAQUE[b] = 0; KIND[b] = 'cross'; }
 SOLID[B.TORCH] = 0; OPAQUE[B.TORCH] = 0; KIND[B.TORCH] = 'torch';
 SKYCOST[B.LEAVES] = 2; SKYCOST[B.WATER] = 3;
-EMIT[B.TORCH] = 14; EMIT[B.LAVA] = 15; EMIT[B.GLOW] = 15;
+EMIT[B.TORCH] = 14; EMIT[B.LAVA] = 15; EMIT[B.GLOW] = 15; EMIT[B.SHROOM] = 15; EMIT[B.FIRE] = 15; EMIT[B.SOULFIRE] = 10; EMIT[B.MAGMA] = 3;
 let TEXOF = null;
 function texFor(b, f){ // f : 0 +x, 1 -x, 2 +y, 3 -y, 4 +z, 5 -z
   const T = TEXOF[b]; if (typeof T === 'number') return T;
@@ -222,16 +247,22 @@ function initTexOf(){
   TEXOF[B.TORCH] = TL.torch; TEXOF[B.LAVA] = TL.lava; TEXOF[B.NOTE] = TL.note; TEXOF[B.WOOL] = TL.wool; TEXOF[B.GLOW] = TL.glow;
   TEXOF[B.TALLGRASS] = TL.tallgrass; TEXOF[B.POPPY] = TL.poppy; TEXOF[B.DANDELION] = TL.dandelion; TEXOF[B.BRICKS] = TL.bricks;
   TEXOF[B.CHEST] = { top: TL.chest_side, side: TL.chest_side, front: TL.chest_front }; TEXOF[B.DPLANKS] = TL.planks_dark; TEXOF[B.GOLDB] = TL.gold_block; TEXOF[B.OBSIDIAN] = TL.obsidian; TEXOF[B.NETHERRACK] = TL.netherrack;
+  TEXOF[B.NBRICK] = TL.nether_bricks; TEXOF[B.SOULSAND] = TL.soul_sand; TEXOF[B.SOULSOIL] = TL.soul_soil; TEXOF[B.BASALT] = { top: TL.basalt_top, side: TL.basalt_side }; TEXOF[B.BONE] = { top: TL.bone_top, side: TL.bone_side };
+  TEXOF[B.NYLIUM] = { top: TL.nylium_top, bottom: TL.netherrack, side: TL.nylium_side }; TEXOF[B.STEM] = { top: TL.stem_top, side: TL.stem_side }; TEXOF[B.WART] = TL.wart; TEXOF[B.SHROOM] = TL.shroomlight;
+  TEXOF[B.QUARTZ] = TL.quartz_ore; TEXOF[B.NGOLD] = TL.ngold_ore; TEXOF[B.MAGMA] = TL.magma; TEXOF[B.ROOTS] = TL.roots; TEXOF[B.VINES] = TL.vines; TEXOF[B.FIRE] = TL.fire; TEXOF[B.SOULFIRE] = TL.soul_fire;
 }
 
 /* ---------- monde : un morceau de 64×64 blocs qui flotte au-dessus des nuages ---------- */
 const WX = 64, WZ = 64, WY = 56;
-const W = new Uint8Array(WX * WY * WZ), SKY = new Uint8Array(W.length), BLK = new Uint8Array(W.length);
+// deux dimensions de même taille : le monde en blocs et le Nether. useDim() choisit celle que lisent get(), la lumière, la physique et la caméra
+const creerDim = nom => ({ nom, W: new Uint8Array(WX * WY * WZ), SKY: new Uint8Array(WX * WY * WZ), BLK: new Uint8Array(WX * WY * WZ), HM: new Int16Array(WX * WZ), extra: [], groupe: new THREE.Group(), props: new THREE.Group(), carte: null, portail: null });
+const DIMS = { overworld: creerDim('overworld'), nether: creerDim('nether') };
+let dim = 'overworld', D = DIMS.overworld, W = D.W, SKY = D.SKY, BLK = D.BLK, HM = D.HM, EXTRA_LIGHT = D.extra, props = D.props;
+function useDim(n){ dim = n; D = DIMS[n]; W = D.W; SKY = D.SKY; BLK = D.BLK; HM = D.HM; EXTRA_LIGHT = D.extra; props = D.props; }
 const idx = (x, y, z) => (y * WZ + z) * WX + x;
 const inside = (x, y, z) => x >= 0 && y >= 0 && z >= 0 && x < WX && y < WY && z < WZ;
 const get = (x, y, z) => inside(x, y, z) ? W[idx(x, y, z)] : 0;
 const set = (x, y, z, b) => { if (inside(x, y, z)) W[idx(x, y, z)] = b; };
-const HM = new Int16Array(WX * WZ);
 const perlin = new ImprovedNoise();
 const n2 = (x, z) => perlin.noise(x, z, 1.7);
 const fbm2 = (x, z) => n2(x, z) * 0.6 + n2(x * 2.1, z * 2.1) * 0.3 + n2(x * 4.3, z * 4.3) * 0.1;
@@ -322,7 +353,7 @@ function generate(){
   path(32, 61, 32, 26); path(32, 26, 29, 24); path(32, 22, 37, 22);
   set(37, 27, 21, B.GRAVEL);
   // arbres et plantes
-  const reserved = (x, z) => (x >= 30 && x <= 44 && z >= 10 && z <= 26) || Math.hypot((x - LAKE.x) / 1.15, z - LAKE.z) < 12.5 || Math.hypot(x - SPAWN.x, z - SPAWN.z) < 7 || (Math.abs(x - 32.5) < 3 && z > 22) || Math.hypot(x - 29, z - 24.5) < 5 || (z < 10 && x > 23 && x < 47) || x < 2 || z < 2 || x > 61 || z > 61 || DATA.points.some(p => Math.hypot(p.x - x, p.z - z) < 3.5) || Math.hypot(x - 15, z - 15) < 3.5;
+  const reserved = (x, z) => (x >= 30 && x <= 44 && z >= 10 && z <= 26) || Math.hypot((x - LAKE.x) / 1.15, z - LAKE.z) < 12.5 || Math.hypot(x - SPAWN.x, z - SPAWN.z) < 7 || (Math.abs(x - 32.5) < 3 && z > 22) || Math.hypot(x - 29, z - 24.5) < 5 || (z < 10 && x > 23 && x < 47) || x < 2 || z < 2 || x > 61 || z > 61 || DATA.points.some(p => p.scene !== 'nether' && Math.hypot(p.x - x, p.z - z) < 3.5) || Math.hypot(x - 15, z - 15) < 3.5;
   let placed = 0;
   for (let k = 0; k < 900 && placed < 26; k++) {
     const x = 2 + (r() * 60 | 0), z = 2 + (r() * 60 | 0), h = HM[z * WX + x];
@@ -356,22 +387,111 @@ function generate(){
   }
   for (const [x, y, z] of TORCHES) if (get(x, y, z) === B.AIR && SOLID[get(x, y - 1, z)]) set(x, y, z, B.TORCH);
   // cellules des points : air (le modèle est un objet à part)
-  for (const p of DATA.points) if (p.y !== undefined && p.modele !== 'blocmusical') { set(p.x, p.y, p.z, B.AIR); if (p.modele === 'minerai' && !SOLID[get(p.x, p.y - 1, p.z)]) set(p.x, p.y - 1, p.z, B.DEEP); }
+  set(12, CAVE.floor, 2, B.TORCH); // l'alcôve du fond de la mine est vide : l'objet-portail est passé dans le Nether
+  for (const p of DATA.points) if (p.scene !== 'nether' && p.y !== undefined && p.modele !== 'blocmusical') { set(p.x, p.y, p.z, B.AIR); if (p.modele === 'minerai' && !SOLID[get(p.x, p.y - 1, p.z)]) set(p.x, p.y - 1, p.z, B.DEEP); }
+}
+
+/* ---------- le Nether : même taille, organisé autrement ----------
+   Une caverne fermée de netherrack : le portail de retour au même endroit que dans le monde en blocs (coin sud-ouest),
+   une mer de lave au centre traversée par le pont d'une forteresse (l'objet-portail est sous son abri, au nord),
+   une vallée de sable des âmes au nord-ouest (basalte, fossiles, feu des âmes) et une forêt carmin au sud-est. */
+const NPORT = { x: 6, z0: 55, z1: 58, y: 21 }, NLAVE = 14;
+const NPONT = { x0: 30, x1: 32, z0: 13, z1: 40, y: 20 }, NFORT = { x0: 25, x1: 37, z0: 5, z1: 12, y: 20 };
+const NSOL = 20, NMER = { x: 33, z: 25 };
+const distSeg = (x, z, ax, az, bx, bz) => { const dx = bx - ax, dz = bz - az, t = clamp(((x - ax) * dx + (z - az) * dz) / (dx * dx + dz * dz), 0, 1); return Math.hypot(x - ax - dx * t, z - az - dz * t); };
+const nCouloir = (x, z) => Math.min(distSeg(x, z, NPORT.x + 2, 56.5, 31, 43), distSeg(x, z, 31, 43, 31, 40));
+const nAme = (x, z) => smooth(27, 15, x) * smooth(38, 26, z) + n2(x * 0.21 + 3, z * 0.21) * 0.25 > 0.5;
+const nCarmin = (x, z) => smooth(37, 46, x) * smooth(40, 47, z) + n2(x * 0.19, z * 0.19 + 9) * 0.25 > 0.5;
+function nSol(x, z){
+  let h = NSOL + fbm2(x * 0.06 + 40, z * 0.06 + 40) * 4.5;
+  const dl = Math.hypot((x - NMER.x) / 1.3, z - NMER.z); h += (9 - h) * smooth(15, 9.5, dl); // mer de lave
+  h += (NSOL - h) * smooth(5, 2, nCouloir(x, z)); // chemin du portail à la tête du pont
+  h += (NSOL - h) * smooth(6.5, 3, Math.hypot(x - NPORT.x, z - 56.5)); // terre-plein du portail
+  const df = Math.hypot(Math.max(NFORT.x0 - x, 0, x - NFORT.x1), Math.max(NFORT.z0 - z, 0, z - NFORT.z1)); h += (NSOL - 1 - h) * smooth(4, 0, df);
+  const d = Math.min(x, z, WX - 1 - x, WZ - 1 - z); if (d < 5) h += (5 - d) ** 2 * 1.7 + n2(x * 0.4, z * 0.4) * 2; // les bords remontent en falaises
+  return Math.round(h);
+}
+function nPlafond(x, z){ const dl = Math.hypot((x - NMER.x) / 1.3, z - NMER.z); return Math.min(WY - 3, Math.round(45 + fbm2(x * 0.09 + 7, z * 0.09 + 3) * 4 + 4 * smooth(18, 6, dl))); }
+function generateNether(){
+  const r = mulberry32(666), PL = new Int16Array(WX * WZ);
+  for (let z = 0; z < WZ; z++) for (let x = 0; x < WX; x++) {
+    const h = nSol(x, z), c = nPlafond(x, z), ame = nAme(x, z), carmin = nCarmin(x, z); HM[z * WX + x] = h; PL[z * WX + x] = c;
+    for (let y = 0; y < WY; y++) {
+      let b;
+      if (y === 0 || y === WY - 1 || (y <= 2 && r() < 0.5 - y * 0.15) || (y >= WY - 3 && r() < 0.5 - (WY - 1 - y) * 0.15)) b = B.BEDROCK;
+      else if (h >= c - 2 || y >= c) b = B.NETHERRACK;
+      else if (y <= h) b = y === h && carmin ? B.NYLIUM : ame && y > h - 3 ? (y === h && r() < 0.55 ? B.SOULSAND : B.SOULSOIL) : B.NETHERRACK;
+      else b = y <= NLAVE ? B.LAVA : B.AIR;
+      set(x, y, z, b);
+    }
+  }
+  // minerais de quartz et d'or dans le netherrack (parois, plafond)
+  const veine = (x, y, z, b, n) => { for (let k = 0; k < n; k++) { if (get(x, y, z) === B.NETHERRACK) set(x, y, z, b); x += (r() * 3 | 0) - 1; y += (r() * 3 | 0) - 1; z += (r() * 3 | 0) - 1; } };
+  for (let k = 0; k < 420; k++) veine(r() * WX | 0, 3 + (r() * 50 | 0), r() * WZ | 0, r() < 0.7 ? B.QUARTZ : B.NGOLD, 4);
+  // magma sur les rives de la mer de lave
+  for (let z = 1; z < WZ - 1; z++) for (let x = 1; x < WX - 1; x++) { const h = HM[z * WX + x]; if (h >= NLAVE - 2 && h <= NLAVE + 2 && [[1, 0], [-1, 0], [0, 1], [0, -1]].some(([dx, dz]) => get(x + dx, NLAVE, z + dz) === B.LAVA) && r() < 0.55) set(x, h, z, B.MAGMA); }
+  const zoneFort = (x, z) => x >= NFORT.x0 - 3 && x <= NFORT.x1 + 3 && z <= NFORT.z1 + 3, zonePont = (x, z) => x >= NPONT.x0 - 3 && x <= NPONT.x1 + 3 && z >= NPONT.z0 - 1 && z <= NPONT.z1 + 4;
+  const libre = (x, z, m = 3) => nCouloir(x, z) > m && Math.hypot(x - NPORT.x, z - 56.5) > 7 && !zoneFort(x, z) && !zonePont(x, z) && DATA.points.every(p => p.scene !== 'nether' || Math.hypot(p.x - x, p.z - z) > 3);
+  // stalactites qui pendent du plafond
+  for (let k = 0; k < 34; k++) { const x = 3 + (r() * 58 | 0), z = 3 + (r() * 58 | 0), c = PL[z * WX + x], L = 3 + (r() * 8 | 0), R = 1 + r() * 1.6;
+    for (let i = 0; i < L; i++) { const rad = R * (1 - i / L) + 0.3; for (let dz = -2; dz <= 2; dz++) for (let dx = -2; dx <= 2; dx++) if (dx * dx + dz * dz <= rad * rad) { const y = c - 1 - i; if (get(x + dx, y, z + dz) === B.AIR) set(x + dx, y, z + dz, B.NETHERRACK); } } }
+  // grappes de pierre lumineuse accrochées au plafond
+  for (let k = 0; k < 16; k++) { const x = 4 + (r() * 56 | 0), z = 4 + (r() * 56 | 0), c = PL[z * WX + x], R = 1.2 + r() * 1.3;
+    for (let dy = 0; dy < 4; dy++) for (let dz = -3; dz <= 3; dz++) for (let dx = -3; dx <= 3; dx++) { if (dx * dx + dz * dz + dy * dy * 1.6 > R * R + r() * 1.5) continue; for (let y = c - 1; y > c - 7; y--) if (get(x + dx, y, z + dz) === B.AIR) { if (get(x + dx, y + 1, z + dz) !== B.AIR) set(x + dx, y - dy, z + dz, B.GLOW); break; } } }
+  // cascades de lave qui tombent du plafond dans la mer
+  for (const [x, z] of [[19, 27], [46, 22]]) { const c = PL[z * WX + x]; for (let y = c + 1; y > NLAVE; y--) if (get(x, y, z) !== B.BEDROCK) set(x, y, z, B.LAVA); }
+  // vallée des âmes : piliers de basalte, fossiles, feu des âmes
+  for (let k = 0, n = 0; k < 300 && n < 9; k++) { const x = 3 + (r() * 22 | 0), z = 3 + (r() * 32 | 0); if (!nAme(x, z) || !libre(x, z, 4)) continue; const w = r() < 0.4 ? 2 : 1;
+    for (let dz = 0; dz < w; dz++) for (let dx = 0; dx < w; dx++) { const h = HM[(z + dz) * WX + x + dx], c = PL[(z + dz) * WX + x + dx]; for (let y = h + 1; y < c + 1; y++) set(x + dx, y, z + dz, B.BASALT); } n++; }
+  for (const [x0, z0, L] of [[6, 14, 9], [12, 28, 7]]) { const y0 = HM[z0 * WX + x0] + 4;
+    for (let i = 0; i < L; i++) { set(x0 + i, y0, z0, B.BONE); if (i % 2 === 0) for (const s of [-1, 1]) { set(x0 + i, y0, z0 + s, B.BONE); set(x0 + i, y0 - 1, z0 + s * 2, B.BONE); for (let y = y0 - 2; y > HM[(z0 + s * 2) * WX + x0 + i]; y--) set(x0 + i, y, z0 + s * 2, B.BONE); } } }
+  for (let z = 2; z < WZ - 2; z++) for (let x = 2; x < WX - 2; x++) { const h = HM[z * WX + x], b = get(x, h, z), a = get(x, h + 1, z) === B.AIR; if (!a || !libre(x, z, 2)) continue;
+    if ((b === B.SOULSOIL || b === B.SOULSAND) && r() < 0.035) set(x, h + 1, z, B.SOULFIRE);
+    else if (b === B.NYLIUM && r() < 0.22) set(x, h + 1, z, B.ROOTS);
+    else if (b === B.NETHERRACK && h > NLAVE + 1 && r() < 0.012) set(x, h + 1, z, B.FIRE); }
+  // forêt carmin : champignons géants (pied, chapeau de verrues, lumichampignons, lianes qui pendent)
+  for (let k = 0, n = 0; k < 400 && n < 9; k++) { const x = 40 + (r() * 20 | 0), z = 42 + (r() * 18 | 0), h = HM[z * WX + x]; if (!nCarmin(x, z) || !libre(x, z, 3) || get(x, h, z) !== B.NYLIUM || get(x, h + 1, z) === B.STEM) continue;
+    const th = 5 + (r() * 4 | 0), R = 2 + (r() < 0.5 ? 1 : 0);
+    for (let y = h + 1; y <= h + th; y++) set(x, y, z, B.STEM);
+    for (let dy = 0; dy < 3; dy++) { const rad = R - dy * 0.7; for (let dz = -R; dz <= R; dz++) for (let dx = -R; dx <= R; dx++) { const dd = Math.hypot(dx, dz); if (dd > rad + 0.4) continue; const y = h + th - 1 + dy; if (get(x + dx, y, z + dz) !== B.AIR) continue; if (dy === 0 && dd < rad - 0.9) continue; set(x + dx, y, z + dz, r() < 0.1 ? B.SHROOM : B.WART); if (dy === 0 && dd > rad - 0.9 && r() < 0.45) for (let v = 1; v <= 1 + (r() * 3 | 0); v++) if (get(x + dx, y - v, z + dz) === B.AIR) set(x + dx, y - v, z + dz, B.VINES); } } n++; }
+  // forteresse : pont de briques au-dessus de la lave, plateforme avec un abri où repose l'objet-portail
+  const P0 = NPONT, F = NFORT;
+  for (let z = P0.z0; z <= P0.z1 + 1; z++) {
+    for (let x = P0.x0; x <= P0.x1; x++) { set(x, P0.y, z, B.NBRICK); for (let y = P0.y + 1; y < P0.y + 5; y++) set(x, y, z, B.AIR); }
+    if (z > P0.z0 && z < P0.z1) for (const x of [P0.x0 - 1, P0.x1 + 1]) { set(x, P0.y, z, B.NBRICK); set(x, P0.y + 1, z, B.NBRICK); } // parapets
+    const m = (z - P0.z0) % 6; // une pile jusqu'au fond de la lave tous les 6 blocs, une arche de chaque côté
+    if (m >= 1 && m <= 3) for (let x = P0.x0 - 1; x <= P0.x1 + 1; x++) for (let y = P0.y - 1; y > 0; y--) { const b = get(x, y, z); if (b !== B.AIR && b !== B.LAVA) break; set(x, y, z, B.NBRICK); if (m !== 2 && y <= P0.y - 2) break; }
+  }
+  for (let z = F.z0; z <= F.z1; z++) for (let x = F.x0; x <= F.x1; x++) {
+    set(x, F.y, z, B.NBRICK); for (let y = F.y + 1; y < F.y + 8; y++) set(x, y, z, B.AIR);
+    const bord = x === F.x0 || x === F.x1 || z === F.z0 || z === F.z1, porte = z === F.z1 && x >= P0.x0 && x <= P0.x1;
+    if (bord && !porte) set(x, F.y + 1, z, B.NBRICK);
+    if ((x === F.x0 || x === F.x1 || x === 31) && (z === F.z0 || z === F.z1)) for (let y = F.y - 1; y > 0 && !SOLID[get(x, y, z)]; y--) set(x, y, z, B.NBRICK);
+  }
+  for (let z = F.z0 + 1; z < F.z1; z++) for (let x = F.x0 + 1; x < F.x1; x++) for (let y = F.y - 1; y > F.y - 4 && !SOLID[get(x, y, z)]; y--) set(x, y, z, B.NBRICK);
+  for (const [x, z] of [[28, 6], [34, 6], [28, 10], [34, 10]]) for (let y = F.y + 1; y <= F.y + 5; y++) set(x, y, z, B.NBRICK);
+  for (let z = 5; z <= 11; z++) for (let x = 27; x <= 35; x++) set(x, F.y + 6, z, B.NBRICK);
+  for (const [x, z] of [[F.x0, F.z0], [F.x1, F.z0], [F.x0, F.z1], [F.x1, F.z1]]) set(x, F.y + 2, z, B.FIRE); // braseros aux quatre coins
+  // portail de retour : terre-plein dégagé, cadre d'obsidienne au même endroit que dans le monde en blocs
+  { const N = NPORT, cz = (N.z0 + N.z1) / 2;
+    for (let z = N.z0 - 4; z <= N.z1 + 4; z++) for (let x = N.x - 4; x <= N.x + 4; x++) { if (((x - N.x) / 4.6) ** 2 + ((z + 0.5 - cz - 0.5) / 5.6) ** 2 > 1) continue; set(x, N.y - 1, z, B.NETHERRACK); for (let y = N.y; y < N.y + 9; y++) set(x, y, z, B.AIR); HM[z * WX + x] = N.y - 1; }
+    for (let z = N.z0; z <= N.z1; z++) for (let y = N.y; y <= N.y + 4; y++) { const cadre = z === N.z0 || z === N.z1 || y === N.y || y === N.y + 4; set(N.x, y, z, cadre ? B.OBSIDIAN : B.AIR); if (!cadre) EXTRA_LIGHT.push([N.x, y, z, 11]); } }
+  // cellules des points : air
+  for (const p of DATA.points) if (p.scene === 'nether') { const y = p.y ?? groundY(p.x, p.z); for (let k = 0; k < 2; k++) if (!SOLID[get(p.x, y + k, p.z)] || KIND[get(p.x, y + k, p.z)] === 'cross') set(p.x, y + k, p.z, B.AIR); }
 }
 // pierre précise des points de la cabane et des grottes, hauteur du sol ailleurs
-const groundY = (x, z) => { for (let y = WY - 1; y >= 0; y--) { const b = get(x, y, z); if (SOLID[b] && b !== B.LEAVES) return y + 1; } return 0; };
+const groundY = (x, z) => { let y = WY - 1; if (dim === 'nether') while (y > 0 && SOLID[get(x, y, z)]) y--; for (; y >= 0; y--) { const b = get(x, y, z); if (SOLID[b] && b !== B.LEAVES) return y + 1; } return 0; };
 
 /* ---------- lumière par blocs : ciel (15 en plein air) et sources (torches, lave) ---------- */
-const EXTRA_LIGHT = [];
-function computeLight(){
+function computeLight(ciel = true){
   SKY.fill(0); BLK.fill(0);
   const q = new Int32Array(W.length * 2); let qh = 0, qt = 0;
-  for (let z = 0; z < WZ; z++) for (let x = 0; x < WX; x++) {
+  if (ciel) for (let z = 0; z < WZ; z++) for (let x = 0; x < WX; x++) {
     let lv = 15;
     for (let y = WY - 1; y >= 0; y--) { const b = W[idx(x, y, z)]; if (OPAQUE[b]) break; if (b === B.LEAVES || b === B.WATER) lv = Math.max(0, lv - SKYCOST[b]); SKY[idx(x, y, z)] = lv; q[qt++] = idx(x, y, z); }
   }
   // les flancs du monde reçoivent la lumière du ciel
-  for (let y = 0; y < WY; y++) for (let i = 0; i < WX; i++) for (const [x, z] of [[i, 0], [i, WZ - 1], [0, i], [WX - 1, i]]) { const k = idx(x, y, z); if (!OPAQUE[W[k]] && SKY[k] < 14) { SKY[k] = 14; q[qt++] = k; } }
+  if (ciel) for (let y = 0; y < WY; y++) for (let i = 0; i < WX; i++) for (const [x, z] of [[i, 0], [i, WZ - 1], [0, i], [WX - 1, i]]) { const k = idx(x, y, z); if (!OPAQUE[W[k]] && SKY[k] < 14) { SKY[k] = 14; q[qt++] = k; } }
   const spread = (L) => {
     while (qh < qt) {
       const k = q[qh++], lv = L[k]; if (lv <= 1) continue;
@@ -431,7 +551,7 @@ function vertLight(x, y, z, F, cc){
 }
 function faceVisible(b, nb){ if (OPAQUE[nb]) return false; if (nb === b && (b === B.LEAVES || b === B.GLASS || b === B.WATER || b === B.LAVA)) return false; return true; }
 function buildTerrain(){
-  const main = newBuf(), water = newBuf();
+  const main = newBuf(), water = newBuf(), ferme = dim === 'nether' ? B.NETHERRACK : B.AIR; // le Nether est une caverne close : ses faces extérieures ne se voient jamais
   for (let y = 0; y < WY; y++) for (let z = 0; z < WZ; z++) for (let x = 0; x < WX; x++) {
     const b = W[idx(x, y, z)]; if (!b) continue;
     const kind = KIND[b];
@@ -439,13 +559,14 @@ function buildTerrain(){
       const r = mulberry32(idx(x, y, z)), ox = (r() - 0.5) * 0.3, oz = (r() - 0.5) * 0.3, L = [skyAt(x, y, z) / 15, blkAt(x, y, z) / 15, 1, 0.9], lay = texFor(b, 0);
       const A = [[x + 0.15 + ox, y, z + 0.15 + oz], [x + 0.85 + ox, y, z + 0.85 + oz], [x + 0.85 + ox, y + 0.95, z + 0.85 + oz], [x + 0.15 + ox, y + 0.95, z + 0.15 + oz]];
       const Bq = [[x + 0.85 + ox, y, z + 0.15 + oz], [x + 0.15 + ox, y, z + 0.85 + oz], [x + 0.15 + ox, y + 0.95, z + 0.85 + oz], [x + 0.85 + ox, y + 0.95, z + 0.15 + oz]];
-      for (const Q of [A, Bq]) { quad(main, Q, UVS, lay, 0, [L, L, L, L]); quad(main, [Q[1], Q[0], Q[3], Q[2]], UVS, lay, 0, [L, L, L, L]); }
+      const em = EMIT[b] ? 1 : 0;
+      for (const Q of [A, Bq]) { quad(main, Q, UVS, lay, em, [L, L, L, L]); quad(main, [Q[1], Q[0], Q[3], Q[2]], UVS, lay, em, [L, L, L, L]); }
       continue;
     }
     if (kind === 'torch') { boxInto(main, [x + 7 / 16, y, z + 7 / 16], [x + 9 / 16, y + 10 / 16, z + 9 / 16], TL.torch, 0, [skyAt(x, y, z) / 15, 1]); boxInto(main, [x + 6.5 / 16, y + 10 / 16, z + 6.5 / 16], [x + 9.5 / 16, y + 13 / 16, z + 9.5 / 16], TL.flame, 1, [1, 1]); continue; }
     const liquid = kind === 'liquid', buf = b === B.WATER ? water : main, topH = liquid && get(x, y + 1, z) !== b ? 0.88 : 1;
     for (let f = 0; f < 6; f++) {
-      const F = FACES[f], nb = get(x + F.n[0], y + F.n[1], z + F.n[2]);
+      const F = FACES[f], ix = x + F.n[0], iy = y + F.n[1], iz = z + F.n[2], nb = inside(ix, iy, iz) ? W[idx(ix, iy, iz)] : ferme;
       if (!faceVisible(b, nb)) continue;
       if (b === B.WATER && nb !== B.AIR && KIND[nb] !== 'cross' && nb !== B.TORCH) continue;
       const lay = texFor(b, f), em = EMIT[b] && b !== B.TORCH ? 1 : 0;
@@ -470,17 +591,18 @@ function boxInto(buf, mn, mx, lay, em, light, layers){
 }
 
 /* ---------- matériau des blocs (texture en tableau : aucun débordement entre tuiles) ---------- */
-const terrainU = { uAtlas: { value: null }, uSky: { value: new THREE.Color(1, 1, 1) }, uAmb: { value: new THREE.Color(0.05, 0.05, 0.07) }, uFogC: { value: new THREE.Color() }, uFogN: { value: 60 }, uFogF: { value: 190 }, uTime: { value: 0 } };
+const terrainU = { uLave: { value: -9 }, uAtlas: { value: null }, uSky: { value: new THREE.Color(1, 1, 1) }, uAmb: { value: new THREE.Color(0.05, 0.05, 0.07) }, uFogC: { value: new THREE.Color() }, uFogN: { value: 60 }, uFogF: { value: 190 }, uTime: { value: 0 } };
 function terrainMaterial(water = false){
   return new THREE.ShaderMaterial({
     uniforms: { ...terrainU, uWater: { value: water ? 1 : 0 } }, transparent: water, depthWrite: !water, side: water ? THREE.DoubleSide : THREE.FrontSide,
     vertexShader: `attribute vec4 aTex; attribute vec4 aLight; varying vec4 vTex; varying vec4 vL; varying float vFog;
       void main(){ vTex = aTex; vL = aLight; vec4 mv = modelViewMatrix * vec4(position, 1.0); vFog = -mv.z; gl_Position = projectionMatrix * mv; }`,
     fragmentShader: `precision highp sampler2DArray;
-      uniform sampler2DArray uAtlas; uniform vec3 uSky, uAmb, uFogC; uniform float uFogN, uFogF, uTime, uWater;
+      uniform sampler2DArray uAtlas; uniform vec3 uSky, uAmb, uFogC; uniform float uFogN, uFogF, uTime, uWater, uLave;
       varying vec4 vTex; varying vec4 vL; varying float vFog;
       void main(){
         vec2 uv = vTex.xy; if (uWater > 0.5) uv += vec2(uTime * 0.04, uTime * 0.07);
+        if (abs(vTex.z - uLave) < 0.5) uv += vec2(sin(uTime * 0.3) * 0.08, uTime * 0.035);
         vec4 t = texture(uAtlas, vec3(uv, vTex.z));
         if (uWater < 0.5 && t.a < 0.5) discard;
         vec3 sky = uSky * pow(vL.x, 1.5), blk = vec3(1.0, 0.8, 0.55) * pow(vL.y, 1.6) * 1.15;
@@ -492,7 +614,7 @@ function terrainMaterial(water = false){
       }`
   });
 }
-let terrainMat, waterMat, terrainMesh, waterMesh;
+let terrainMat, waterMat;
 
 /* ---------- ciel, soleil, lune, étoiles, nuages en blocs ---------- */
 const AMB = {
@@ -534,6 +656,8 @@ function buildSky(){
 }
 const sunDir = new V3(0.45, 0.78, 0.35).normalize();
 function applyAmb(){
+  document.querySelectorAll('[data-amb]').forEach(b => b.setAttribute('aria-pressed', String(b.dataset.amb === ambKey)));
+  if (dim === 'nether') return applyNether(); // pas de jour ni de nuit dans le Nether : le choix servira au retour
   const a = AMB[ambKey];
   skyU.top.value.set(a.top); skyU.hor.value.set(a.hor); scene.fog.color.set(a.fog); terrainU.uFogC.value.set(a.fog);
   terrainU.uSky.value.setRGB(...a.sky, THREE.SRGBColorSpace); terrainU.uAmb.value.setRGB(...a.amb);
@@ -545,7 +669,23 @@ function applyAmb(){
   hemi.intensity = a.hemi; sunL.intensity = a.dir; sunL.position.copy(sd).multiplyScalar(80);
   rimU.c.value.set(ambKey === 'nuit' ? '#7f9cff' : ambKey === 'aurore' ? '#ffcfa8' : '#d8ebff'); rimU.k.value = ambKey === 'nuit' ? 0.5 : 0.32;
   sunMesh.userData.dir = sd.clone(); moonMesh.userData.dir = sd.clone().multiplyScalar(-1).setY(0.7).normalize();
-  document.querySelectorAll('[data-amb]').forEach(b => b.setAttribute('aria-pressed', String(b.dataset.amb === ambKey)));
+  stars.visible = cloudsUp.visible = cloudsDown.visible = true; hemi.color.set('#dbe8ff'); hemi.groundColor.set('#6a5a40');
+  terrainU.uFogN.value = scene.fog.near = 60; brouillard();
+}
+// Nether : brouillard rouge épais, aucun ciel (caverne fermée), lumière d'ambiance chaude
+const NAMB = { fog: '#3a0c08', top: '#1c0404', hor: '#3a0c08', amb: [0.3, 0.16, 0.13] };
+function applyNether(){
+  skyU.top.value.set(NAMB.top); skyU.hor.value.set(NAMB.hor); scene.fog.color.set(NAMB.fog); terrainU.uFogC.value.set(NAMB.fog);
+  terrainU.uSky.value.setRGB(0, 0, 0); terrainU.uAmb.value.setRGB(...NAMB.amb);
+  sunMesh.visible = moonMesh.visible = stars.visible = cloudsUp.visible = cloudsDown.visible = false;
+  hemi.color.set('#ffb08a'); hemi.groundColor.set('#4a1408'); rimU.c.value.set('#ff8a5a'); rimU.k.value = 0.4;
+  brouillard();
+}
+function brouillard(){
+  const hi = quality === 'qualite';
+  if (dim === 'nether') { scene.fog.near = 4; scene.fog.far = hi ? 66 : quality === 'equilibre' ? 56 : 46; }
+  else { scene.fog.near = 60; scene.fog.far = hi ? 190 : quality === 'equilibre' ? 140 : 110; }
+  terrainU.uFogN.value = scene.fog.near; terrainU.uFogF.value = scene.fog.far;
 }
 
 /* ---------- personnage : le Voyageur du hall, identique ---------- */
@@ -628,7 +768,6 @@ const PW = 0.3, PH = 1.85;
 
 /* ---------- points interactifs, accessoires et objet-portail ---------- */
 let points = [], anecs = [], visibles = [], objet = null, suivants = [];
-const props = new THREE.Group();
 function lightOf(x, y, z){ return [skyAt(x, y, z) / 15, blkAt(x, y, z) / 15]; }
 function propMesh(build, x, y, z){ const buf = newBuf(); build(buf, lightOf(x, y, z)); const m = new THREE.Mesh(finish(buf), terrainMat); return m; }
 function makeSign(p){
@@ -689,7 +828,7 @@ function makeObjet(p, cible){
   const pg = new THREE.BufferGeometry(); pg.setAttribute('position', new THREE.BufferAttribute(sp, 3));
   const pts = new THREE.Points(pg, new THREE.PointsMaterial({ color: '#ffffff', size: 0.07, transparent: true, opacity: 0.8, depthWrite: false })); g.add(pts);
   g.position.set(p.x + 0.5, y, p.z + 0.5); g.userData.spin = spin; g.userData.pts = pts;
-  EXTRA_LIGHT.push([p.x, p.y + 1, p.z, 12]);
+  if (!EXTRA_LIGHT.some(e => e[0] === p.x && e[1] === p.y + 1 && e[2] === p.z)) EXTRA_LIGHT.push([p.x, p.y + 1, p.z, 12]);
   return { g, y, top: 2.0 };
 }
 function crackTex(stage){
@@ -713,24 +852,25 @@ async function buildPoints(){
   suivants = await Api.suivant();
   const cible = suivants[0]?.slug || 'backrooms';
   texTodo = MK_TODO(); texDone = MK_DONE();
-  points = [];
+  points = []; const avant = dim;
   for (const p of sc.points) {
     const portal = p.type === 'portail';
     if (!portal && !actifs.has(p.id)) continue;
+    const pd = p.scene === 'nether' ? 'nether' : 'overworld'; useDim(pd); // chaque point est construit dans sa dimension (sol, lumière)
     const m = p.modele === 'panneau' ? makeSign(p) : p.modele === 'pupitre' ? makeLectern(p) : p.modele === 'minerai' ? makeOre(p) : p.modele === 'guirlande' ? makeGarland(p) : p.modele === 'objet' ? makeObjet(p, cible) : makeNoteBlock(p);
     props.add(m.g);
     const y = m.y ?? groundY(p.x, p.z), at = new V3(p.x + 0.5, y + (m.off ?? 0) + 0.9, p.z + 0.5);
     let mOff = [0, 0];
     if (p.modele === 'minerai') for (const [dx, dz] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) if (!SOLID[get(p.x + dx, p.y, p.z + dz)]) { mOff = [dx * 0.75, dz * 0.75]; break; }
     let marker = null;
-    if (!portal) { marker = new THREE.Sprite(new THREE.SpriteMaterial({ map: texTodo, transparent: true, depthWrite: false })); marker.scale.setScalar(0.62); marker.position.set(p.x + 0.5 + mOff[0], y + (m.off ?? 0) + m.top + 0.35, p.z + 0.5 + mOff[1]); scene.add(marker); }
-    const pt = { ...p, y, at, mOff, model: m.g, marker, portal, anec: portal ? null : anecs.find(a => a.point === p.id), done: false, mined: false };
+    if (!portal) { marker = new THREE.Sprite(new THREE.SpriteMaterial({ map: texTodo, transparent: true, depthWrite: false })); marker.scale.setScalar(0.62); marker.position.set(p.x + 0.5 + mOff[0], y + (m.off ?? 0) + m.top + 0.35, p.z + 0.5 + mOff[1]); props.add(marker); }
+    const pt = { ...p, dim: pd, y, at, mOff, model: m.g, marker, portal, anec: portal ? null : anecs.find(a => a.point === p.id), done: false, mined: false };
     if (pt.anec && parcours.decouvertes.includes(pt.anec.id)) { pt.done = true; if (marker) marker.material.map = texDone; }
     points.push(pt);
     if (portal) objet = pt;
   }
+  useDim(avant);
   if (objet) objet.cible = cible;
-  scene.add(props);
 }
 
 /* ---------- interface ---------- */
@@ -751,7 +891,7 @@ function updateProgress(){
   if (n === list.length && list.length && !hintGiven) giveHint();
 }
 let hintGiven = false;
-function giveHint(){ hintGiven = true; toast('Toutes les anecdotes sont trouvées ! Un bourdonnement électrique monte du fond de la mine…', 6500); announce('Toutes les anecdotes sont trouvées. Un objet étrange bourdonne au fond de la mine.'); }
+function giveHint(){ hintGiven = true; toast('Toutes les anecdotes sont trouvées ! L’objet étrange bourdonne dans le Nether, sous l’abri de la forteresse, au bout du pont.', 6500); announce('Toutes les anecdotes sont trouvées. L’objet étrange est dans le Nether, sous l’abri de la forteresse.'); }
 // fenêtres
 let openWin = null, lastFocus = null;
 function openW(id){ closeW(true); lastFocus = document.activeElement; openWin = $(id); openWin.hidden = false; $('#prompt').classList.remove('on'); promptCle = ''; state = state === 'warp' ? 'warp' : 'dialog'; keys.clear(); const h = openWin.querySelector('h2'); h && h.focus(); }
@@ -935,15 +1075,15 @@ document.querySelectorAll('[data-q]').forEach(b => b.addEventListener('click', (
   const q = b.dataset.q; if (q === quality || !QNOM[q]) return;
   quality = q; store.quality = q; updateChips();
   if (q === 'performance' || PERF) { // textures et anticrénelage se règlent au chargement : on recharge en gardant sa position
-    store.repriseMc = { t: Date.now(), x: P.pos.x, y: P.pos.y, z: P.pos.z, f: P.facing, yaw: camYaw }; saveStore();
+    store.repriseMc = { t: Date.now(), dim, x: P.pos.x, y: P.pos.y, z: P.pos.z, f: P.facing, yaw: camYaw }; saveStore();
     toast('Rechargement pour passer en mode ' + QNOM[q] + '…'); setTimeout(() => location.reload(), 700); return; }
   saveStore(); applyQuality(); toast('Mode ' + QNOM[q] + ' activé.');
 }));
 $('#optReduce').addEventListener('change', e => { reduceMotion = e.target.checked; store.reduce = reduceMotion; saveStore(); });
 $('#optInvert').addEventListener('change', e => { invertY = e.target.checked; store.invert = invertY; saveStore(); });
 async function rebuildPoints(){
-  for (const p of points) { if (p.marker) scene.remove(p.marker); }
-  props.clear(); EXTRA_LIGHT.length = 0; objet = null;
+  for (const d of Object.values(DIMS)) d.props.clear(); // modèles et repères des deux dimensions
+  objet = null;
   await buildPoints(); updateProgress();
 }
 function applyQuality(){
@@ -951,27 +1091,30 @@ function applyQuality(){
   renderer.setPixelRatio(pixelRatio());
   cloudsUp.count = Math.floor(cloudsUp.userData.n * k);
   cloudsDown.count = Math.floor(cloudsDown.userData.n * Math.min(1, k * 1.1));
-  scene.fog.far = hi ? 190 : quality === 'equilibre' ? 140 : 110; terrainU.uFogF.value = scene.fog.far;
+  brouillard();
   if (objLight) objLight.visible = !PERF;
 }
 // carte vue de dessus
-let mapBase = null;
+// une carte par dimension (dans le Nether, on regarde sous le plafond)
 function buildMap(){
   const c = document.createElement('canvas'); c.width = c.height = 64; const x = c.getContext('2d'), im = x.createImageData(64, 64);
-  const COL = { [B.GRASS]: '#6aa83c', [B.SAND]: '#dcd3a1', [B.WATER]: '#3a6fe0', [B.STONE]: '#8a8a8a', [B.LEAVES]: '#2f6b23', [B.DPLANKS]: '#6b4e2e', [B.GRAVEL]: '#8a8480', [B.COBBLE]: '#777', [B.DIRT]: '#86603f', [B.LOG]: '#6b5132', [B.OBSIDIAN]: '#1a1228', [B.NETHERRACK]: '#6e2b2b' };
+  const COL = { [B.GRASS]: '#6aa83c', [B.SAND]: '#dcd3a1', [B.WATER]: '#3a6fe0', [B.STONE]: '#8a8a8a', [B.LEAVES]: '#2f6b23', [B.DPLANKS]: '#6b4e2e', [B.GRAVEL]: '#8a8480', [B.COBBLE]: '#777', [B.DIRT]: '#86603f', [B.LOG]: '#6b5132', [B.OBSIDIAN]: '#1a1228', [B.NETHERRACK]: '#6e2b2b', [B.LAVA]: '#f07a12', [B.NBRICK]: '#2c1418', [B.SOULSAND]: '#5a4434', [B.SOULSOIL]: '#4a3a2e', [B.BASALT]: '#55555b', [B.BONE]: '#e6e0c8', [B.NYLIUM]: '#9e2424', [B.WART]: '#8c1414', [B.SHROOM]: '#f0a040', [B.STEM]: '#7a2a44', [B.GLOW]: '#e8b048', [B.MAGMA]: '#5a2410', [B.QUARTZ]: '#7a3a3a', [B.NGOLD]: '#7a3a2a' };
   for (let z = 0; z < 64; z++) for (let xx = 0; xx < 64; xx++) {
-    let y = WY - 1, b = 0; for (; y >= 0; y--) { b = get(xx, y, z); if (b && KIND[b] !== 'cross' && b !== B.TORCH) break; }
-    const k = hex(COL[b] || '#7a7a7a'), sh = 0.75 + (y - 20) / 60, i = (z * 64 + xx) * 4; im.data[i] = k[0] * sh; im.data[i + 1] = k[1] * sh; im.data[i + 2] = k[2] * sh; im.data[i + 3] = 255;
+    let y = WY - 1, b = 0;
+    if (dim === 'nether') { while (y > 0 && SOLID[get(xx, y, z)]) y--; if (y <= 0) { y = 40; b = -1; } }
+    if (b === 0) for (; y >= 0; y--) { b = get(xx, y, z); if (b && KIND[b] !== 'cross' && b !== B.TORCH) break; }
+    const k = hex(b === -1 ? '#2a0e0c' : COL[b] || '#7a7a7a'), sh = b === B.LAVA ? 1 : 0.75 + (y - 20) / 60, i = (z * 64 + xx) * 4; im.data[i] = k[0] * sh; im.data[i + 1] = k[1] * sh; im.data[i + 2] = k[2] * sh; im.data[i + 3] = 255;
   }
-  x.putImageData(im, 0, 0); mapBase = c;
+  x.putImageData(im, 0, 0); D.carte = c;
 }
 function drawMap(){
-  const c = $('#map'), x = c.getContext('2d'); x.imageSmoothingEnabled = false; x.drawImage(mapBase, 0, 0, 128, 128);
+  const c = $('#map'), x = c.getContext('2d'); x.imageSmoothingEnabled = false; x.drawImage(D.carte, 0, 0, 128, 128);
   const dot = (px, pz, col, s = 6) => { x.fillStyle = '#000'; x.fillRect(px * 2 - s / 2 - 1, pz * 2 - s / 2 - 1, s + 2, s + 2); x.fillStyle = col; x.fillRect(px * 2 - s / 2, pz * 2 - s / 2, s, s); };
-  dot(MINE[0][0], MINE[0][2], '#2b2b2b', 8); x.fillStyle = '#ddd'; x.fillRect(MINE[0][0] * 2 - 1, MINE[0][2] * 2 - 3, 2, 6); x.fillRect(MINE[0][0] * 2 - 3, MINE[0][2] * 2 - 3, 6, 2);
-  x.fillStyle = '#000'; x.fillRect(NETHER.x * 2 - 1, NETHER.z0 * 2 - 1, 4, (NETHER.z1 - NETHER.z0 + 1) * 2 + 2); x.fillStyle = '#9b3dff'; x.fillRect(NETHER.x * 2, NETHER.z0 * 2, 2, (NETHER.z1 - NETHER.z0 + 1) * 2);
-  if (animaux) for (const a of animaux.list) dot(a.x, a.z, a.type === 'vache' ? '#5a3d2b' : a.type === 'cochon' ? '#f19c9a' : '#f4f4f4', 5);
-  for (const p of points) { if (p.portal) { if (hintGiven || p.found) dot(p.x + 0.5, p.z + 0.5, '#c66bff', 7); continue; } dot(p.x + 0.5, p.z + 0.5, p.done ? '#5cff5c' : '#ffd23a'); }
+  const N = dim === 'nether' ? NPORT : NETHER;
+  if (dim === 'overworld') { dot(MINE[0][0], MINE[0][2], '#2b2b2b', 8); x.fillStyle = '#ddd'; x.fillRect(MINE[0][0] * 2 - 1, MINE[0][2] * 2 - 3, 2, 6); x.fillRect(MINE[0][0] * 2 - 3, MINE[0][2] * 2 - 3, 6, 2); }
+  x.fillStyle = '#000'; x.fillRect(N.x * 2 - 1, N.z0 * 2 - 1, 4, (N.z1 - N.z0 + 1) * 2 + 2); x.fillStyle = '#9b3dff'; x.fillRect(N.x * 2, N.z0 * 2, 2, (N.z1 - N.z0 + 1) * 2);
+  if (animaux && dim === 'overworld') for (const a of animaux.list) dot(a.x, a.z, a.type === 'vache' ? '#5a3d2b' : a.type === 'cochon' ? '#f19c9a' : '#f4f4f4', 5);
+  for (const p of points) { if (p.dim !== dim) continue; if (p.portal) { if (hintGiven || p.found) dot(p.x + 0.5, p.z + 0.5, '#c66bff', 7); continue; } dot(p.x + 0.5, p.z + 0.5, p.done ? '#5cff5c' : '#ffd23a'); }
   x.save(); x.translate(P.pos.x * 2, P.pos.z * 2); x.rotate(-P.facing + Math.PI); x.fillStyle = '#fff'; x.strokeStyle = '#000'; x.lineWidth = 1.5; x.beginPath(); x.moveTo(0, -6); x.lineTo(4.5, 5); x.lineTo(-4.5, 5); x.closePath(); x.fill(); x.stroke(); x.restore();
 }
 
@@ -1008,9 +1151,9 @@ renderer.domElement.addEventListener('wheel', e => { camDist = clamp(camDist + e
 const ray = new THREE.Raycaster(), mv2 = new THREE.Vector2();
 function clickPick(e){
   mv2.set(e.clientX / innerWidth * 2 - 1, -(e.clientY / innerHeight) * 2 + 1); ray.setFromCamera(mv2, camera);
-  if (animaux && animaux.toucher(ray)) return;
+  if (dim === 'overworld' && animaux && animaux.toucher(ray)) return;
   let best = null;
-  for (const p of [...points, ...(collect && !collect.pris ? [collect] : [])]) { const d = ray.ray.distanceToPoint(p.at); const dp = p.at.distanceTo(P.pos); if (d < 0.9 && dp < 9 && (!best || d < best.d)) best = { p, d }; }
+  for (const p of [...points.filter(q => q.dim === dim), ...(dim === 'overworld' && collect && !collect.pris ? [collect] : [])]) { const d = ray.ray.distanceToPoint(p.at); const dp = p.at.distanceTo(P.pos); if (d < 0.9 && dp < 9 && (!best || d < best.d)) best = { p, d }; }
   if (best) interact(best.p);
 }
 function interact(p, fromNav){
@@ -1047,7 +1190,9 @@ function collides(x, y, z){
   for (let by = Math.floor(y); by <= Math.floor(y + PH - 0.001); by++) for (let bz = Math.floor(z - PW); bz <= Math.floor(z + PW); bz++) for (let bx = Math.floor(x - PW); bx <= Math.floor(x + PW); bx++) if (SOLID[get(bx, by, bz)]) return true;
   return false;
 }
-function spawn(){ const y = groundY(Math.floor(SPAWN.x), Math.floor(SPAWN.z)); P.pos.set(SPAWN.x, y, SPAWN.z); P.vy = 0; P.vel.set(0, 0, 0); P.facing = Math.PI; camYaw = 0; }
+function spawn(){ if (dim === 'nether') return devantPortail(); const y = groundY(Math.floor(SPAWN.x), Math.floor(SPAWN.z)); P.pos.set(SPAWN.x, y, SPAWN.z); P.vy = 0; P.vel.set(0, 0, 0); P.facing = Math.PI; camYaw = 0; }
+// sortie du portail de la dimension courante : deux blocs devant le cadre, tourné vers l'intérieur du monde
+function devantPortail(){ const N = dim === 'nether' ? NPORT : NETHER, x = N.x + 3.5, z = (N.z0 + N.z1 + 1) / 2; P.pos.set(x, groundY(Math.floor(x), Math.floor(z)), z); P.vy = 0; P.vel.set(0, 0, 0); P.facing = Math.PI / 2; camYaw = -Math.PI / 2; camPitch = 0.3; }
 // manette (js/commun/manette.js) et choix clavier / manette pour l'affichage des touches
 let controle = store.controle === 'manette' ? 'manette' : 'clavier';
 const manette = creerManette(() => { if (controle !== 'manette') setControle('manette', true); });
@@ -1105,8 +1250,8 @@ function updatePlayer(dt, t, menuPad){
   if (!collides(P.pos.x, ny, P.pos.z)) { P.pos.y = ny; P.onGround = false; }
   else { if (P.vy < 0) { if (P.vy < -14) P.squash = 1; P.pos.y = Math.floor(ny) + 1; P.onGround = true; } else P.pos.y = Math.floor(ny + PH) - PH - 0.001; P.vy = 0; }
   if (!P.onGround && P.vy <= 0 && collides(P.pos.x, P.pos.y - 0.05, P.pos.z)) P.onGround = true;
-  if (animaux) animaux.repousser(collides);
-  if (get(Math.floor(P.pos.x), Math.floor(P.pos.y + 0.2), Math.floor(P.pos.z)) === B.LAVA) { P.pos.set(CAVE.x - 3, CAVE.floor, CAVE.z + 2); P.vy = 0; toast('Aïe, la lave ! Tu reprends pied au bord de la grotte.'); }
+  if (animaux && dim === 'overworld') animaux.repousser(collides);
+  if (get(Math.floor(P.pos.x), Math.floor(P.pos.y + 0.2), Math.floor(P.pos.z)) === B.LAVA) { if (dim === 'nether') { spawn(); toast('Aïe, la lave ! Tu reprends pied devant le portail.'); } else { P.pos.set(CAVE.x - 3, CAVE.floor, CAVE.z + 2); P.vy = 0; toast('Aïe, la lave ! Tu reprends pied au bord de la grotte.'); } }
   if (P.pos.y < -30) { spawn(); toast('Tu es tombé du monde ! Retour au point d’arrivée.'); }
   if (len > 0.05) { let d = Math.atan2(mx, mz) - P.facing; d = Math.atan2(Math.sin(d), Math.cos(d)); P.facing += d * (1 - Math.exp(-14 * dt)); }
   // animation (identique au hall)
@@ -1119,8 +1264,8 @@ function updatePlayer(dt, t, menuPad){
   player.headG.rotation.z = Math.sin(P.walk * 0.5) * 0.05 * Math.min(1, sp / 4); player.sprout.rotation.z = 0.5 + Math.sin(t * 3 + P.walk) * 0.25;
   // point le plus proche
   near = null; let bd = 2.7;
-  for (const p of points) { const d = Math.hypot(P.pos.x - p.at.x, (P.pos.y + 0.9) - p.at.y, P.pos.z - p.at.z); if (d < bd) { bd = d; near = p; } }
-  if (collect && !collect.pris) { const d = Math.hypot(P.pos.x - collect.at.x, (P.pos.y + 0.9) - collect.at.y, P.pos.z - collect.at.z); if (d < bd) { bd = d; near = collect; } }
+  for (const p of points) { if (p.dim !== dim) continue; const d = Math.hypot(P.pos.x - p.at.x, (P.pos.y + 0.9) - p.at.y, P.pos.z - p.at.z); if (d < bd) { bd = d; near = p; } }
+  if (dim === 'overworld' && collect && !collect.pris) { const d = Math.hypot(P.pos.x - collect.at.x, (P.pos.y + 0.9) - collect.at.y, P.pos.z - collect.at.z); if (d < bd) { bd = d; near = collect; } }
   if (mining && (mining.p !== near)) { mining = null; $('#mine').classList.remove('on'); }
   showPrompt();
 }
@@ -1139,14 +1284,16 @@ function updateCamera(dt){
   const cp = Math.cos(camPitch), dir = new V3(Math.sin(camYaw) * cp, Math.sin(camPitch), Math.cos(camYaw) * cp);
   // la caméra s'approche si un bloc la gêne (mine, cabane)
   let d = camDist;
-  for (let s = 0.3; s <= camDist; s += 0.15) { const x = camT.x + dir.x * s, y = camT.y + dir.y * s, z = camT.z + dir.z * s; if (OPAQUE[get(Math.floor(x), Math.floor(y), Math.floor(z))] || SOLID[get(Math.floor(x), Math.floor(y), Math.floor(z))] && get(Math.floor(x), Math.floor(y), Math.floor(z)) !== B.LEAVES) { d = Math.max(0.9, s - 0.35); break; } }
+  const PN = dim === 'nether' ? NPORT : NETHER; // la caméra ne traverse pas la nappe du portail (elle se retrouverait de l'autre côté du cadre)
+  for (let s = 0.3; s <= camDist; s += 0.15) { const x = camT.x + dir.x * s, y = camT.y + dir.y * s, z = camT.z + dir.z * s, bx = Math.floor(x), by = Math.floor(y), bz = Math.floor(z), b = get(bx, by, bz); if (OPAQUE[b] || (SOLID[b] && b !== B.LEAVES) || (bx === PN.x && bz > PN.z0 && bz < PN.z1 && by > PN.y && by < PN.y + 4)) { d = Math.max(0.9, s - 0.35); break; } }
   camDistCur += (d - camDistCur) * (d < camDistCur ? 1 : 1 - Math.exp(-4 * dt));
   camW.copy(camT).addScaledVector(dir, camDistCur);
   camera.position.copy(camW); camera.lookAt(camT);
   if (player && state !== 'warp') player.g.visible = camDistCur > 1.35;
   // lumière du personnage selon la lumière des blocs autour de lui
   const hx = Math.floor(P.pos.x), hy = Math.floor(P.pos.y + 1.2), hz = Math.floor(P.pos.z), s = skyAt(hx, hy, hz) / 15, bl = blkAt(hx, hy, hz) / 15, a = AMB[ambKey];
-  hemi.intensity = a.hemi * (0.12 + Math.pow(s, 1.5) * 0.88); sunL.intensity = a.dir * Math.pow(s, 2); warmL.intensity = Math.pow(bl, 1.6) * 0.75 * (1 - Math.pow(s, 2) * 0.6);
+  if (dim === 'nether') { hemi.intensity = 0.55 + bl * 0.35; sunL.intensity = 0; warmL.intensity = Math.pow(bl, 1.6) * 0.9; }
+  else { hemi.intensity = a.hemi * (0.12 + Math.pow(s, 1.5) * 0.88); sunL.intensity = a.dir * Math.pow(s, 2); warmL.intensity = Math.pow(bl, 1.6) * 0.75 * (1 - Math.pow(s, 2) * 0.6); }
 }
 function updateWorld(dt, t){
   terrainU.uTime.value = t;
@@ -1181,10 +1328,10 @@ function showNoGL(){
   $('#noglList').innerHTML = list.map(a => `<div class="srcs"><h3>${esc(a.titre)}</h3>${a.type === 'quiz' ? `<p>${esc(a.donnees_interaction.question)}</p>` : ''}<p>${esc(a.contenu)}</p><ul>${a.sources.map(s => `<li><a href="${esc(s.url)}" target="_blank" rel="noopener">${esc(s.titre)}</a></li>`).join('')}</ul></div>`).join('');
 }
 
-/* ---------- portail du Nether : surface animée, particules, effet quand on se tient dedans ---------- */
-let nether = null;
-function buildNether(){
-  const N = NETHER, w = N.z1 - N.z0 - 1, h = 3;
+/* ---------- portails du Nether : surface animée, particules ; rester dedans fait passer dans l'autre dimension ---------- */
+const PASSAGE = 2.2; // secondes à rester dans le portail (4 s dans le jeu, raccourci pour la visite)
+function buildNether(N, parent){
+  const w = N.z1 - N.z0 - 1, h = 3;
   const mat = new THREE.ShaderMaterial({
     uniforms: { uTime: terrainU.uTime, uFogC: terrainU.uFogC, uFogN: terrainU.uFogN, uFogF: terrainU.uFogF },
     transparent: true, depthWrite: false, side: THREE.DoubleSide,
@@ -1199,7 +1346,7 @@ function buildNether(){
         float v = mix(sw, wv, 0.4) + (h(px + floor(t * 6.0)) - 0.5) * 0.18;
         vec3 col = mix(vec3(0.26, 0.05, 0.56), vec3(0.55, 0.2, 0.95), smoothstep(0.25, 0.75, v));
         col = mix(col, vec3(0.86, 0.66, 1.0), smoothstep(0.86, 1.02, v));
-        col = mix(col, uFogC, smoothstep(uFogN, uFogF, vD));
+        col = mix(col, uFogC, smoothstep(uFogN, uFogF, vD) * 0.6);
         gl_FragColor = vec4(col, 0.8);
       }` });
   const g = new THREE.Group();
@@ -1209,13 +1356,13 @@ function buildNether(){
   for (let i = 0; i < n; i++) respawn(i);
   const pg = new THREE.BufferGeometry(); pg.setAttribute('position', new THREE.BufferAttribute(pos, 3));
   const pts = new THREE.Points(pg, new THREE.PointsMaterial({ color: '#b36bff', size: 0.09, transparent: true, opacity: 0.9, depthWrite: false })); g.add(pts);
-  scene.add(g);
-  nether = { g, pts, pos, vel, respawn, t: 0, in: false, dit: false, c: new V3(N.x + 0.5, N.y + 2.5, (N.z0 + N.z1 + 1) / 2) };
+  parent.add(g);
+  return { N, g, pts, pos, vel, respawn, t: 0, in: false, c: new V3(N.x + 0.5, N.y + 2.5, (N.z0 + N.z1 + 1) / 2) };
 }
 const ecoute = () => ({ x: P.pos.x, z: P.pos.z, rx: Math.cos(camYaw), rz: -Math.sin(camYaw) });
 function updateNether(dt, t){
-  if (!nether) return;
-  const N = NETHER, a = nether.pts.geometry.attributes.position, cx = N.x + 0.5, m = reduceMotion ? 0.3 : 1;
+  const nether = D.portail; if (!nether) return;
+  const N = nether.N, a = nether.pts.geometry.attributes.position, cx = N.x + 0.5, m = reduceMotion ? 0.3 : 1;
   for (let i = 0; i < nether.vel.length; i++) {
     let x = a.getX(i), y = a.getY(i); const dx = cx - x;
     x += Math.sign(dx) * nether.vel[i] * dt * m; y += dt * 0.25 * m;
@@ -1224,17 +1371,52 @@ function updateNether(dt, t){
   a.needsUpdate = true;
   // bourdonnement selon la distance
   const L = ecoute(), dx = nether.c.x - L.x, dz = nether.c.z - L.z, d = Math.hypot(dx, dz);
-  Sons.portail(state === 'play' ? 0.42 * Math.pow(Math.max(0, 1 - d / 13), 2) : 0, d > 0.01 ? (dx * L.rx + dz * L.rz) / d : 0);
-  // se tenir dans le portail : écran violet qui ondule (le Nether reste fermé pendant la visite)
+  Sons.portail(state === 'play' || state === 'passage' ? 0.42 * Math.pow(Math.max(0, 1 - d / 13), 2) : 0, d > 0.01 ? (dx * L.rx + dz * L.rz) / d : 0);
+  // se tenir dans le portail : écran violet qui ondule, puis passage dans l'autre dimension
   const inside = state === 'play' && Math.abs(P.pos.x - cx) < 0.55 && P.pos.z > N.z0 + 1 && P.pos.z < N.z1 && P.pos.y >= N.y + 0.9 && P.pos.y < N.y + 3;
-  if (inside && !nether.in) Sons.joue('portail_entree', { vol: 0.8 });
+  if (inside && !nether.in) { Sons.joue('portail_entree', { vol: 0.8 }); if (!store.netherVu) toast(dim === 'nether' ? 'Reste dans le portail pour rentrer dans le monde en blocs…' : 'Reste dans le portail pour passer dans le Nether…', 2500); }
   nether.in = inside;
-  nether.t = clamp(nether.t + (inside ? dt : -dt * 1.5), 0, 3.2);
-  const k = Math.min(1, nether.t / 3);
+  if (state !== 'passage') nether.t = clamp(nether.t + (inside ? dt : -dt * 1.5), 0, PASSAGE + 0.2);
+  const k = Math.min(1, nether.t / PASSAGE);
   $('#nether').style.opacity = k.toFixed(3);
   renderer.domElement.style.transform = k > 0.01 && !reduceMotion ? `scale(${1 + 0.03 * k}) skewX(${(Math.sin(t * 2.1) * 2.2 * k).toFixed(2)}deg)` : '';
-  if (nether.t >= 3 && !nether.dit) { nether.dit = true; toast('Le portail vibre… mais le Nether reste fermé pendant la visite. Retourne explorer le monde en blocs !', 5000); announce('Le portail du Nether est fermé pendant la visite.'); }
-  if (nether.t <= 0) nether.dit = false;
+  if (inside && nether.t >= PASSAGE) { state = 'passage'; keys.clear(); jumpQ = false; passage = { t: 0, vers: dim === 'nether' ? 'overworld' : 'nether', fait: false }; }
+}
+// passage : l'écran reste violet le temps de changer de dimension, puis le voile se dissipe de l'autre côté
+let passage = null;
+function updatePassage(dt){
+  passage.t += dt; D.portail.t = PASSAGE + 0.2;
+  if (passage.t > 0.3 && !passage.fait) { passage.fait = true; basculer(passage.vers); D.portail.t = PASSAGE + 0.2; }
+  if (passage.t > 0.55) { state = 'play'; passage = null; renderer.domElement.focus(); }
+}
+function basculer(vers, silencieux = false){
+  DIMS[dim].groupe.visible = false; useDim(vers); D.groupe.visible = true;
+  near = null; mining = null; $('#mine').classList.remove('on'); devantPortail(); applyAmb();
+  const N = vers === 'nether';
+  $('#brandSous').textContent = N ? 'Le Nether · le portail derrière toi ramène au monde en blocs.' : 'Monde en blocs · trouve les anecdotes, puis l’objet-portail caché.';
+  $('#map').setAttribute('aria-label', N ? 'Carte du Nether vue de dessus : ta position, le portail de retour et ce qu’il reste à trouver' : 'Carte du monde vue de dessus : ta position, les anecdotes, l’entrée de la mine et le portail du Nether');
+  renderer.domElement.setAttribute('aria-label', N ? 'Le Nether en 3D : caverne de netherrack, mer de lave et pont de forteresse. Flèches ou ZQSD pour marcher, E pour interagir.' : 'Monde Minecraft en 3D. Flèches ou ZQSD pour marcher, E pour interagir avec ce qui est proche.');
+  if (silencieux) return;
+  if (N) { ajouterStat('nether'); const reste = points.filter(p => p.dim === 'nether' && !p.portal && !p.done).length;
+    toast(store.netherVu ? 'Retour dans le Nether.' : `Bienvenue dans le Nether ! ${reste ? 'Une anecdote et l’objet-portail t’attendent' : 'L’objet-portail t’attend'} de l’autre côté de la mer de lave. Le portail derrière toi ramène au monde en blocs.`, 7000);
+    announce('Passage dans le Nether. Le portail de retour est juste derrière toi.'); store.netherVu = 1; saveStore(); }
+  else { toast('De retour dans le monde en blocs.', 3500); announce('Retour dans le monde en blocs.'); }
+}
+
+/* ---------- Nether : cendres qui flottent autour de la caméra, grondement sourd ---------- */
+let cendres = null;
+function buildCendres(){
+  const n = PERF ? 140 : quality === 'qualite' ? 420 : 260, pos = new Float32Array(n * 3), r = mulberry32(31);
+  for (let i = 0; i < n; i++) pos.set([rr(-18, 18), rr(-10, 10), rr(-18, 18)], i * 3);
+  const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.BufferAttribute(pos, 3));
+  const pts = new THREE.Points(g, new THREE.PointsMaterial({ color: '#e8b8a0', size: 0.07, transparent: true, opacity: 0.75, depthWrite: false }));
+  pts.frustumCulled = false; DIMS.nether.groupe.add(pts); cendres = { pts, ph: Array.from({ length: n }, () => r() * 6.28) };
+}
+function updateCendres(dt, t){
+  if (dim !== 'nether' || !cendres) return;
+  const a = cendres.pts.geometry.attributes.position, c = camera.position, m = reduceMotion ? 0.3 : 1, w = (v, o, L) => ((v - o + L) % (2 * L) + 2 * L) % (2 * L) - L + o;
+  for (let i = 0; i < a.count; i++) { const ph = cendres.ph[i]; a.setXYZ(i, w(a.getX(i) + Math.sin(t * 0.4 + ph) * dt * 0.3 * m, c.x, 18), w(a.getY(i) + (0.15 + Math.sin(ph) * 0.1) * dt * m, c.y, 10), w(a.getZ(i) + Math.cos(t * 0.3 + ph) * dt * 0.3 * m, c.z, 18)); }
+  a.needsUpdate = true;
 }
 
 /* ---------- objet à collectionner : une bouteille d'eau d'amande tombée des Backrooms ---------- */
@@ -1273,7 +1455,7 @@ function buildCollect(){
   const sp = new Float32Array(24 * 3); for (let i = 0; i < 24; i++) sp.set([cx + rr(-0.7, 0.7), y + rr(0.2, 1.8), cz + rr(-0.7, 0.7)], i * 3);
   const pg = new THREE.BufferGeometry(); pg.setAttribute('position', new THREE.BufferAttribute(sp, 3));
   const pts = new THREE.Points(pg, new THREE.PointsMaterial({ color: '#fff3b0', size: 0.07, transparent: true, opacity: 0.85, depthWrite: false })); g.add(pts);
-  scene.add(g);
+  DIMS.overworld.groupe.add(g);
   collect = { g, bottle, light, neon, pts, y, at: new V3(cx, y + 0.9, cz), collect: true, pris: possede(COLLECT.id), libelle: 'Objet mystérieux à collectionner' };
   if (collect.pris) { bottle.visible = false; light.visible = false; pts.visible = false; neon.visible = false; }
   if (PERF) light.visible = false;
@@ -1304,44 +1486,50 @@ const interditAnimaux = (x, z) =>
   (x >= CABIN.x0 - 1 && x <= CABIN.x1 + 1 && z >= CABIN.z0 - 1 && z <= CABIN.z1 + 1) ||
   Math.hypot(x + 0.5 - MINE[0][0], z + 0.5 - MINE[0][2]) < 4 || z < 4 ||
   (Math.abs(x - COLLECT.x) <= 2 && Math.abs(z - COLLECT.z) <= 2) ||
-  points.some(p => Math.abs(p.x - x) <= 1 && Math.abs(p.z - z) <= 1);
+  points.some(p => p.dim === 'overworld' && Math.abs(p.x - x) <= 1 && Math.abs(p.z - z) <= 1);
 
 /* ---------- construction ---------- */
 async function build(){
   setLoad('Peinture des blocs…', 8); await tick();
-  buildAtlas(); initTexOf(); terrainU.uAtlas.value = atlas;
+  buildAtlas(); initTexOf(); terrainU.uAtlas.value = atlas; terrainU.uLave.value = TL.lava;
   terrainMat = terrainMaterial(false); waterMat = terrainMaterial(true);
   setLoad('Génération du terrain…', 22); await tick();
-  generate();
+  for (const d of Object.values(DIMS)) { d.groupe.add(d.props); scene.add(d.groupe); }
+  generate(); useDim('nether'); generateNether(); useDim('overworld');
   setLoad('Placement des points…', 40); await tick();
   buildSky(); applyAmb();
   buildPlayerTextures(); player = makePlayer(); player.g.scale.setScalar(0.9); scene.add(player.g);
   blob = new THREE.Mesh(new THREE.CircleGeometry(0.42, 20).rotateX(-Math.PI / 2), new THREE.MeshBasicMaterial({ color: '#000', transparent: true, opacity: 0.4, depthWrite: false })); scene.add(blob);
   await buildPoints();
   setLoad('Calcul de la lumière…', 60); await tick();
-  computeLight();
+  for (const n of ['overworld', 'nether']) { useDim(n); computeLight(n === 'overworld'); }
   setLoad('Assemblage des blocs…', 75); await tick();
-  const g = buildTerrain();
-  terrainMesh = new THREE.Mesh(g.main, terrainMat); waterMesh = new THREE.Mesh(g.water, waterMat); waterMesh.renderOrder = 2;
-  scene.add(terrainMesh, waterMesh);
+  for (const n of ['overworld', 'nether']) {
+    useDim(n); const g = buildTerrain();
+    D.groupe.add(new THREE.Mesh(g.main, terrainMat));
+    if (g.water.index.count) { const wm = new THREE.Mesh(g.water, waterMat); wm.renderOrder = 2; D.groupe.add(wm); }
+  }
+  useDim('overworld');
   // les accessoires sont reconstruits avec la lumière finale
   await rebuildPoints();
-  buildNether(); buildCollect();
-  animaux = creerAnimaux({ scene, get, groundY, SOLID, B, P, interdit: interditAnimaux, ecoute, reduceMotion: () => reduceMotion },
+  DIMS.overworld.portail = buildNether(NETHER, DIMS.overworld.groupe); DIMS.nether.portail = buildNether(NPORT, DIMS.nether.groupe);
+  buildCollect(); buildCendres();
+  animaux = creerAnimaux({ scene: DIMS.overworld.groupe, get, groundY, SOLID, B, P, interdit: interditAnimaux, ecoute, reduceMotion: () => reduceMotion },
     [{ type: 'mouton', x: 20.5, z: 50.5 }, { type: 'vache', x: 15.5, z: 44.5, vitesse: 0.9 }, { type: 'cochon', x: 40.5, z: 55.5, vitesse: 1.1 }]);
   setLoad('Dernières finitions…', 92); await tick();
-  buildMap(); spawn(); updateChips(); applyQuality(); updateProgress(); setControle(controle);
+  useDim('nether'); buildMap(); useDim('overworld'); buildMap(); DIMS.nether.groupe.visible = false;
+  spawn(); updateChips(); applyQuality(); updateProgress(); setControle(controle);
   Api.entrer();
 }
 try {
   await build();
   document.body.classList.add('ready'); state = 'play'; renderer.domElement.focus();
   const rep = store.repriseMc; if (rep) { delete store.repriseMc; saveStore(); }
-  if (rep && Date.now() - rep.t < 60000) { P.pos.set(rep.x, rep.y, rep.z); P.vy = 0; P.facing = rep.f; camYaw = rep.yaw; toast('Mode ' + QNOM[quality] + ' activé.'); frame(); }
+  if (rep && Date.now() - rep.t < 60000) { if (rep.dim === 'nether') basculer('nether', true); P.pos.set(rep.x, rep.y, rep.z); P.vy = 0; P.facing = rep.f; camYaw = rep.yaw; toast('Mode ' + QNOM[quality] + ' activé.'); frame(); }
   else {
   const n = points.filter(p => !p.portal).length;
-  toast(`Bienvenue dans Minecraft ! ${n} anecdotes t’attendent, puis un objet-portail caché quelque part dans la mine.`, 6500);
-  announce(`Arrivée dans Minecraft, le monde en blocs. ${n} anecdotes à découvrir, puis l’objet-portail.`);
+  toast(`Bienvenue dans Minecraft ! ${n} anecdotes t’attendent, puis un objet-portail caché de l’autre côté du portail du Nether.`, 6500);
+  announce(`Arrivée dans Minecraft, le monde en blocs. ${n} anecdotes à découvrir, puis l’objet-portail, de l’autre côté du portail du Nether.`);
   frame();
   }
 } catch (err) { console.error(err); showNoGL(); }
@@ -1349,7 +1537,8 @@ function frame(){
   requestAnimationFrame(frame);
   const dt = Math.min(0.05, clock.getDelta()); tm += dt;
   const menuPad = manette.lire() ? gererManette(dt) : false;
-  if (state === 'play') { const ax = P.pos.x, az = P.pos.z; updatePlayer(dt, tm, menuPad); const d = Math.hypot(P.pos.x - ax, P.pos.z - az); if (d < 2) ajouterStat('distance', d); } else if (state === 'warp') updateWarp(dt);
-  updateCamera(dt); updateWorld(dt, tm); if (animaux) animaux.update(dt, tm, state === 'play'); updateNether(dt, tm); updateCollect(dt, tm); drawMap();
+  if (state === 'play') { const ax = P.pos.x, az = P.pos.z; updatePlayer(dt, tm, menuPad); const d = Math.hypot(P.pos.x - ax, P.pos.z - az); if (d < 2) ajouterStat('distance', d); } else if (state === 'warp') updateWarp(dt); else if (state === 'passage') updatePassage(dt);
+  updateCamera(dt); updateWorld(dt, tm); if (animaux && dim === 'overworld') animaux.update(dt, tm, state === 'play'); updateNether(dt, tm); updateCollect(dt, tm); updateCendres(dt, tm); drawMap();
+  Sons.nether(dim === 'nether' && state !== 'warp' ? 0.32 : 0);
   renderer.render(scene, camera);
 }
