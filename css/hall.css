@@ -31,9 +31,9 @@ body.ready #loader{opacity:0;pointer-events:none}
 .brand p{margin:5px 0 0;font-size:15px;opacity:.92}
 .mapbox{top:16px;right:18px;width:172px;height:172px;border-radius:50%;overflow:hidden;padding:0}
 #map{width:168px;height:168px;display:block}
-.tools{top:200px;right:18px;display:flex;gap:8px;pointer-events:auto}
+.tools{top:200px;right:18px;display:grid;gap:8px;min-width:172px;justify-items:stretch;pointer-events:auto}
 .tools .btn{font-size:14px;padding:8px 14px}
-#settings{top:262px;right:18px;width:440px;max-width:calc(100vw - 36px);max-height:calc(100vh - 290px);overflow:auto;padding:18px;pointer-events:auto;text-shadow:none}
+#settings{width:480px;padding:18px;pointer-events:auto;text-shadow:none}
 #settings h2{margin:0 0 12px;font-size:20px}
 #settings .row{display:flex;align-items:center;gap:8px;margin-bottom:12px;flex-wrap:wrap}
 .chip{font:600 14px Fredoka,sans-serif;border-radius:99px;padding:8px 14px;min-height:40px;border:2px solid rgba(255,255,255,.6);background:transparent;color:#fff;cursor:pointer}
@@ -95,13 +95,14 @@ body.intro .brand,body.intro .mapbox,body.intro .tools,body.intro .keys,body.int
 .badge{display:inline-block;margin-left:6px;padding:1px 8px;border-radius:99px;background:#fff;color:#0c3a6c;font-size:12px;font-weight:700}
 #btnInv.pulse{animation:pulse .9s ease-out}
 @keyframes pulse{0%{box-shadow:0 0 0 0 rgba(255,224,90,.9)}100%{box-shadow:0 0 0 18px rgba(255,224,90,0)}}
-#inventaire{top:262px;right:18px;width:420px;max-height:calc(100vh - 290px);overflow:auto;padding:18px;pointer-events:auto;text-shadow:none}
+#inventaire{width:420px;padding:18px;pointer-events:auto;text-shadow:none}
 .inv-tete{display:flex;align-items:center;justify-content:space-between;gap:10px}
 .inv-tete h2{margin:0;font-size:22px}
 .inv-compte{font-size:18px;font-weight:700;background:#fff;color:#0c3a6c;border-radius:99px;padding:4px 12px}
 .inv-intro{margin:8px 0 12px;font-size:14px;line-height:1.4;opacity:.92}
 .inv-grille,.inv-outils{list-style:none;margin:0;padding:0;display:grid;gap:8px}
 .inv-case{display:grid;grid-template-columns:60px 1fr;gap:12px;align-items:center;padding:8px;border-radius:16px;background:rgba(255,255,255,.1);border:2px solid rgba(255,255,255,.25)}
+.inv-case:focus-visible{outline:3px solid #ffe066;outline-offset:2px}
 .inv-case.trouve{background:rgba(255,255,255,.2);border-color:var(--c)}
 .inv-icone{position:relative;display:grid;place-items:center;width:60px;height:60px;border-radius:14px;background:rgba(0,0,0,.18);border:3px solid var(--c)}
 .inv-case.manque .inv-icone svg{filter:grayscale(1) brightness(.35);opacity:.6}
@@ -123,3 +124,39 @@ body.intro .brand,body.intro .mapbox,body.intro .tools,body.intro .keys,body.int
 .keys.reduit{padding:6px}
 .keys.reduit .keys-tog{margin:0}
 .keys.reduit .kt-ic{transform:translateY(2px) rotate(-135deg)}
+
+/* panneaux (réglages, inventaire, personnage) : à gauche de la colonne de boutons */
+.panneau{top:16px;right:214px;max-width:calc(100vw - 240px);max-height:calc(100vh - 32px);overflow:auto}
+@media (max-width:900px){.panneau{top:auto;bottom:16px;left:16px;right:16px;width:auto!important;max-width:none;max-height:62vh}}
+/* bouton « mon personnage » posé sur le bord de la mini-carte */
+.skin-btn{top:132px;right:136px;width:60px;height:60px;padding:0;display:grid;place-items:center;border-radius:50%;border:3px solid #fff;background:radial-gradient(circle at 35% 30%,#ffffff,#d6ecff);box-shadow:0 4px 0 #9fc6ec,0 10px 20px rgba(0,40,90,.3);cursor:pointer;pointer-events:auto;transition:transform .12s;z-index:3}
+.skin-btn:hover,.skin-btn[aria-expanded="true"]{transform:scale(1.08)}
+.skin-btn:focus-visible{outline:3px solid #ffe066;outline-offset:3px}
+body.intro .skin-btn{opacity:0;pointer-events:none}
+/* sélection à la manette */
+.pad-sel{outline:3px solid #ffe066!important;outline-offset:3px!important;box-shadow:0 0 0 6px rgba(255,224,102,.35)!important}
+/* boutons de manette (PlayStation) */
+.pb{display:inline-grid;place-items:center;width:26px;height:26px;margin:0 2px;border-radius:50%;background:#1d2533;font-size:14px;font-weight:700;line-height:1;vertical-align:middle;text-shadow:none;box-shadow:0 3px 0 rgba(0,0,0,.35)}
+.pb-croix{color:#8fb3ff}.pb-rond{color:#ff7a7a}.pb-carre{color:#ff8fe0}.pb-tri{color:#4fe0a8}
+/* encadré des touches : choix clavier / manette */
+.keys-tete{display:flex;align-items:center;justify-content:space-between;gap:10px}
+.keys-tete .keys-tog{margin:0}
+.ctl-choix{display:inline-flex;pointer-events:auto;border:2px solid rgba(255,255,255,.55);border-radius:99px;overflow:hidden}
+.ctl-choix button{border:0;background:transparent;color:#fff;font:600 12px/1.2 Fredoka,"Trebuchet MS",sans-serif;padding:4px 10px;cursor:pointer}
+.ctl-choix button[aria-pressed="true"]{background:#fff;color:#0c3a6c}
+.ctl-choix button:focus-visible{outline:3px solid #ffe066;outline-offset:-3px}
+.kl{display:grid;gap:7px}.kl[hidden]{display:none}
+.keys.reduit .ctl-choix{display:none}
+/* personnage (skins) */
+#skins{width:470px;padding:18px;pointer-events:auto;text-shadow:none}
+#skins > .btn{margin-top:14px}
+.sk-h{margin:0 0 10px;font-size:22px}
+.sk-apercu{height:210px;margin-bottom:12px;border-radius:18px;background:radial-gradient(ellipse at 50% 85%,rgba(255,255,255,.45),rgba(255,255,255,.08) 70%)}
+.sk-apercu canvas{display:block;width:100%;height:100%}
+.sk-ligne{margin-bottom:12px}
+.sk-titre{display:block;font-size:14px;font-weight:600;margin-bottom:6px;opacity:.9}
+.sk-choix{display:flex;flex-wrap:wrap;gap:6px}
+.sk-btn{font:600 13px Fredoka,sans-serif;border-radius:99px;padding:7px 12px;min-height:36px;border:2px solid rgba(255,255,255,.55);background:transparent;color:#fff;cursor:pointer}
+.sk-btn[aria-pressed="true"]{background:#fff;color:#0c3a6c}
+.sk-pastille{width:36px;height:36px;padding:0;background:var(--p);border-color:rgba(255,255,255,.8)}
+.sk-pastille[aria-pressed="true"]{background:var(--p);box-shadow:0 0 0 3px #0c3a6c,0 0 0 6px #fff}

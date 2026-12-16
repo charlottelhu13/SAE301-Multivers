@@ -11,12 +11,12 @@ export const COULEURS = { hall: '#7fd0ff', minecraft: '#5DBB46', mario: '#E52521
 
 // origine = univers d'où vient l'objet ; lieu = endroit où il est caché
 export const OBJETS = [
-  { id: 'poisson-cubique', nom: 'Poisson en blocs', origine: 'minecraft', lieu: 'hall', indice: 'Se pêche dans le lac de l’île, avec la canne du tonneau.' },
-  { id: 'eau-amande', nom: 'Bouteille d’eau d’amande', origine: 'backrooms', lieu: 'minecraft', indice: 'Un bout de moquette jaune bourdonne quelque part dans le monde en blocs.' },
-  { id: 'poudrier', nom: 'Poudrier-gadget', origine: 'totally-spies', lieu: 'backrooms', indice: 'Il brille au détour d’un couloir jaune.' },
-  { id: 'piece-etoile', nom: 'Pièce d’or étoilée', origine: 'mario', lieu: 'totally-spies', indice: 'Rangée parmi les gadgets du QG.' },
-  { id: 'gaufre', nom: 'Gaufre surgelée', origine: 'stranger-things', lieu: 'mario', indice: 'Posée sur une plateforme, entre deux tuyaux.' },
-  { id: 'fiole-verte', nom: 'Fiole de liquide vert', origine: 'rick-morty', lieu: 'stranger-things', indice: 'Cachée dans le salon aux guirlandes.' },
+  { id: 'poisson-cubique', nom: 'Poisson en blocs', origine: 'minecraft', lieu: 'hall' },
+  { id: 'eau-amande', nom: 'Bouteille d’eau d’amande', origine: 'backrooms', lieu: 'minecraft' },
+  { id: 'poudrier', nom: 'Poudrier-gadget', origine: 'totally-spies', lieu: 'backrooms' },
+  { id: 'piece-etoile', nom: 'Pièce d’or étoilée', origine: 'mario', lieu: 'totally-spies' },
+  { id: 'gaufre', nom: 'Gaufre surgelée', origine: 'stranger-things', lieu: 'mario' },
+  { id: 'fiole-verte', nom: 'Fiole de liquide vert', origine: 'rick-morty', lieu: 'stranger-things' },
 ];
 export const OUTILS = [{ id: 'canne', nom: 'Canne à pêche', lieu: 'hall' }];
 
@@ -59,11 +59,11 @@ export function rendreInventaire(el){
   const inv = lire(), { n, total } = compte(inv);
   const cases = OBJETS.map(o => {
     const ok = !!inv.objets[o.id];
-    return `<li class="inv-case ${ok ? 'trouve' : 'manque'}" style="--c:${COULEURS[o.origine]}">
+    return `<li class="inv-case ${ok ? 'trouve' : 'manque'}" tabindex="0" style="--c:${COULEURS[o.origine]}">
       <span class="inv-icone">${icone(o.id)}${ok ? '' : '<b>?</b>'}</span>
       <span class="inv-txt"><b class="inv-nom">${ok ? o.nom : 'Objet mystère'}</b>
       <span class="inv-orig">Objet de <i>${NOMS[o.origine]}</i></span>
-      <span class="inv-lieu">${ok ? 'Trouvé dans : ' + NOMS[o.lieu] : 'Caché dans : ' + NOMS[o.lieu] + ' — ' + o.indice}</span></span></li>`;
+      <span class="inv-lieu">${ok ? 'Trouvé dans : ' + NOMS[o.lieu] : 'Caché dans : ' + NOMS[o.lieu]}</span></span></li>`;
   }).join('');
   const outils = OUTILS.filter(o => inv.outils[o.id]).map(o => `<li class="inv-outil">${icone(o.id, 32)}<span><b>${o.nom}</b> · équipée</span></li>`).join('') || '<li class="inv-vide">Aucun outil pour l’instant.</li>';
   el.innerHTML = `<div class="inv-tete"><h2 id="invT" tabindex="-1">Inventaire</h2><span class="inv-compte">${n} / ${total}</span></div>

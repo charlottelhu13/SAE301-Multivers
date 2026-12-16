@@ -22,16 +22,23 @@
 
 <header class="hud glass brand"><h1>Multivers Escape</h1><p id="brandSub">Hall des portails · choisis ton univers d'entrée</p></header>
 <div class="hud glass mapbox" aria-hidden="true"><canvas id="map" width="336" height="336"></canvas></div>
+<button class="hud skin-btn" id="btnSkin" aria-expanded="false" aria-controls="skins" aria-label="Mon personnage : changer de skin" title="Mon personnage (→ sur la manette)"></button>
 <div class="hud tools">
-  <button class="btn" id="btnAmb" title="Changer l'ambiance du hall">Ambiance : Jour</button>
+  <button class="btn" id="btnAmb" title="Changer l'ambiance du hall (← sur la manette)">Ambiance : Jour</button>
   <button class="btn ghost" id="btnInv" aria-expanded="false" aria-controls="inventaire" title="Inventaire (touche I)">Inventaire <span class="badge" id="invBadge">0/6</span></button>
   <button class="btn ghost" id="btnSet" aria-expanded="false" aria-controls="settings">Réglages</button>
 </div>
-<div class="hud glass" id="inventaire" hidden role="dialog" aria-labelledby="invT">
+<div class="hud glass panneau" id="skins" hidden role="dialog" aria-labelledby="skT">
+  <h2 id="skT" class="sk-h" tabindex="-1">Mon personnage</h2>
+  <div class="sk-apercu"><canvas id="skinApercu" role="img" aria-label="Aperçu de ton personnage, qui tourne sur lui-même"></canvas></div>
+  <div id="skinBody"></div>
+  <button class="btn" id="skinClose">Fermer</button>
+</div>
+<div class="hud glass panneau" id="inventaire" hidden role="dialog" aria-labelledby="invT">
   <div id="invBody"></div>
   <button class="btn" id="invClose">Fermer</button>
 </div>
-<div class="hud glass" id="settings" hidden role="dialog" aria-label="Réglages">
+<div class="hud glass panneau" id="settings" hidden role="dialog" aria-label="Réglages">
   <h2>Réglages</h2>
   <div class="row" role="group" aria-label="Qualité graphique"><span>Graphismes</span>
     <button class="chip" data-q="qualite" aria-pressed="true" title="Tout activé : ombres, reflets, halo lumineux">Qualité</button>
@@ -51,12 +58,19 @@
   <button class="btn" id="setClose">Fermer</button>
 </div>
 <div class="hud glass keys" id="keys" role="group" aria-label="Touches">
-  <button type="button" class="keys-tog" id="keysTog" aria-expanded="true" aria-controls="keysList" title="Réduire ou afficher les touches (H)"><span class="kt-txt">Réduire</span><span class="kt-ic" aria-hidden="true"></span></button>
+  <div class="keys-tete"><div class="ctl-choix" role="group" aria-label="Touches affichées"><button type="button" data-ctl="clavier" aria-pressed="true">Clavier</button><button type="button" data-ctl="manette" aria-pressed="false">Manette</button></div><button type="button" class="keys-tog" id="keysTog" aria-expanded="true" aria-controls="keysList" title="Réduire ou afficher les touches (H)"><span class="kt-txt">Réduire</span><span class="kt-ic" aria-hidden="true"></span></button></div>
   <div class="keys-list" id="keysList">
-    <div><span class="k">↑↓←→</span> ou <span class="k">ZQSD</span> marcher · <span class="k">Maj</span> courir</div>
-    <div><span class="k">Clic + glisser</span> caméra · <span class="k">Molette</span> zoom</div>
-    <div><span class="k">Espace</span> sauter · <span class="k">E</span> interagir · <span class="k">I</span> inventaire · <span class="k">H</span> réduire</div>
-    <div id="padHint">Manette : stick gauche, stick droit, <span class="k">A</span></div>
+    <div class="kl" data-liste="clavier">
+      <div><span class="k">↑↓←→</span> ou <span class="k">ZQSD</span> marcher · <span class="k">Maj</span> courir</div>
+      <div><span class="k">Clic + glisser</span> caméra · <span class="k">Molette</span> zoom</div>
+      <div><span class="k">Espace</span> sauter · <span class="k">E</span> interagir · <span class="k">I</span> inventaire · <span class="k">H</span> réduire</div>
+    </div>
+    <div class="kl" data-liste="manette" hidden>
+      <div><span class="k">Stick gauche</span> marcher · <span class="k">R2</span> courir · <span class="k">Stick droit</span> caméra</div>
+      <div><span class="pb pb-croix">✕</span> agir ou sauter · <span class="pb pb-tri">△</span> inventaire · <span class="k">Options</span> réglages</div>
+      <div><span class="k">↑</span><span class="k">↓</span> zoom · <span class="k">←</span> ambiance · <span class="k">→</span> personnage</div>
+      <div>Menus : <span class="k">croix</span> choisir · <span class="pb pb-croix">✕</span> valider · <span class="pb pb-rond">○</span> retour</div>
+    </div>
   </div>
 </div>
 <div class="hud glass" id="prompt" aria-live="polite"></div>
@@ -80,7 +94,7 @@
   </fieldset>
   <p class="hint" id="modeHint" aria-live="polite">Choisis ton mode et la quantité d'anecdotes pour commencer.</p>
   <button class="btn big" id="btnPlay" disabled>Jouer</button>
-  <p class="ctl small"><span class="k">↑↓←→</span> ou <span class="k">ZQSD</span> marcher · <span class="k">Clic + glisser</span> caméra · <span class="k">Espace</span> sauter · <span class="k">Entrée</span> entrer · manette compatible</p>
+  <p class="ctl small"><span class="k">↑↓←→</span> ou <span class="k">ZQSD</span> marcher · <span class="k">Clic + glisser</span> caméra · <span class="k">Espace</span> sauter · <span class="k">Entrée</span> entrer · manette : <span class="k">croix</span> pour choisir, <span class="pb pb-croix">✕</span> pour valider</p>
 </section>
 
 <section class="dialog" id="arrive" hidden role="dialog" aria-modal="true" aria-labelledby="arriveT">

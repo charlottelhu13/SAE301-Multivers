@@ -37,20 +37,17 @@ export function creerPerso(D, skin){
   }
 
   // chapeau (dans le repère de la tête)
-  // la feuille sur la tête : visible avec la « pousse » ; sinon gardée cachée (l'univers Mario la déploie pour planer)
-  const feuille = (y) => {
-    const s = new THREE.Group(); s.position.set(0.02, y, 0); s.rotation.z = 0.5;
-    const L = 0.34, Wd = 0.09, sh = new THREE.Shape(); sh.moveTo(0, 0); sh.bezierCurveTo(L * 0.3, Wd * 1.6, L * 0.75, Wd * 1.2, L, 0); sh.bezierCurveTo(L * 0.75, -Wd * 1.2, L * 0.3, -Wd * 1.6, 0, 0);
-    const lg = new THREE.ShapeGeometry(sh, 14), lp = lg.attributes.position, lu = lg.attributes.uv;
-    for (let i = 0; i < lp.count; i++) { const x = lp.getX(i), y2 = lp.getY(i); lu.setXY(i, x / L, y2 / (Wd * 2.6) + 0.5); lp.setXYZ(i, x, (x / L) ** 2 * 0.06 + Math.abs(y2) * 0.35, y2); }
-    lg.computeVertexNormals(); s.add(mesh(lg, new THREE.MeshStandardMaterial({ map: TEX.leaf1, side: THREE.DoubleSide, roughness: 0.55 }))); return s;
-  };
-  let sprout = null, sproutCache = false;
+  let sprout = new THREE.Group(); sprout.visible = false;
   const ch = t.chapeau;
   const dome = (r, y, m, sy = 1) => { const d = mesh(new THREE.SphereGeometry(r, 32, 16, 0, Math.PI * 2, 0, Math.PI / 2), m, { y }); d.scale.y = sy; return d; };
   if (ch === 'pousse') {
-    headG.add(mesh(new THREE.TubeGeometry(new THREE.QuadraticBezierCurve3(new V3(0, top - 0.05, 0), new V3(-0.03, top + 0.09, 0), new V3(0.02, top + 0.21, 0)), 8, 0.024, 6), std('#4fae3e')));
-    sprout = feuille(top + 0.21);
+    const stemM = std('#4fae3e'), leafM = new THREE.MeshStandardMaterial({ map: TEX.leaf1, side: THREE.DoubleSide, roughness: 0.55 });
+    headG.add(mesh(new THREE.TubeGeometry(new THREE.QuadraticBezierCurve3(new V3(0, top - 0.05, 0), new V3(-0.03, top + 0.09, 0), new V3(0.02, top + 0.21, 0)), 8, 0.024, 6), stemM));
+    sprout = new THREE.Group(); sprout.position.set(0.02, top + 0.21, 0); sprout.rotation.z = 0.5;
+    const L = 0.34, Wd = 0.09, sh = new THREE.Shape(); sh.moveTo(0, 0); sh.bezierCurveTo(L * 0.3, Wd * 1.6, L * 0.75, Wd * 1.2, L, 0); sh.bezierCurveTo(L * 0.75, -Wd * 1.2, L * 0.3, -Wd * 1.6, 0, 0);
+    const lg = new THREE.ShapeGeometry(sh, 14), lp = lg.attributes.position, lu = lg.attributes.uv;
+    for (let i = 0; i < lp.count; i++) { const x = lp.getX(i), y = lp.getY(i); lu.setXY(i, x / L, y / (Wd * 2.6) + 0.5); lp.setXYZ(i, x, (x / L) ** 2 * 0.06 + Math.abs(y) * 0.35, y); }
+    lg.computeVertexNormals(); sprout.add(mesh(lg, leafM));
   } else if (ch === 'casquette') {
     const c = '#1f8f9c', m = toile(c);
     headG.add(dome(cube ? 0.5 : 0.485, 0.14, m, 0.92));
@@ -77,7 +74,6 @@ export function creerPerso(D, skin){
     headG.add(mesh(new THREE.CylinderGeometry(0.28, 0.32, 0.22, 28), m, { y: top + 0.04 }));
     headG.add(mesh(new THREE.CylinderGeometry(0.325, 0.325, 0.06, 28), std('#c0392b'), { y: top - 0.03, cast: false }));
   }
-  if (!sprout) { sprout = feuille(top + 0.45); sprout.visible = false; sproutCache = true; }
   headG.add(sprout);
 
   // torse : écharpe, sac et bretelles suivent les proportions du corps
@@ -123,7 +119,7 @@ export function creerPerso(D, skin){
   const fr = fl.clone(); fr.position.x = 0.19;
   const model = new THREE.Group(); model.add(body, headG, torse, fl, fr);
   g.add(model);
-  return { g, model, body, headG, tail, fl, fr, sprout, sproutCache };
+  return { g, model, body, headG, tail, fl, fr, sprout };
 }
 
 // remplace le modèle du personnage existant par un nouveau (même groupe, même position, mêmes accessoires)
@@ -131,6 +127,6 @@ export function changerPerso(D, player, skin){
   const n = creerPerso(D, skin);
   player.model.traverse(o => { if (o.geometry) o.geometry.dispose(); });
   n.model.rotation.y = player.model.rotation.y; player.g.remove(player.model); player.g.add(n.model);
-  Object.assign(player, { model: n.model, body: n.body, headG: n.headG, tail: n.tail, fl: n.fl, fr: n.fr, sprout: n.sprout, sproutCache: n.sproutCache });
+  Object.assign(player, { model: n.model, body: n.body, headG: n.headG, tail: n.tail, fl: n.fl, fr: n.fr, sprout: n.sprout });
   return player;
 }
