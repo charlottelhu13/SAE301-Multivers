@@ -1,5 +1,5 @@
-/* Univers Totally Spies · Multivers Escape (SAÉ 301) — version 6 : le joueur
-   Le Voyageur est jouable : marche, course, sauts, nage et caméra qui le suit. */
+/* Univers Totally Spies · Multivers Escape (SAÉ 301) — version 7 : sécurité et gadgets
+   En plus : les lasers et caméras de sécurité (E pour couper une caméra), les 12 gadgets, les balises et le feu d'artifice. */
 import * as THREE from 'three';
 import { DATA } from './data.js';
 import { $, esc, tick } from './core/utils.js';
@@ -21,11 +21,22 @@ import { initEffects, updateEffects } from './gameplay/effects.js';
 import { buildCoins, updateCoins } from './gameplay/coins.js';
 import { P, PH, createPlayer, updatePlayer } from './gameplay/player.js';
 import { updateCamera, snapCamera } from './gameplay/camera.js';
+import { buildSecurite, updateSecurite, nearCamera, cutCamera } from './gameplay/securite.js';
+import { buildGadgets, updateGadgets, checkGadgetConditions, count as gadgetCount } from './gameplay/gadgets.js';
+import { buildFlags, updateFlags } from './gameplay/flags.js';
+import { celebrate, updateFireworks } from './gameplay/fireworks.js';
 
-const V = 6;
+const V = 7;
 const SPAWN = { x: 0, z: 36, facing: Math.PI };
 function setLoad(txt, pct){ $('#loadTxt').textContent = txt; $('#loadBar').style.width = pct + '%'; }
 function hideLoader(){ const l = $('#loader'); l.classList.add('done'); setTimeout(() => l.remove(), 700); }
+/* Provisoire : sans l'interface (v10), les actions s'affichent dans la bulle d'aide et la console */
+function prompt(html){ const el = $('#prompt'); if (!el) return; el.innerHTML = html; el.classList.toggle('on', !!html); }
+function nearest(){
+  const c = nearCamera(P);
+  if (c) return { txt: 'couper la caméra', go: () => cutCamera(c) };
+  return null;
+}
 
 async function start(){
   if (matchMedia('(pointer: coarse)').matches) document.body.classList.add('touch');
@@ -36,15 +47,18 @@ async function start(){
   setLoad('Le soleil se lève sur la ville…', 22); await tick();
   buildSky();
   setLoad('Les rues de la ville se dessinent…', 38); await tick();
-  buildIsland(); buildVille(); buildWater();
-  setLoad('Les diamants…', 55); await tick();
-  buildCoins();
+  buildIsland(); buildVille(); buildWater(); buildSecurite();
+  setLoad('Les diamants et les gadgets…', 55); await tick();
+  buildCoins(); buildGadgets(); buildFlags();
   setLoad('L’herbe pousse, les papillons s’envolent…', 66); await tick();
   buildGrass(); buildAmbient();
   setLoad('Le Voyageur débarque…', 74); await tick();
   createPlayer(SPAWN.x, SPAWN.z, SPAWN.facing); snapCamera(P);
 
   initMusic(); bindPointer(renderer.domElement);
+  checkGadgetConditions(false);
+  on('gadgets:all', () => celebrate());
+  on('gadgets', n => console.info('[v7] gadgets :', n));
 
   setLoad('C’est parti !', 100);
   renderer.compile(scene, camera);
@@ -60,10 +74,13 @@ function frame(){
   pollInput(dt);
   if (game.mode === 'play') {
     updatePlayer(dt);
+    const n = nearest();
+    prompt(n ? `E : ${esc(n.txt)}` : '');
+    if (input.act && n) n.go();
   }
-  updateGrass(t, P); updateAmbient(dt, t, P);
+  updateGrass(t, P); updateAmbient(dt, t, P); updateSecurite(dt, t); updateFlags(dt, t, P); updateFireworks(dt, P);
   { const s = waterAt(P.pos.x, P.pos.z); updateMusic(s !== null && P.pos.y + 1.3 < s, false); }
-  updateCoins(dt, t, P, PH);
+  updateCoins(dt, t, P, PH); updateGadgets(dt, t, P, PH);
   updateEffects(dt); updateVille(dt, t, still); updateWater(dt, t, still);
   updateCamera(dt, P); updateSky(P.pos);
   render();
