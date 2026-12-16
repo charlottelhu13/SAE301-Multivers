@@ -37,7 +37,7 @@
     <div class="card counter" id="coins"><span class="coin" aria-hidden="true"></span><span id="coinTxt">0</span><span class="sr"> pièces</span></div>
   </div>
   <div class="card" id="prog" aria-live="polite"><span id="progTxt">Anecdotes 0/3</span><span class="gems" id="gems" aria-hidden="true"></span></div>
-  <div class="carte"><button class="btn skin-btn" id="btnSkin" aria-haspopup="dialog" aria-label="Mon personnage : changer de skin" title="Mon personnage (→ sur la manette)"></button>
+  <div class="carte"><div class="carte-btns"><button class="btn oeil" id="btnVue" aria-pressed="false" title="Vue épurée (V)"></button><button class="btn skin-btn" id="btnSkin" aria-haspopup="dialog" aria-label="Mon personnage : changer de skin" title="Mon personnage (→ sur la manette)"></button></div>
   <canvas id="map" width="128" height="128" role="img" aria-label="Carte de l’île vue de dessus : ta position, les anecdotes, les lunes visibles, le château et l’objet-portail"></canvas></div>
   <div class="row col">
     <button class="btn" id="btnAvis">Noter l’univers</button>
@@ -55,9 +55,9 @@
   <div class="keys-list" id="keysList">
     <div data-liste="clavier"><span class="k">ZQSD</span> marcher · <span class="k">Maj</span> courir · <span class="k">Espace</span> sauter<br>
     <span class="k">Clic + glisser</span> caméra · <span class="k">E</span> ou clic : interagir · <span class="k">I</span> inventaire<br>
-    <span class="k">T</span> voyage · <span class="k">L</span> lunes · <span class="k">H</span> réduire · pouvoirs : voir en bas à droite</div>
+    <span class="k">T</span> voyage · <span class="k">L</span> lunes · <span class="k">V</span> vue épurée · <span class="k">H</span> réduire · pouvoirs : voir en bas à droite</div>
     <div data-liste="manette" hidden><span class="k">Stick gauche</span> marcher · <span class="k">R2</span> courir · <span class="k">Stick droit</span> caméra<br>
-    <span class="pb pb-croix">✕</span> agir ou sauter · <span class="pb pb-tri">△</span> inventaire · <span class="k">Options</span> réglages<br>
+    <span class="pb pb-croix">✕</span> agir ou sauter · <span class="pb pb-tri">△</span> inventaire · <span class="k">Options</span> réglages · <span class="k">R3</span> vue épurée<br>
     <span class="k">Pavé tactile</span> voyage · <span class="k">Share</span> lunes · <span class="k">↑</span><span class="k">↓</span> zoom · <span class="k">←</span> ambiance · <span class="k">→</span> personnage<br>
     Menus : <span class="k">croix</span> choisir · <span class="pb pb-croix">✕</span> valider · <span class="pb pb-rond">○</span> retour</div>
   </div>
@@ -163,6 +163,7 @@
     <button class="btn alt" data-dens="essentiel" aria-pressed="false">Peu (3)</button><button class="btn alt" data-dens="riche" aria-pressed="false">Beaucoup (5)</button></div>
   <div class="setrow" role="group" aria-label="Qualité graphique"><span>Graphismes</span>
     <button class="btn alt" data-q="qualite" aria-pressed="false" title="Tout activé : ombres, halo lumineux">Qualité</button><button class="btn alt" data-q="equilibre" aria-pressed="false" title="Sans ombres ni halo, moins d’herbe">Équilibré</button><button class="btn alt" data-q="performance" aria-pressed="false" title="Textures réduites, résolution plus basse : pour les petits PC">Performance</button></div>
+  <label class="chk"><input type="checkbox" id="optEpure"> Vue épurée (seulement la carte et les compteurs)</label>
   <label class="chk"><input type="checkbox" id="optReduce"> Réduire les animations</label>
   <label class="chk"><input type="checkbox" id="optInvert"> Inverser l’axe vertical de la caméra</label>
   <label class="chk"><input type="checkbox" id="optSound" checked> Bruitages (pièces, blocs, lunes · réglage commun à tout le site)</label>

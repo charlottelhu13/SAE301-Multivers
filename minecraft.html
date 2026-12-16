@@ -22,7 +22,7 @@
 
 <div class="hud" id="tools">
   <div class="dark" id="prog" aria-live="polite"><span id="progTxt">Anecdotes 0/3</span><span class="gems" id="gems" aria-hidden="true"></span></div>
-  <div class="carte"><button class="mcb skin-btn" id="btnSkin" aria-haspopup="dialog" aria-label="Mon personnage : changer de skin" title="Mon personnage (→ sur la manette)"></button>
+  <div class="carte"><div class="carte-btns"><button class="mcb oeil" id="btnVue" aria-pressed="false" title="Vue épurée (V)"></button><button class="mcb skin-btn" id="btnSkin" aria-haspopup="dialog" aria-label="Mon personnage : changer de skin" title="Mon personnage (→ sur la manette)"></button></div>
   <canvas id="map" width="128" height="128" aria-label="Carte du monde vue de dessus : ta position, les anecdotes et l’entrée de la mine" role="img"></canvas></div>
   <div class="row">
     <button class="mcb" id="btnAvis">Noter l’univers</button>
@@ -36,9 +36,9 @@
   <div class="keys-tete"><div class="ctl-choix" role="group" aria-label="Touches affichées"><button type="button" data-ctl="clavier" aria-pressed="true">Clavier</button><button type="button" data-ctl="manette" aria-pressed="false">Manette</button></div><button type="button" class="keys-tog" id="keysTog" aria-expanded="true" aria-controls="keysList" title="Réduire ou afficher les touches (H)"><span class="kt-txt">Réduire</span><span class="kt-ic" aria-hidden="true"></span></button></div>
   <div class="keys-list" id="keysList">
   <div data-liste="clavier"><span class="k">ZQSD</span><span class="k">↑↓←→</span> marcher · <span class="k">Maj</span> courir · <span class="k">Espace</span> sauter<br>
-  <span class="k">Clic + glisser</span> caméra · <span class="k">E</span> interagir · <span class="k">I</span> inventaire · <span class="k">H</span> réduire</div>
+  <span class="k">Clic + glisser</span> caméra · <span class="k">E</span> interagir · <span class="k">I</span> inventaire · <span class="k">V</span> vue épurée · <span class="k">H</span> réduire</div>
   <div data-liste="manette" hidden><span class="k">Stick gauche</span> marcher · <span class="k">R2</span> courir · <span class="k">Stick droit</span> caméra<br>
-  <span class="pb pb-croix">✕</span> agir ou sauter · <span class="pb pb-tri">△</span> inventaire · <span class="k">Options</span> réglages<br>
+  <span class="pb pb-croix">✕</span> agir ou sauter · <span class="pb pb-tri">△</span> inventaire · <span class="k">Options</span> réglages · <span class="k">R3</span> vue épurée<br>
   <span class="k">↑</span><span class="k">↓</span> zoom · <span class="k">←</span> ambiance · <span class="k">→</span> personnage<br>
   Menus : <span class="k">croix</span> choisir · <span class="pb pb-croix">✕</span> valider · <span class="pb pb-rond">○</span> retour</div>
   </div>
@@ -126,6 +126,7 @@
     <button class="mcb" data-q="qualite" aria-pressed="false" title="Tout activé">Qualité</button><button class="mcb" data-q="equilibre" aria-pressed="false" title="Moins de nuages, brouillard plus proche">Équilibré</button><button class="mcb" data-q="performance" aria-pressed="false" title="Textures réduites, résolution plus basse : pour les petits PC">Performance</button></div>
   <div class="setrow" role="group" aria-label="Sons"><span>Sons</span>
     <button class="mcb" data-snd="on" aria-pressed="true">Activés</button><button class="mcb" data-snd="off" aria-pressed="false">Coupés</button></div>
+  <label class="chk"><input type="checkbox" id="optEpure"> Vue épurée (seulement la carte et les compteurs)</label>
   <label class="chk"><input type="checkbox" id="optReduce"> Réduire les animations</label>
   <label class="chk"><input type="checkbox" id="optInvert"> Inverser l’axe vertical de la caméra</label>
   <div class="setrow" role="group" aria-label="Raccourcis"><span>Ouvrir</span><button class="mcb" id="setAvis">Noter Minecraft</button><button class="mcb" id="setInv">Inventaire</button></div>

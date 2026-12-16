@@ -11,6 +11,7 @@ import { creerApercu } from '../commun/apercu.js';
 import { terminerParcours, rendreRecap, recommencer } from '../commun/recap.js';
 import { ajouterStat, nouveauParcours } from '../commun/stats.js';
 import { lireSkin, rendreSkins, iconeSkin } from '../commun/skins.js';
+import { creerVueEpuree } from '../commun/epure.js';
 import { creerAnimaux } from './animaux.js';
 
 /* =====================================================================
@@ -922,6 +923,8 @@ function reduireTouches(on){
 }
 $('#keysTog').addEventListener('click', () => { reduireTouches(); renderer.domElement.focus(); });
 reduireTouches(store.touches === 'reduit');
+// vue épurée (bouton œil, V, R3) : il ne reste que la carte et le compteur d'anecdotes
+const epure = creerVueEpuree({ bouton: $('#btnVue'), option: $('#optEpure'), prefs: store, sauver: saveStore, toast, apres: () => renderer.domElement.focus() });
 addEventListener('multivers:inventaire', () => { majBadgeInv(); const b = $('#btnInv'); b.classList.remove('pulse'); void b.offsetWidth; b.classList.add('pulse'); });
 majBadgeInv();
 document.querySelectorAll('[data-amb]').forEach(b => b.addEventListener('click', () => { ambKey = b.dataset.amb; store.amb = ambKey; saveStore(); applyAmb(); }));
@@ -985,6 +988,7 @@ addEventListener('keydown', e => {
   if ((e.code === 'KeyE' || e.key === 'Enter') && !e.repeat) { if (near) interact(near); return; }
   if (e.code === 'KeyI' && !e.repeat) { ouvrirInventaire(); return; }
   if (e.code === 'KeyH' && !e.repeat) { reduireTouches(); return; }
+  if (e.code === 'KeyV' && !e.repeat) { epure.basculer(); return; }
   if (e.code === 'Space' && !e.repeat) jumpQ = true;
   keys.add(e.code);
 });
@@ -1068,6 +1072,7 @@ function gererManette(dt){
   if (state !== 'play') return false;
   if (manette.appui(BTN.GAUCHE)) changerAmbiance();
   if (manette.appui(BTN.DROITE)) ouvrirSkins();
+  if (manette.appui(BTN.R3)) epure.basculer();
   if (manette.tenu(BTN.HAUT)) camDist = clamp(camDist - dt * 5, 2.5, 12);
   if (manette.tenu(BTN.BAS)) camDist = clamp(camDist + dt * 5, 2.5, 12);
   return false;

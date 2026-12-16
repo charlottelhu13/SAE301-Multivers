@@ -91,7 +91,7 @@ let touchJump = false;
 
 /* ---------- manette (en jeu ; les fenêtres sont pilotées dans ui/multivers.js) ----------
    ✕ interagir ou sauter · □ turbo · ○ ou L2 pilonnage / plonger · R1, R2 ou L3 courir
-   △ inventaire, Options réglages, L1 voyage, croix : ↑↓ zoom, ← ambiance, → personnage */
+   △ inventaire, Options réglages, pavé tactile voyage, R3 vue épurée, croix : ↑↓ zoom, ← ambiance, → personnage */
 function pollPad(){
   const gp = manette.lire();
   if (!gp || game.mode !== 'play') return null;

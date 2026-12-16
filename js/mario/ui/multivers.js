@@ -24,6 +24,8 @@ import { toast, banner, announce, updateChips } from './hud.js';
 import { openVoyage } from './voyage.js';
 import { openJournal } from './lunes.js';
 import { openAvis } from './panels.js';
+import { creerVueEpuree } from '../../commun/epure.js';
+let epure = null;
 
 /* ---------- clavier ou manette : touches affichées ---------- */
 export let controle = prefs.controle === 'manette' ? 'manette' : 'clavier';
@@ -92,7 +94,7 @@ export function gererManette(dt){
       if (manette.appui(BTN.TRIANGLE)) { if (w.id === 'wInv') closeW(); else ouvrirInventaire(); }
       if (manette.appui(BTN.OPTIONS)) { if (w.id === 'wSet') closeW(); else { updateChips(); openW('#wSet'); } }
       if (manette.appui(BTN.SHARE)) { if (w.id === 'wJournal') closeW(); else openJournal(); }
-      if (manette.appui(BTN.PAVE) || manette.appui(BTN.L1)) { if (w.id === 'wVoyage') closeW(); else openVoyage(); }
+      if (manette.appui(BTN.PAVE)) { if (w.id === 'wVoyage') closeW(); else openVoyage(); }
     }
     return true;
   }
@@ -100,7 +102,8 @@ export function gererManette(dt){
   if (game.mode !== 'play') return false;
   if (manette.appui(BTN.TRIANGLE)) ouvrirInventaire();
   if (manette.appui(BTN.OPTIONS)) { updateChips(); openW('#wSet'); }
-  if (manette.appui(BTN.PAVE) || manette.appui(BTN.L1)) openVoyage(); // pavé tactile (L1 pour les manettes sans pavé)
+  if (manette.appui(BTN.PAVE)) openVoyage(); // pavé tactile
+  if (manette.appui(BTN.R3)) epure.basculer();
   if (manette.appui(BTN.SHARE)) openJournal();
   if (manette.appui(BTN.GAUCHE)) changerAmbiance();
   if (manette.appui(BTN.DROITE)) ouvrirSkins();
@@ -125,11 +128,14 @@ export function bindMultivers(){
   $$('[data-ctl]').forEach(b => b.addEventListener('click', () => setControle(b.dataset.ctl)));
   $('#keysTog').addEventListener('click', () => { reduireTouches(); game.renderer.domElement.focus(); });
   setControle(controle); reduireTouches(prefs.touches === 'reduit');
+  // vue épurée (bouton œil, V, R3) : seulement la carte, les lunes, les pièces et les anecdotes
+  epure = creerVueEpuree({ bouton: $('#btnVue'), option: $('#optEpure'), prefs, sauver: savePrefs, toast, apres: () => game.renderer.domElement.focus() });
   on('pad:actif', () => { if (controle !== 'manette') setControle('manette', true); });
   addEventListener('keydown', e => {
     if (/^(INPUT|TEXTAREA|SELECT)$/.test(document.activeElement?.tagName) || e.repeat) return;
     if (e.code === 'KeyI') { const w = openWin(); if (w && w.id === 'wInv') closeW(); else if (game.mode === 'play') ouvrirInventaire(); }
     if (e.code === 'KeyH' && game.mode === 'play') reduireTouches();
+    if (e.code === 'KeyV' && game.mode === 'play') epure.basculer();
   });
   addEventListener('multivers:inventaire', () => { majBadge(); const b = $('#btnInv'); b.classList.remove('pulse'); void b.offsetWidth; b.classList.add('pulse'); });
   addEventListener('multivers:skin', () => { changerSkin(); if (apercu) apercu.maj(lireSkin()); });
