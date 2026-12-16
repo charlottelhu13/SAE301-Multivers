@@ -1,5 +1,5 @@
-/* Univers Totally Spies · Multivers Escape (SAÉ 301) — version 4 : la ville
-   En plus : la ville des espionnes (rues, bâtiments, boutiques, toits, escaliers). */
+/* Univers Totally Spies · Multivers Escape (SAÉ 301) — version 5 : effets et diamants
+   En plus : les effets (étincelles, poussière) et les diamants à ramasser. La caméra libre les ramasse en passant. */
 import * as THREE from 'three';
 import { DATA } from './data.js';
 import { $, esc, tick } from './core/utils.js';
@@ -16,6 +16,8 @@ import { buildWater, updateWater, waterAt } from './world/water.js';
 import { buildGrass, updateGrass } from './world/grass.js';
 import { buildAmbient, updateAmbient } from './world/ambient.js';
 import { buildVille, updateVille } from './world/ville.js';
+import { initEffects, updateEffects } from './gameplay/effects.js';
+import { buildCoins, updateCoins } from './gameplay/coins.js';
 
 function setLoad(txt, pct){ $('#loadTxt').textContent = txt; $('#loadBar').style.width = pct + '%'; }
 function hideLoader(){ const l = $('#loader'); l.classList.add('done'); setTimeout(() => l.remove(), 700); }
@@ -30,16 +32,16 @@ async function start(){
   if (!initRenderer()) { setLoad('WebGL n’est pas disponible sur cet appareil.', 100); return; }
   const { renderer } = game;
   setLoad('Peinture des textures…', 10); await tick();
-  buildTextures(); buildMaterials();
+  buildTextures(); buildMaterials(); initEffects();
   setLoad('Le soleil se lève sur la ville…', 25); await tick();
   buildSky();
   setLoad('L’île sort de l’eau…', 45); await tick();
-  buildIsland(); buildVille(); buildWater();
+  buildIsland(); buildVille(); buildCoins(); buildWater();
   setLoad('L’herbe pousse, les papillons s’envolent…', 70); await tick();
   buildGrass(); buildAmbient();
   P.pos.y = groundAt(P.pos.x, P.pos.z);
   bindPointer(renderer.domElement); initMusic();
-  console.info('[v4] scène construite');
+  console.info('[v5] scène construite');
   setLoad('C’est parti !', 100);
   renderer.compile(game.scene, game.camera);
   hideLoader(); game.mode = 'play'; renderer.domElement.focus();
@@ -59,7 +61,7 @@ function frame(){
   const d = 14;
   camera.position.set(P.pos.x - fwd.x * d * Math.cos(pitch), P.pos.y + 2 + d * Math.sin(pitch), P.pos.z - fwd.z * d * Math.cos(pitch));
   camera.lookAt(P.pos.x, P.pos.y + 1.5, P.pos.z);
-  updateGrass(t, P); updateAmbient(dt, t, P); updateWater(dt, t, still); updateVille(dt, t, still);
+  updateGrass(t, P); updateAmbient(dt, t, P); updateWater(dt, t, still); updateVille(dt, t, still); updateCoins(dt, t, P, PH); updateEffects(dt);
   { const s = waterAt(P.pos.x, P.pos.z); updateMusic(s !== null && P.pos.y + 1.3 < s, false); }
   updateSky(P.pos);
   render();
