@@ -1,5 +1,5 @@
-/* Univers Totally Spies · Multivers Escape (SAÉ 301) — version 7 : sécurité et gadgets
-   En plus : les lasers et caméras de sécurité (E pour couper une caméra), les 12 gadgets, les balises et le feu d'artifice. */
+/* Univers Totally Spies · Multivers Escape (SAÉ 301) — version 8 : les contacts
+   En plus : les 6 contacts et leurs missions dans la ville. Les fenêtres de dialogue arrivent en v10. */
 import * as THREE from 'three';
 import { DATA } from './data.js';
 import { $, esc, tick } from './core/utils.js';
@@ -25,14 +25,17 @@ import { buildSecurite, updateSecurite, nearCamera, cutCamera } from './gameplay
 import { buildGadgets, updateGadgets, checkGadgetConditions, count as gadgetCount } from './gameplay/gadgets.js';
 import { buildFlags, updateFlags } from './gameplay/flags.js';
 import { celebrate, updateFireworks } from './gameplay/fireworks.js';
+import { buildContacts, updateContacts, nearestContact, nearPlace } from './gameplay/contacts.js';
 
-const V = 7;
+const V = 8;
 const SPAWN = { x: 0, z: 36, facing: Math.PI };
 function setLoad(txt, pct){ $('#loadTxt').textContent = txt; $('#loadBar').style.width = pct + '%'; }
 function hideLoader(){ const l = $('#loader'); l.classList.add('done'); setTimeout(() => l.remove(), 700); }
 /* Provisoire : sans l'interface (v10), les actions s'affichent dans la bulle d'aide et la console */
 function prompt(html){ const el = $('#prompt'); if (!el) return; el.innerHTML = html; el.classList.toggle('on', !!html); }
 function nearest(){
+  const h = nearestContact(P);
+  if (h) return { txt: `parler à ${h.nom}`, go: () => console.info(`[v${V}] contact :`, h.nom, '(la fenêtre de mission arrive en v10)') };
   const c = nearCamera(P);
   if (c) return { txt: 'couper la caméra', go: () => cutCamera(c) };
   return null;
@@ -54,11 +57,13 @@ async function start(){
   buildGrass(); buildAmbient();
   setLoad('Le Voyageur débarque…', 74); await tick();
   createPlayer(SPAWN.x, SPAWN.z, SPAWN.facing); snapCamera(P);
+  setLoad('Les contacts prennent position…', 82); await tick();
+  buildContacts();
 
   initMusic(); bindPointer(renderer.domElement);
   checkGadgetConditions(false);
   on('gadgets:all', () => celebrate());
-  on('gadgets', n => console.info('[v7] gadgets :', n));
+  on('gadgets', n => console.info('[v8] gadgets :', n));
 
   setLoad('C’est parti !', 100);
   renderer.compile(scene, camera);
@@ -78,7 +83,7 @@ function frame(){
     prompt(n ? `E : ${esc(n.txt)}` : '');
     if (input.act && n) n.go();
   }
-  updateGrass(t, P); updateAmbient(dt, t, P); updateSecurite(dt, t); updateFlags(dt, t, P); updateFireworks(dt, P);
+  updateGrass(t, P); updateAmbient(dt, t, P); updateContacts(dt, t, P); updateSecurite(dt, t); updateFlags(dt, t, P); updateFireworks(dt, P);
   { const s = waterAt(P.pos.x, P.pos.z); updateMusic(s !== null && P.pos.y + 1.3 < s, false); }
   updateCoins(dt, t, P, PH); updateGadgets(dt, t, P, PH);
   updateEffects(dt); updateVille(dt, t, still); updateWater(dt, t, still);
