@@ -1,0 +1,125 @@
+/* Multivers Escape · Hall des portails : interface (chargement, HUD, questionnaire, réglages, minicarte) */
+
+/* VOICE  : hub de jeu vidéo, lumineux, aérien, joueur
+   IDEA   : l'île-hub d'un jeu de plateforme, suspendue dans le ciel
+   PICTURE: la scène 3D plein écran ; l'interface reste sur les bords
+   COLOUR/TYPE : ciel bleu, herbe verte, nuages blancs, une couleur par portail ; Fredoka arrondie
+   LAYOUT : titre en haut à gauche, carte en haut à droite, commandes en bas à gauche, invite en bas au centre */
+*{box-sizing:border-box}
+html,body{margin:0;height:100%;overflow:hidden;background:#8fcaf7;color:#fff;font-family:Fredoka,"Trebuchet MS",system-ui,sans-serif}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+#c{position:fixed;inset:0;width:100%;height:100%;display:block;outline:none;touch-action:none;cursor:grab}
+#c:active{cursor:grabbing}
+.hud{position:fixed;z-index:2;pointer-events:none;text-shadow:0 2px 10px rgba(0,30,70,.45)}
+.glass{background:rgba(12,40,82,.34);-webkit-backdrop-filter:blur(10px);backdrop-filter:blur(10px);border:2px solid rgba(255,255,255,.5);border-radius:20px}
+.k{display:inline-block;min-width:30px;padding:3px 8px;margin:0 2px;border-radius:8px;background:#fff;color:#0c3a6c;font-weight:600;font-size:13px;line-height:1.4;text-align:center;box-shadow:0 3px 0 #9fc6ec;text-shadow:none;white-space:nowrap}
+.btn{font:600 16px Fredoka,"Trebuchet MS",sans-serif;color:#0c3a6c;background:#fff;border:0;border-radius:999px;padding:10px 18px;min-height:44px;cursor:pointer;box-shadow:0 4px 0 #9fc6ec,0 10px 24px rgba(0,40,90,.25);transition:transform .12s,box-shadow .12s}
+.btn:hover{transform:translateY(-1px)}
+.btn:active{transform:translateY(3px);box-shadow:0 1px 0 #9fc6ec}
+.btn:focus-visible,.chip:focus-visible,#c:focus-visible{outline:3px solid #ffe05a;outline-offset:3px}
+.btn.ghost{background:rgba(255,255,255,.16);color:#fff;border:2px solid rgba(255,255,255,.6);box-shadow:none}
+.sr{position:absolute;left:-9999px;top:auto}
+
+#loader{position:fixed;inset:0;z-index:9;display:grid;place-items:center;align-content:center;gap:18px;background:linear-gradient(#2a78d4,#8fcaf7 62%,#eaf7ff);transition:opacity .7s}
+#loader p{margin:0;font-size:20px;font-weight:600}
+#loader .bar{width:min(320px,70vw);height:12px;border-radius:99px;background:rgba(255,255,255,.35);overflow:hidden}
+#loader .bar i{display:block;height:100%;width:8%;background:#fff;border-radius:99px;transition:width .3s}
+body.ready #loader{opacity:0;pointer-events:none}
+
+.brand{top:18px;left:20px;padding:12px 18px}
+.brand h1{margin:0;font-size:26px;line-height:1;font-weight:700}
+.brand p{margin:5px 0 0;font-size:15px;opacity:.92}
+.mapbox{top:16px;right:18px;width:172px;height:172px;border-radius:50%;overflow:hidden;padding:0}
+#map{width:168px;height:168px;display:block}
+.tools{top:200px;right:18px;display:flex;gap:8px;pointer-events:auto}
+.tools .btn{font-size:14px;padding:8px 14px}
+#settings{top:262px;right:18px;width:440px;max-width:calc(100vw - 36px);max-height:calc(100vh - 290px);overflow:auto;padding:18px;pointer-events:auto;text-shadow:none}
+#settings h2{margin:0 0 12px;font-size:20px}
+#settings .row{display:flex;align-items:center;gap:8px;margin-bottom:12px;flex-wrap:wrap}
+.chip{font:600 14px Fredoka,sans-serif;border-radius:99px;padding:8px 14px;min-height:40px;border:2px solid rgba(255,255,255,.6);background:transparent;color:#fff;cursor:pointer}
+.chip[aria-pressed=true]{background:#fff;color:#0c3a6c}
+.chk{display:flex;gap:10px;align-items:center;font-size:15px;margin-bottom:12px;cursor:pointer}
+.chk input{width:20px;height:20px;accent-color:#2a9df4}
+.keys{left:20px;bottom:18px;padding:12px 16px;font-size:14px;display:grid;gap:7px;transition:opacity .3s,padding .2s}
+.keys-list{display:grid;gap:7px}
+.keys-list[hidden]{display:none}
+.keys.off{opacity:0}
+#prompt{left:50%;bottom:170px;transform:translate(-50%,18px);opacity:0;transition:opacity .25s,transform .25s;padding:14px 24px;font-size:21px;font-weight:600;display:flex;gap:12px;align-items:center;white-space:nowrap}
+#prompt.on{opacity:1;transform:translate(-50%,0)}
+#prompt .dot{width:16px;height:16px;border-radius:50%;background:var(--c);box-shadow:0 0 14px var(--c)}
+#toast{left:50%;top:20px;transform:translate(-50%,-14px);opacity:0;transition:opacity .3s,transform .3s;padding:10px 20px;font-size:17px;font-weight:600;max-width:min(560px,80vw);text-align:center}
+#toast.on{opacity:1;transform:translate(-50%,0)}
+body.intro .brand,body.intro .mapbox,body.intro .tools,body.intro .keys,body.intro #prompt{opacity:0;pointer-events:none}
+
+#warp{position:fixed;inset:0;z-index:3;pointer-events:none;opacity:0;transition:opacity .7s;background:radial-gradient(circle at 50% 52%,#fff 0%,var(--c,#7fd0ff) 38%,#081a36 100%)}
+#warp.on{opacity:1}
+.dialog{position:fixed;z-index:4;left:50%;top:50%;transform:translate(-50%,-50%);width:min(580px,calc(100% - 32px));padding:34px 34px 30px;border-radius:30px;background:rgba(10,36,76,.55);-webkit-backdrop-filter:blur(16px);backdrop-filter:blur(16px);border:2px solid rgba(255,255,255,.55);box-shadow:0 30px 90px rgba(0,25,60,.45);text-align:center;text-shadow:0 2px 12px rgba(0,25,60,.4)}
+.dialog .tag{margin:0;font-size:15px;font-weight:600;opacity:.88}
+.dialog h2{margin:6px 0 12px;font-size:clamp(40px,6vw,60px);line-height:1.02;font-weight:700;text-wrap:balance}
+.dialog p.lead{margin:0 auto 18px;max-width:46ch;font-size:17px;line-height:1.5;opacity:.95}
+.ctl{list-style:none;margin:0 auto 22px;padding:0;display:grid;gap:8px;font-size:15px;text-align:left;max-width:440px}
+.ctl li{line-height:2}
+.btn.big{font-size:22px;padding:14px 46px;min-height:58px}
+#arrive h2{color:#fff}
+#arrive .swatch{width:74px;height:74px;margin:0 auto 10px;border-radius:50%;background:radial-gradient(circle,#fff 0%,var(--c) 55%,transparent 72%);box-shadow:0 0 40px var(--c)}
+#start{left:max(5vw,24px);transform:translateY(-50%);width:min(520px,calc(100% - 48px));text-align:left}
+#start .ctl{margin-left:0}
+.modes{border:0;margin:0 0 4px;padding:0;display:grid;grid-template-columns:1fr 1fr;gap:12px}
+.modes legend{font-size:18px;font-weight:600;margin-bottom:10px;padding:0}
+.req{font-size:13px;font-weight:600;margin-left:6px;padding:2px 8px;border-radius:99px;background:rgba(255,255,255,.22)}
+.mode{display:grid;gap:6px;align-content:start;text-align:left;font:500 14px/1.35 Fredoka,"Trebuchet MS",sans-serif;color:#fff;background:rgba(255,255,255,.1);border:2px solid rgba(255,255,255,.6);border-radius:18px;padding:14px 16px;min-height:112px;cursor:pointer;transition:transform .12s,background .12s;text-shadow:0 2px 8px rgba(0,25,60,.4)}
+.mode b{font-size:20px;font-weight:700}
+.mode:hover{background:rgba(255,255,255,.2);transform:translateY(-2px)}
+.mode[aria-pressed=true]{background:#fff;color:#0c3a6c;border-color:#fff;box-shadow:0 4px 0 #9fc6ec;text-shadow:none}
+.mode:focus-visible{outline:3px solid #ffe05a;outline-offset:3px}
+.hint{margin:6px 0 14px;font-size:14px;opacity:.92;min-height:20px}
+.hint.warn{color:#ffe05a;opacity:1;font-weight:600}
+.btn:disabled{opacity:.45;cursor:not-allowed;transform:none;box-shadow:none}
+.ctl.small{display:block;max-width:none;font-size:13px;line-height:2.1;margin:14px 0 0;opacity:.92}
+#srnav:focus-within{left:20px;top:110px;z-index:8;display:grid;gap:6px;padding:14px;background:rgba(10,36,76,.85);border-radius:16px}
+#nogl{z-index:8}
+
+/* questionnaire : deuxième question */
+.modes.dens{margin-top:12px}
+.modes.dens .mode{min-height:0;padding:11px 16px}
+.modes.dens .mode b{font-size:18px}
+#start{max-height:calc(100vh - 32px);overflow:auto;padding-top:26px;padding-bottom:22px}
+#start h2{font-size:clamp(34px,4.6vw,50px);margin-bottom:8px}
+#start p.lead{font-size:15.5px;margin-bottom:14px}
+#start .mode{min-height:96px}
+#start .modes.dens .mode{min-height:0}
+#start .ctl{margin-bottom:0;gap:4px}
+#start .ctl li{line-height:1.8}
+
+/* onglet inventaire */
+.badge{display:inline-block;margin-left:6px;padding:1px 8px;border-radius:99px;background:#fff;color:#0c3a6c;font-size:12px;font-weight:700}
+#btnInv.pulse{animation:pulse .9s ease-out}
+@keyframes pulse{0%{box-shadow:0 0 0 0 rgba(255,224,90,.9)}100%{box-shadow:0 0 0 18px rgba(255,224,90,0)}}
+#inventaire{top:262px;right:18px;width:420px;max-height:calc(100vh - 290px);overflow:auto;padding:18px;pointer-events:auto;text-shadow:none}
+.inv-tete{display:flex;align-items:center;justify-content:space-between;gap:10px}
+.inv-tete h2{margin:0;font-size:22px}
+.inv-compte{font-size:18px;font-weight:700;background:#fff;color:#0c3a6c;border-radius:99px;padding:4px 12px}
+.inv-intro{margin:8px 0 12px;font-size:14px;line-height:1.4;opacity:.92}
+.inv-grille,.inv-outils{list-style:none;margin:0;padding:0;display:grid;gap:8px}
+.inv-case{display:grid;grid-template-columns:60px 1fr;gap:12px;align-items:center;padding:8px;border-radius:16px;background:rgba(255,255,255,.1);border:2px solid rgba(255,255,255,.25)}
+.inv-case.trouve{background:rgba(255,255,255,.2);border-color:var(--c)}
+.inv-icone{position:relative;display:grid;place-items:center;width:60px;height:60px;border-radius:14px;background:rgba(0,0,0,.18);border:3px solid var(--c)}
+.inv-case.manque .inv-icone svg{filter:grayscale(1) brightness(.35);opacity:.6}
+.inv-icone b{position:absolute;font-size:26px;color:#fff;text-shadow:0 2px 6px rgba(0,0,0,.6)}
+.inv-txt{display:grid;gap:2px;font-size:13px;line-height:1.3}
+.inv-nom{font-size:16px}
+.inv-orig i{font-style:normal;font-weight:700;color:#fff;padding:0 2px;border-bottom:3px solid var(--c)}
+.inv-lieu{opacity:.85}
+.inv-sous{margin:14px 0 8px;font-size:16px}
+.inv-outil{display:flex;gap:10px;align-items:center;font-size:14px}
+.inv-vide{font-size:14px;opacity:.8}
+#inventaire > .btn{margin-top:14px}
+
+/* bouton pour réduire l'encadré des touches */
+.keys-tog{pointer-events:auto;justify-self:end;display:inline-flex;align-items:center;gap:6px;margin:-4px -6px 0 0;padding:4px 10px;border:2px solid rgba(255,255,255,.55);border-radius:99px;background:rgba(255,255,255,.14);color:#fff;font:600 12px/1.2 Fredoka,"Trebuchet MS",sans-serif;cursor:pointer;text-shadow:none}
+.keys-tog:hover,.keys-tog:focus-visible{background:#fff;color:#0c3a6c}
+.keys-tog:focus-visible{outline:3px solid #ffe066;outline-offset:2px}
+.kt-ic{width:8px;height:8px;border-right:2px solid currentColor;border-bottom:2px solid currentColor;transform:translateY(-2px) rotate(45deg)}
+.keys.reduit{padding:6px}
+.keys.reduit .keys-tog{margin:0}
+.keys.reduit .kt-ic{transform:translateY(2px) rotate(-135deg)}

@@ -3,7 +3,7 @@
    Ils se promènent autour de leur pâturage, sautent les marches d'un bloc et ne s'approchent jamais
    d'un vide, de l'eau ou du bord du monde : ils ne peuvent pas tomber de l'île. */
 import * as THREE from 'three';
-import { Sons } from './sons.js';
+import { Sons } from '../commun/sons.js';
 
 const PX = 1 / 16;
 
