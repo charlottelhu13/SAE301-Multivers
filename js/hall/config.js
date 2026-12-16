@@ -13,6 +13,7 @@ export const UNIVERS = [
 // Événements window : "multivers:portail" { slug, nom, mode, densite } et "multivers:reglages" { mode, densite, ambiance }.
 // L'état courant est aussi lisible dans window.MULTIVERS (pour POST /api/parcours et /api/parcours/{id}/univers).
 export const CONFIG = {
+  api: null,               // ex. '/api' : fin de parcours envoyée à POST /parcours/{id}/terminer, comparaison via GET /stats/entrees
   redirection: false, url: (slug, mode = 'guide', densite = 'essentiel') => `univers.php?slug=${encodeURIComponent(slug)}&mode=${mode}&densite=${densite}`,
   pages: { minecraft: 'minecraft.html' }   // univers déjà construits : le portail y mène directement
 };

@@ -19,6 +19,8 @@ import { rendreInventaire, ajouterObjet, possede, setOutil, compte, lire as lire
 import { creerManette, BTN, piloterMenu, G } from '../commun/manette.js';
 import { creerPerso, changerPerso } from '../commun/perso.js';
 import { creerApercu } from '../commun/apercu.js';
+import { terminerParcours, rendreRecap, recommencer } from '../commun/recap.js';
+import { ajouterStat } from '../commun/stats.js';
 import { lireSkin, rendreSkins, iconeSkin } from '../commun/skins.js';
 
 
@@ -1422,6 +1424,8 @@ function setControle(c, auto){
 }
 // fenêtre ouverte (pilotée à la croix directionnelle) ou rien
 function menuHall(){
+  if (!$('#fin').hidden) return { el: $('#fin'), fermer: fermerFin, premier: '#finNon' };
+  if (!$('#recap').hidden) return { el: $('#recap'), premier: '.rc-dl' };
   if (!$('#start').hidden) return { el: $('#start'), premier: '.mode[data-mode]' };
   if (!$('#arrive').hidden) return { el: $('#arrive'), fermer: backToHall };
   for (const id of ['skins', 'inventaire', 'settings']) if (!$('#' + id).hidden) return { el: $('#' + id), fermer: () => ouvrirPanneau(null) };
@@ -1465,7 +1469,7 @@ function updatePlayer(dt, t, menuPad){
   P.pos.x += P.vel.x * dt; P.pos.z += P.vel.z * dt;
   collide();
   if (len > 0.05) P.facing = lerpAngle(P.facing, Math.atan2(mx, mz), 1 - Math.exp(-14 * dt));
-  if (jumpQueued && P.onGround) { P.vy = 9.2; P.onGround = false; }
+  if (jumpQueued && P.onGround) { P.vy = 9.2; P.onGround = false; ajouterStat('sauts'); }
   jumpQueued = false;
   P.vy -= 26 * dt; P.pos.y += P.vy * dt;
   const g = groundAt(P.pos.x, P.pos.z);
@@ -1496,6 +1500,7 @@ function updatePlayer(dt, t, menuPad){
 }
 
 function enterPortal(i){
+  ajouterStat('portails');
   if (peche.etat !== 'rangee') { peche.etat = 'rangee'; peche.rodBar.visible = true; peche.held.visible = false; peche.bob.visible = false; peche.ligne.visible = false; setOutil('canne', false); } // la canne reste sur l'île
   if (state !== 'play') return;
   const p = portals[i]; state = 'warp'; near = null; showPrompt(null);
@@ -1685,7 +1690,7 @@ function lancerLigne(){
 }
 function remonter(msg){ peche.etat = 'remonte'; peche.t = 0; peche.depart.copy(peche.bob.position); if (msg) toast(msg); }
 function ferrer(){
-  peche.etat = 'prise'; peche.t = 0; const nouveau = !possede('poisson-cubique');
+  peche.etat = 'prise'; peche.t = 0; ajouterStat('peche'); const nouveau = !possede('poisson-cubique');
   peche.poisson.clear(); peche.poisson.add(makePoisson(!nouveau)); peche.poisson.visible = true; peche.poisson.position.copy(peche.bob.position);
   peche.prise = nouveau ? 'objet' : PRISES[Math.floor(Math.random() * PRISES.length)];
   peche.bob.visible = false; rond(peche.cible.x, peche.cible.z, 1.4); Sons.joue('plouf', { vol: 0.8 });
@@ -1844,14 +1849,14 @@ const GAME_CODES = new Set(['KeyW','KeyA','KeyS','KeyD','ArrowUp','ArrowDown','A
 addEventListener('keydown', e => {
   const tag = document.activeElement && document.activeElement.tagName;
   const uiFocus = tag === 'BUTTON' || tag === 'INPUT';
-  if (e.code === 'Escape') { ouvrirPanneau(null); if (state === 'arrive') backToHall(); return; }
+  if (e.code === 'Escape') { if (state === 'fin') { if (!$('#fin').hidden) fermerFin(); return; } ouvrirPanneau(null); if (state === 'arrive') backToHall(); return; }
   if (state === 'intro' && (e.code === 'Enter' || e.code === 'Space') && !uiFocus) { e.preventDefault(); startGame(); return; }
   if (state !== 'play') return;
   if (uiFocus && (e.code === 'Enter' || e.code === 'Space')) return;
   if (GAME_CODES.has(e.code)) { e.preventDefault(); keys.add(e.code); }
   if (e.code === 'Space' && !e.repeat) jumpQueued = true;
   if ((e.code === 'Enter' || e.code === 'KeyE') && !e.repeat) { const a = actionCourante(); if (a) { e.preventDefault(); agir(a); } }
-  if (e.code === 'KeyI' && !e.repeat) ouvrirInventaire();
+  if (e.code === 'KeyI' && !e.repeat && state === 'play') ouvrirInventaire();
   if (e.code === 'KeyH' && !e.repeat) reduireTouches();
 });
 addEventListener('keyup', e => keys.delete(e.code));
@@ -1886,6 +1891,28 @@ function ouvrirPanneau(id, bascule){
   if (!id && state === 'play') $('#c').focus();
 }
 $('#btnSet').addEventListener('click', () => ouvrirPanneau('settings', true));
+// fin du parcours (RG03) : confirmation, puis carte avec toutes les statistiques et nouveau parcours
+function ouvrirFin(){
+  if (state !== 'play') return;
+  ouvrirPanneau(null); state = 'fin'; $('#prompt').classList.remove('on'); promptKey = '';
+  $('#fin').hidden = false; $('#finNon').focus();
+}
+function fermerFin(){ $('#fin').hidden = true; state = 'play'; $('#c').focus(); }
+function imagePerso(w, h){ // le skin du joueur, rendu à part pour la carte
+  const ap = creerApercu(persoD(), document.createElement('canvas')); ap.maj(lireSkin());
+  const img = ap.image(w, h), copie = document.createElement('canvas'); copie.width = w; copie.height = h;
+  if (img) copie.getContext('2d').drawImage(img, 0, 0); ap.liberer(); return copie;
+}
+async function confirmerFin(){
+  $('#fin').hidden = true; terminerParcours(CONFIG.api);
+  $('#recap').hidden = false; $('#recapBody').innerHTML = ''; $('#recap').focus();
+  await rendreRecap($('#recapBody'), { api: CONFIG.api, perso: imagePerso, recommencer: () => recommencer('index.html') });
+  if (controle !== 'manette') $('#recapT').focus();
+}
+$('#btnFin').addEventListener('click', ouvrirFin);
+$('#setFin').addEventListener('click', ouvrirFin);
+$('#finNon').addEventListener('click', fermerFin);
+$('#finOui').addEventListener('click', confirmerFin);
 $('#btnSkin').addEventListener('click', () => ouvrirPanneau('skins', true));
 $('#btnSkin').innerHTML = iconeSkin(40);
 $('#skinClose').addEventListener('click', () => ouvrirPanneau(null));
@@ -1940,7 +1967,7 @@ function frame(){
   const menuPad = manette.lire() ? gererManette(dt) : false;
   updateAmb(dt);
   updateWorld(dt, t);
-  if (state === 'play') updatePlayer(dt, t, menuPad); else if (state === 'warp') updateWarp(dt);
+  if (state === 'play') { const ax = P.pos.x, az = P.pos.z; updatePlayer(dt, t, menuPad); const d = Math.hypot(P.pos.x - ax, P.pos.z - az); if (d < 2) ajouterStat('distance', d); } else if (state === 'warp') updateWarp(dt);
   updatePeche(dt, t);
   if (apercu && !$('#skins').hidden) apercu.rendre(dt);
   updateCamera(dt, t);

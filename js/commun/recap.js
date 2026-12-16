@@ -25,7 +25,7 @@ export function statsParcours(){
     avis: Object.values(p.avis || {}).filter(a => a && a.texte).length,
     objets: c.n, objetsTotal: c.total, trouves: Object.keys(inv.objets || {}),
     duree: Math.max(0, fin - (p.debut || fin)),
-    distance: Math.round(s.distance || 0), sauts: s.sauts || 0, peche: s.peche || 0, minerais: s.minerais || 0, portails: s.portails || 0, lunes: s.lunes || 0, pieces: s.pieces || 0, gaufres: s.gaufres || 0, frayeurs: s.frayeurs || 0, nether: s.nether || 0,
+    distance: Math.round(s.distance || 0), sauts: s.sauts || 0, peche: s.peche || 0, minerais: s.minerais || 0, portails: s.portails || 0,
     date: new Date(fin)
   };
 }
@@ -43,7 +43,7 @@ export function profil(st){
   const sc = {
     aventurier: Math.max(0, st.visites.length - 1) * 3 + st.distance / 300 + Math.max(0, st.portails - 1),
     curieux: st.anecdotes * 2 + st.reactions.incroyable,
-    collectionneur: st.objets * 3.5 + st.lunes * 0.8,
+    collectionneur: st.objets * 3.5,
     critique: st.notes.length * 3 + st.avis * 2 + (st.reactions.nul + st.reactions.bien + st.reactions.incroyable) * 0.6,
     pecheur: Math.min(st.peche, 4) * 2.2
   };
@@ -166,14 +166,7 @@ export async function dessinerCarte(st, prof, perso, pct){
     const im = icones[i]; if (!im) return;
     x.globalAlpha = st.trouves.includes(o.id) ? 1 : 0.18; x.drawImage(im, ix + 5, 1227, 48, 48); x.globalAlpha = 1;
   });
-  // trouvailles propres aux univers (lunes et pièces de Mario, minerais et voyages dans le Nether de Minecraft, gaufres et frayeurs de Stranger Things)
-  const pl = (n, mot) => `${n} ${mot}${n > 1 ? 's' : ''}`;
-  const extras = [st.lunes && pl(st.lunes, 'lune'), st.pieces && pl(st.pieces, 'pièce'), st.minerais && pl(st.minerais, 'minerai'), st.gaufres && pl(st.gaufres, 'gaufre'), st.frayeurs && pl(st.frayeurs, 'frayeur'), st.nether && pl(st.nether, 'voyage') + ' dans le Nether'].filter(Boolean);
-  if (extras.length) { // sur une ou deux lignes, à droite des objets
-    x.font = F(21, 600); x.fillStyle = 'rgba(255,255,255,.85)'; x.textAlign = 'right';
-    const lignes = []; let l = ''; for (const e of extras) { const t = l ? l + ' · ' + e : e; if (l && x.measureText(t).width > 320) { lignes.push(l); l = e; } else l = t; } lignes.push(l);
-    lignes.slice(0, 2).forEach((t, i) => x.fillText(t, W - 100, lignes.length > 1 ? 1238 + i * 28 : 1250)); x.textAlign = 'left';
-  }
+  if (st.minerais) { x.font = F(21, 600); x.fillStyle = 'rgba(255,255,255,.85)'; x.textAlign = 'right'; x.fillText(`${st.minerais} minerai${st.minerais > 1 ? 's' : ''} miné${st.minerais > 1 ? 's' : ''}`, W - 100, 1250); x.textAlign = 'left'; }
   // pied de carte
   x.fillStyle = '#0c2a52'; x.font = F(24, 600); x.textAlign = 'center';
   x.fillText(pct != null && st.entree ? `${pct} % des visiteurs sont entrés comme toi par ${NOMS[st.entree]}` : 'Parcours anonyme · aucune donnée personnelle', W / 2, 1318);

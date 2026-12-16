@@ -8,6 +8,8 @@ import { rendreInventaire, ajouterObjet, possede, compte } from '../commun/inven
 import { creerManette, BTN, piloterMenu, G } from '../commun/manette.js';
 import { creerPerso, changerPerso } from '../commun/perso.js';
 import { creerApercu } from '../commun/apercu.js';
+import { terminerParcours, rendreRecap, recommencer } from '../commun/recap.js';
+import { ajouterStat, nouveauParcours } from '../commun/stats.js';
 import { lireSkin, rendreSkins, iconeSkin } from '../commun/skins.js';
 import { creerAnimaux } from './animaux.js';
 
@@ -29,6 +31,7 @@ const normMode = m => (m === 'exploration' || m === 'explorateur') ? 'exploratio
 let parcours = null; try { parcours = JSON.parse(localStorage.getItem(PKEY) || 'null'); } catch (e) { parcours = null; }
 const SLUGS = DATA.univers_liste.map(u => u.slug);
 if (!parcours || parcours.statut === 'termine') {
+  if (parcours) nouveauParcours(); // le parcours précédent est terminé : objets et statistiques repartent de zéro
   // RG01/RG02 : parcours anonyme, l'univers par lequel on entre devient l'univers d'entrée
   const e = qs.get('entree');
   parcours = { id: 'local-' + Math.random().toString(36).slice(2, 10), mode: normMode(qs.get('mode')) || normMode(store.mode) || 'guide', densite: qs.get('densite') === 'riche' ? 'riche' : qs.get('densite') === 'essentiel' ? 'essentiel' : (store.densite === 'riche' ? 'riche' : 'essentiel'),
@@ -753,7 +756,7 @@ let openWin = null, lastFocus = null;
 function openW(id){ closeW(true); lastFocus = document.activeElement; openWin = $(id); openWin.hidden = false; $('#prompt').classList.remove('on'); promptCle = ''; state = state === 'warp' ? 'warp' : 'dialog'; keys.clear(); const h = openWin.querySelector('h2'); h && h.focus(); }
 function closeW(silent){ if (!openWin) return; openWin.hidden = true; openWin = null; stopNotes(); if (state === 'dialog') state = 'play'; if (!silent && lastFocus && document.contains(lastFocus) && lastFocus !== document.body) lastFocus.focus(); else renderer.domElement.focus(); }
 document.querySelectorAll('.win').forEach(w => {
-  w.addEventListener('click', e => { if (e.target === w || e.target.closest('[data-close]')) closeW(); });
+  w.addEventListener('click', e => { if (w.id === 'wRecap') return; if (e.target === w || e.target.closest('[data-close]')) closeW(); });
   w.addEventListener('keydown', e => { if (e.key !== 'Tab') return; const f = [...w.querySelectorAll('button:not([disabled]),a,input,textarea,[tabindex="0"]')].filter(x => x.offsetParent !== null); if (!f.length) return; const a = f[0], z = f[f.length - 1]; if (e.shiftKey && document.activeElement === a) { z.focus(); e.preventDefault(); } else if (!e.shiftKey && document.activeElement === z) { a.focus(); e.preventDefault(); } });
 });
 const TYPES = { texte: 'Anecdote', quiz: 'Quiz', son: 'Son', avant_apres: 'Avant / après', objet: 'Objet à trouver' };
@@ -889,6 +892,24 @@ $('#btnAvis').addEventListener('click', openAvis);
 $('#btnSrc').addEventListener('click', openSources);
 $('#btnSet').addEventListener('click', () => { updateChips(); openW('#wSet'); });
 $('#btnInv').addEventListener('click', ouvrirInventaire);
+// fin du parcours (RG03) : confirmation, puis carte avec toutes les statistiques et nouveau parcours
+function ouvrirFin(){ openW('#wFin'); $('#finNon').focus(); }
+function imagePerso(w, h){ // le skin du joueur, rendu à part pour la carte
+  const ap = creerApercu(persoD(), document.createElement('canvas')); ap.maj(lireSkin());
+  const img = ap.image(w, h), copie = document.createElement('canvas'); copie.width = w; copie.height = h;
+  if (img) copie.getContext('2d').drawImage(img, 0, 0); ap.liberer(); return copie;
+}
+async function confirmerFin(){
+  closeW(true); saveParcours(); const p = terminerParcours(CONFIG.api);
+  Object.assign(parcours, { statut: p.statut, fin: p.fin, profil: p.profil }); // la page ne réécrit plus « en cours »
+  $('#recapBody').innerHTML = ''; openW('#wRecap');
+  await rendreRecap($('#recapBody'), { api: CONFIG.api, perso: imagePerso, recommencer: () => recommencer(CONFIG.hall) });
+  if (controle !== 'manette') $('#recapT').focus();
+}
+$('#btnFin').addEventListener('click', ouvrirFin);
+$('#setFin').addEventListener('click', ouvrirFin);
+$('#finNon').addEventListener('click', () => closeW());
+$('#finOui').addEventListener('click', confirmerFin);
 // personnage : fenêtre sur le côté, la caméra se place face à lui
 let apercu = null; // aperçu 3D du perso dans la fenêtre (créé à la première ouverture)
 function ouvrirSkins(){ rendreSkins($('#skinBody')); openW('#wSkin'); if (!apercu) apercu = creerApercu(persoD(), $('#skinApercu'), () => reduceMotion); apercu.maj(lireSkin()); }
@@ -960,7 +981,7 @@ const keys = new Set();
 let state = 'load', camYaw = 0, camPitch = 0.38, camDist = 6.5, camDistCur = 6.5, jumpQ = false, near = null, mining = null, dragging = false, dragMoved = 0, lastX = 0, lastY = 0;
 const joy = { x: 0, y: 0, id: null };
 addEventListener('keydown', e => {
-  if (openWin) { if (e.key === 'Escape' || (e.code === 'KeyI' && openWin.id === 'wInv' && !e.repeat)) { closeW(); e.preventDefault(); } return; }
+  if (openWin) { if (openWin.id === 'wRecap') return; if (e.key === 'Escape' || (e.code === 'KeyI' && openWin.id === 'wInv' && !e.repeat)) { closeW(); e.preventDefault(); } return; }
   if (state !== 'play') return;
   const tag = document.activeElement?.tagName; if (tag === 'BUTTON' && (e.key === 'Enter' || e.key === ' ')) return;
   if (['Space', 'ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight'].includes(e.code)) e.preventDefault();
@@ -1000,7 +1021,7 @@ function interact(p, fromNav){
   openAnecdote(p);
 }
 function mineDone(p){
-  p.mined = true; mining = null; $('#mine').classList.remove('on'); p.model.visible = false; burst(p.at);
+  p.mined = true; ajouterStat('minerais'); mining = null; $('#mine').classList.remove('on'); p.model.visible = false; burst(p.at);
   openAnecdote(p);
 }
 let parts = null;
@@ -1040,9 +1061,10 @@ function setControle(c, auto){
 const AMB_ORDRE = ['jour', 'aurore', 'nuit'];
 function changerAmbiance(){ ambKey = AMB_ORDRE[(AMB_ORDRE.indexOf(ambKey) + 1) % 3]; store.amb = ambKey; saveStore(); applyAmb(); toast('Ambiance : ' + AMB[ambKey].nom); }
 function gererManette(dt){
-  const menu = openWin ? { el: openWin.querySelector('.panel') || openWin, fermer: () => closeW() } : null;
+  const recapOuvert = openWin && openWin.id === 'wRecap';
+  const menu = openWin ? { el: openWin.querySelector('.panel') || openWin, fermer: recapOuvert ? null : () => closeW(), premier: openWin.id === 'wFin' ? '#finNon' : recapOuvert ? '.rc-dl' : null } : null;
   piloterMenu(manette, menu, dt, controle === 'manette');
-  if (state === 'play' || state === 'dialog') {
+  if ((state === 'play' || state === 'dialog') && !recapOuvert) {
     if (manette.appui(BTN.TRIANGLE)) { if (openWin && openWin.id === 'wInv') closeW(); else ouvrirInventaire(); }
     if (manette.appui(BTN.OPTIONS)) { if (openWin && openWin.id === 'wSet') closeW(); else { updateChips(); openW('#wSet'); } }
   }
@@ -1074,7 +1096,7 @@ function updatePlayer(dt, t, menuPad){
   const nz = P.pos.z + P.vel.z * dt; if (!collides(P.pos.x, P.pos.y, nz)) P.pos.z = nz; else { blocked = true; P.vel.z = 0; }
   // saut automatique d'un bloc (comme l'option du jeu)
   if (blocked && P.onGround && len > 0.1 && !collides(P.pos.x + mx * 0.4, P.pos.y + 1.05, P.pos.z + mz * 0.4)) P.vy = 7.9;
-  if (jumpQ && (P.onGround || P.inWater)) { P.vy = P.inWater ? 4.2 : 7.9; P.onGround = false; }
+  if (jumpQ && (P.onGround || P.inWater)) { P.vy = P.inWater ? 4.2 : 7.9; P.onGround = false; ajouterStat('sauts'); }
   jumpQ = false;
   if (P.inWater) { P.vy -= 10 * dt; P.vy *= 1 - 2.5 * dt; if (keys.has('Space')) P.vy = Math.max(P.vy, 3); } else P.vy -= 27 * dt;
   P.vy = Math.max(P.vy, -22);
@@ -1326,7 +1348,7 @@ function frame(){
   requestAnimationFrame(frame);
   const dt = Math.min(0.05, clock.getDelta()); tm += dt;
   const menuPad = manette.lire() ? gererManette(dt) : false;
-  if (state === 'play') updatePlayer(dt, tm, menuPad); else if (state === 'warp') updateWarp(dt);
+  if (state === 'play') { const ax = P.pos.x, az = P.pos.z; updatePlayer(dt, tm, menuPad); const d = Math.hypot(P.pos.x - ax, P.pos.z - az); if (d < 2) ajouterStat('distance', d); } else if (state === 'warp') updateWarp(dt);
   updateCamera(dt); updateWorld(dt, tm); if (animaux) animaux.update(dt, tm, state === 'play'); updateNether(dt, tm); updateCollect(dt, tm); drawMap();
   renderer.render(scene, camera);
 }
