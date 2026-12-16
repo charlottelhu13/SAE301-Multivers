@@ -1877,7 +1877,7 @@ addEventListener('keydown', e => {
   if (e.code === 'Space' && !e.repeat) jumpQueued = true;
   if ((e.code === 'Enter' || e.code === 'KeyE') && !e.repeat) { const a = actionCourante(); if (a) { e.preventDefault(); agir(a); } }
   if (e.code === 'KeyI' && !e.repeat) ouvrirInventaire();
-  if (e.code === 'KeyH') $('#keys').classList.toggle('off');
+  if (e.code === 'KeyH' && !e.repeat) reduireTouches();
 });
 addEventListener('keyup', e => keys.delete(e.code));
 addEventListener('blur', () => keys.clear());
@@ -1908,6 +1908,15 @@ function ouvrirInventaire(on){
   el.hidden = !show; $('#btnInv').setAttribute('aria-expanded', String(show)); if (!show && state === 'play') $('#c').focus();
 }
 $('#btnInv').addEventListener('click', () => ouvrirInventaire());
+// encadré des touches : réductible, le choix est gardé (commun à toutes les pages)
+function reduireTouches(on){
+  const r = on ?? !$('#keys').classList.contains('reduit');
+  $('#keys').classList.toggle('reduit', r); $('#keysList').hidden = r;
+  const b = $('#keysTog'); b.setAttribute('aria-expanded', String(!r)); b.querySelector('.kt-txt').textContent = r ? 'Touches' : 'Réduire';
+  if (on === undefined) { store.touches = r ? 'reduit' : 'ouvert'; save(); }
+}
+$('#keysTog').addEventListener('click', () => { reduireTouches(); $('#c').focus(); });
+reduireTouches(store.touches === 'reduit');
 $('#invClose').addEventListener('click', () => ouvrirInventaire(false));
 addEventListener('multivers:inventaire', e => {
   majBadge(); if (!$('#inventaire').hidden) rendreInventaire($('#invBody'));

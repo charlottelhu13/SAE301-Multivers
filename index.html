@@ -50,11 +50,14 @@
   <label class="chk"><input type="checkbox" id="optInvert"> Inverser la caméra verticale</label>
   <button class="btn" id="setClose">Fermer</button>
 </div>
-<div class="hud glass keys" id="keys">
-  <div><span class="k">↑↓←→</span> ou <span class="k">ZQSD</span> marcher · <span class="k">Maj</span> courir</div>
-  <div><span class="k">Clic + glisser</span> caméra · <span class="k">Molette</span> zoom</div>
-  <div><span class="k">Espace</span> sauter · <span class="k">E</span> interagir · <span class="k">I</span> inventaire · <span class="k">H</span> masquer</div>
-  <div id="padHint">Manette : stick gauche, stick droit, <span class="k">A</span></div>
+<div class="hud glass keys" id="keys" role="group" aria-label="Touches">
+  <button type="button" class="keys-tog" id="keysTog" aria-expanded="true" aria-controls="keysList" title="Réduire ou afficher les touches (H)"><span class="kt-txt">Réduire</span><span class="kt-ic" aria-hidden="true"></span></button>
+  <div class="keys-list" id="keysList">
+    <div><span class="k">↑↓←→</span> ou <span class="k">ZQSD</span> marcher · <span class="k">Maj</span> courir</div>
+    <div><span class="k">Clic + glisser</span> caméra · <span class="k">Molette</span> zoom</div>
+    <div><span class="k">Espace</span> sauter · <span class="k">E</span> interagir · <span class="k">I</span> inventaire · <span class="k">H</span> réduire</div>
+    <div id="padHint">Manette : stick gauche, stick droit, <span class="k">A</span></div>
+  </div>
 </div>
 <div class="hud glass" id="prompt" aria-live="polite"></div>
 <div class="hud glass" id="toast" aria-live="polite"></div>

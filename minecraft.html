@@ -31,9 +31,12 @@
   </div>
 </div>
 
-<div class="hud dark" id="keys" aria-hidden="true">
+<div class="hud dark" id="keys" role="group" aria-label="Touches">
+  <button type="button" class="keys-tog" id="keysTog" aria-expanded="true" aria-controls="keysList" title="Réduire ou afficher les touches (H)"><span class="kt-txt">Réduire</span><span class="kt-ic" aria-hidden="true"></span></button>
+  <div class="keys-list" id="keysList">
   <span class="k">ZQSD</span><span class="k">↑↓←→</span> marcher · <span class="k">Maj</span> courir · <span class="k">Espace</span> sauter<br>
-  <span class="k">Clic + glisser</span> caméra · <span class="k">E</span> interagir · <span class="k">I</span> inventaire · <span class="k">Tab</span> liste des points
+  <span class="k">Clic + glisser</span> caméra · <span class="k">E</span> interagir · <span class="k">I</span> inventaire · <span class="k">Tab</span> liste des points · <span class="k">H</span> réduire
+  </div>
 </div>
 <div id="nether" aria-hidden="true"></div>
 <div class="hud dark" id="prompt" aria-hidden="true"></div>

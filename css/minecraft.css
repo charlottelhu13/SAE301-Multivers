@@ -37,7 +37,8 @@ h2[tabindex="-1"]:focus{outline:none}
 .k{display:inline-block;min-width:26px;padding:3px 7px;margin:0 3px;background:#e8e8e8;color:#222;border-radius:3px;box-shadow:0 3px 0 #8a8a8a;font:700 13px/1.2 var(--ui);text-align:center}
 #toast{left:50%;top:18px;transform:translateX(-50%) translateY(-12px);padding:12px 18px;font-size:15px;max-width:min(560px,calc(100% - 32px));opacity:0;transition:opacity .25s,transform .25s;text-align:center}
 #toast.on{opacity:1;transform:translateX(-50%)}
-#keys{left:14px;bottom:14px;padding:10px 14px;font-size:13px;line-height:2}
+#keys{left:14px;bottom:14px;padding:10px 14px;font-size:13px;line-height:2;display:flex;flex-direction:column;align-items:flex-start}
+.keys-list[hidden]{display:none}
 #mine{left:50%;bottom:170px;transform:translateX(-50%);width:220px;height:14px;display:none;border:2px solid #000;background:#3b3b3b}
 #mine.on{display:block}#mine i{display:block;height:100%;width:0;background:#5ee9f2}
 /* fenêtres façon inventaire */
@@ -145,3 +146,12 @@ body.touch #keys{display:none}
 .inv-sous{margin:14px 0 6px;font:400 13px/1.5 var(--px)}
 .inv-outil{display:flex;gap:10px;align-items:center;font-size:14px}
 .inv-vide{font-size:14px;color:#555}
+
+/* bouton pour réduire l'encadré des touches */
+.keys-tog{align-self:flex-end;display:inline-flex;align-items:center;gap:6px;margin:-4px -6px 2px 0;padding:3px 8px;cursor:pointer;font:600 12px/1.4 var(--ui);color:#fff;text-shadow:1px 1px 0 #383838;background:#7d7d7d;border:2px solid #000;box-shadow:inset 2px 2px 0 #b5b5b5,inset -2px -2px 0 #4d4d4d;border-radius:0}
+.keys-tog:hover,.keys-tog:focus-visible{background:#8fa0ff}
+.keys-tog:focus-visible{outline:3px solid #ffe066;outline-offset:2px}
+.kt-ic{width:7px;height:7px;border-right:2px solid currentColor;border-bottom:2px solid currentColor;transform:translateY(-2px) rotate(45deg)}
+#keys.reduit{padding:5px}
+#keys.reduit .keys-tog{margin:0}
+#keys.reduit .kt-ic{transform:translateY(2px) rotate(-135deg)}

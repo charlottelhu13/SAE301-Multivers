@@ -950,6 +950,15 @@ $('#btnAvis').addEventListener('click', openAvis);
 $('#btnSrc').addEventListener('click', openSources);
 $('#btnSet').addEventListener('click', () => { updateChips(); openW('#wSet'); });
 $('#btnInv').addEventListener('click', ouvrirInventaire);
+// encadré des touches : réductible, le choix est gardé (commun à toutes les pages)
+function reduireTouches(on){
+  const r = on ?? !$('#keys').classList.contains('reduit');
+  $('#keys').classList.toggle('reduit', r); $('#keysList').hidden = r;
+  const b = $('#keysTog'); b.setAttribute('aria-expanded', String(!r)); b.querySelector('.kt-txt').textContent = r ? 'Touches' : 'Réduire';
+  if (on === undefined) { store.touches = r ? 'reduit' : 'ouvert'; saveStore(); }
+}
+$('#keysTog').addEventListener('click', () => { reduireTouches(); renderer.domElement.focus(); });
+reduireTouches(store.touches === 'reduit');
 addEventListener('multivers:inventaire', () => { majBadgeInv(); const b = $('#btnInv'); b.classList.remove('pulse'); void b.offsetWidth; b.classList.add('pulse'); });
 majBadgeInv();
 document.querySelectorAll('[data-amb]').forEach(b => b.addEventListener('click', () => { ambKey = b.dataset.amb; store.amb = ambKey; saveStore(); applyAmb(); }));
@@ -1012,6 +1021,7 @@ addEventListener('keydown', e => {
   if (e.key === 'Escape') { updateChips(); openW('#wSet'); return; }
   if ((e.code === 'KeyE' || e.key === 'Enter') && !e.repeat) { if (near) interact(near); return; }
   if (e.code === 'KeyI' && !e.repeat) { ouvrirInventaire(); return; }
+  if (e.code === 'KeyH' && !e.repeat) { reduireTouches(); return; }
   if (e.code === 'Space' && !e.repeat) jumpQ = true;
   keys.add(e.code);
 });
