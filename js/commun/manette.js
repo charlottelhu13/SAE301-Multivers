@@ -1,8 +1,8 @@
 /* Manette (PlayStation ou Xbox), commune à tout le multivers :
    lecture des boutons à chaque image, et navigation dans les fenêtres avec la croix directionnelle.
-   Boutons (disposition standard) : ✕/A 0 · ○/B 1 · □/X 2 · △/Y 3 · R2 7 · Options/Menu 9 · L3 10 · croix 12 à 15 */
+   Boutons (disposition standard) : ✕/A 0 · ○/B 1 · □/X 2 · △/Y 3 · L1 4 · R2 7 · Share/Vue 8 · Options/Menu 9 · L3 10 · croix 12 à 15 · pavé tactile 17 */
 
-export const BTN = { CROIX: 0, ROND: 1, CARRE: 2, TRIANGLE: 3, L1: 4, R1: 5, L2: 6, R2: 7, SHARE: 8, OPTIONS: 9, L3: 10, R3: 11, HAUT: 12, BAS: 13, GAUCHE: 14, DROITE: 15 };
+export const BTN = { CROIX: 0, ROND: 1, CARRE: 2, TRIANGLE: 3, L1: 4, R1: 5, L2: 6, R2: 7, SHARE: 8, OPTIONS: 9, L3: 10, R3: 11, HAUT: 12, BAS: 13, GAUCHE: 14, DROITE: 15, PS: 16, PAVE: 17 }; // PAVE : clic du pavé tactile (manettes PlayStation)
 export const dz = v => Math.abs(v) < 0.18 ? 0 : (v - Math.sign(v) * 0.18) / 0.82;
 
 // symboles affichés dans l'interface (manette PlayStation)

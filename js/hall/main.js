@@ -13,7 +13,8 @@ import { RoundedBoxGeometry } from 'three/addons/geometries/RoundedBoxGeometry.j
 import { ImprovedNoise } from 'three/addons/math/ImprovedNoise.js';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { UNIVERS, CONFIG } from './config.js';
-import { loadParcours, entrerUnivers } from './parcours.js';
+import { loadParcours, saveParcours, entrerUnivers } from './parcours.js';
+{ const pc0 = loadParcours(); if (pc0 && pc0.courant !== 'hall') { pc0.courant = 'hall'; saveParcours(pc0); } } // le joueur est revenu sur l'île
 import { Sons } from '../commun/sons.js';
 import { rendreInventaire, ajouterObjet, possede, setOutil, compte, lire as lireInventaire } from '../commun/inventaire.js';
 import { creerManette, BTN, piloterMenu, G } from '../commun/manette.js';

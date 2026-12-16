@@ -830,7 +830,7 @@ function openPortal(){
   } else {
     const s = suivants[0];
     body.innerHTML = `<p><strong>${esc(obj)}.</strong> Il vient de l’univers <strong>${esc(s.nom)}</strong> : le multivers l’a choisi pour toi d’après les visiteurs entrés comme toi par ${esc(uni(parcours.entree).nom)}.</p>
-      <div class="dest"><button class="mcb big" data-go="${s.slug}"><span class="sw" style="background:${s.couleur}"></span>Traverser vers ${esc(s.nom)}</button></div>`;
+      <div class="dest"><button class="mcb big" data-go="${s.slug}"><span class="sw" style="background:${s.couleur}"></span>${esc(s.nom)}</button></div>`;
   }
   body.insertAdjacentHTML('beforeend', `<p class="small">${CONFIG.pages[suivants[0]?.slug] ? '' : 'Les autres univers sont encore en construction : la traversée te ramène au hall des portails.'}</p>` + (noted ? '' : `<p class="small">Avant de partir : <button class="mcb" id="poAvis">Noter Minecraft</button></p>`));
   body.querySelectorAll('[data-go]').forEach(b => b.addEventListener('click', () => partir(b.dataset.go)));
@@ -883,13 +883,7 @@ $('#avForm').addEventListener('submit', async e => {
   $('#avForm').querySelectorAll('textarea,input,button').forEach(x => { x.disabled = true; });
   $('#avMsg').innerHTML = '<p class="msg">Avis envoyé, visible après validation.</p>';
 });
-function openSources(){
-  const vues = DATA.anecdotes.filter(a => parcours.decouvertes.includes(a.id)), reste = points.filter(p => !p.portal && !p.done).length;
-  $('#srBody').innerHTML = (vues.length ? '' : '<p>Découvre une anecdote pour voir ses sources ici.</p>') + vues.map(a => `<div class="srcs"><h3>${esc(a.titre)}${a.univers_entree ? ` <span class="small">(visiteurs entrés par ${esc(uni(a.univers_entree).nom)})</span>` : ''}</h3><ul>${a.sources.map(s => `<li><a href="${esc(s.url)}" target="_blank" rel="noopener">${esc(s.titre)}</a></li>`).join('')}</ul></div>`).join('') + (vues.length && reste ? `<p class="small" style="margin-top:12px">Encore ${reste} anecdote${reste > 1 ? 's' : ''} à découvrir : leurs sources apparaîtront ici.</p>` : '');
-  openW('#wSrc');
-}
 $('#btnAvis').addEventListener('click', openAvis);
-$('#btnSrc').addEventListener('click', openSources);
 $('#btnSet').addEventListener('click', () => { updateChips(); openW('#wSet'); });
 $('#btnInv').addEventListener('click', ouvrirInventaire);
 // fin du parcours (RG03) : confirmation, puis carte avec toutes les statistiques et nouveau parcours
@@ -908,6 +902,8 @@ async function confirmerFin(){
 }
 $('#btnFin').addEventListener('click', ouvrirFin);
 $('#setFin').addEventListener('click', ouvrirFin);
+$('#setAvis').addEventListener('click', () => $('#btnAvis').click()); // raccourcis accessibles à la manette (Options)
+$('#setInv').addEventListener('click', ouvrirInventaire);
 $('#finNon').addEventListener('click', () => closeW());
 $('#finOui').addEventListener('click', confirmerFin);
 // personnage : fenêtre sur le côté, la caméra se place face à lui

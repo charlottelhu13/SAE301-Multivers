@@ -203,3 +203,5 @@ body.touch #keys{display:none}
 .rc-btn[aria-disabled="true"]{opacity:.5;cursor:wait}
 .rc-re{background:#5aa843;box-shadow:inset 2px 2px 0 #8fd476,inset -2px -3px 0 #2f6b23}
 .rc-btn:focus-visible{outline:3px solid #ffe066;outline-offset:2px}
+
+.legal{margin-top:16px;opacity:.85}
