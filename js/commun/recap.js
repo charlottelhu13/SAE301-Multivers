@@ -25,7 +25,7 @@ export function statsParcours(){
     avis: Object.values(p.avis || {}).filter(a => a && a.texte).length,
     objets: c.n, objetsTotal: c.total, trouves: Object.keys(inv.objets || {}),
     duree: Math.max(0, fin - (p.debut || fin)),
-    distance: Math.round(s.distance || 0), sauts: s.sauts || 0, peche: s.peche || 0, minerais: s.minerais || 0, portails: s.portails || 0, lunes: s.lunes || 0, pieces: s.pieces || 0,
+    distance: Math.round(s.distance || 0), sauts: s.sauts || 0, peche: s.peche || 0, minerais: s.minerais || 0, portails: s.portails || 0, lunes: s.lunes || 0, pieces: s.pieces || 0, gaufres: s.gaufres || 0, frayeurs: s.frayeurs || 0,
     date: new Date(fin)
   };
 }
@@ -166,9 +166,14 @@ export async function dessinerCarte(st, prof, perso, pct){
     const im = icones[i]; if (!im) return;
     x.globalAlpha = st.trouves.includes(o.id) ? 1 : 0.18; x.drawImage(im, ix + 5, 1227, 48, 48); x.globalAlpha = 1;
   });
-  // trouvailles propres aux univers (lunes et pièces de Mario, minerais de Minecraft)
-  const extras = [st.lunes && `${st.lunes} lune${st.lunes > 1 ? 's' : ''}`, st.pieces && `${st.pieces} pièce${st.pieces > 1 ? 's' : ''}`, st.minerais && `${st.minerais} minerai${st.minerais > 1 ? 's' : ''}`].filter(Boolean);
-  if (extras.length) { x.font = F(21, 600); x.fillStyle = 'rgba(255,255,255,.85)'; x.textAlign = 'right'; x.fillText(extras.join(' · '), W - 100, 1250); x.textAlign = 'left'; }
+  // trouvailles propres aux univers (lunes et pièces de Mario, minerais de Minecraft, gaufres et frayeurs de Stranger Things)
+  const pl = (n, mot) => `${n} ${mot}${n > 1 ? 's' : ''}`;
+  const extras = [st.lunes && pl(st.lunes, 'lune'), st.pieces && pl(st.pieces, 'pièce'), st.minerais && pl(st.minerais, 'minerai'), st.gaufres && pl(st.gaufres, 'gaufre'), st.frayeurs && pl(st.frayeurs, 'frayeur')].filter(Boolean);
+  if (extras.length) { // sur une ou deux lignes, à droite des objets
+    x.font = F(21, 600); x.fillStyle = 'rgba(255,255,255,.85)'; x.textAlign = 'right';
+    const lignes = []; let l = ''; for (const e of extras) { const t = l ? l + ' · ' + e : e; if (l && x.measureText(t).width > 320) { lignes.push(l); l = e; } else l = t; } lignes.push(l);
+    lignes.slice(0, 2).forEach((t, i) => x.fillText(t, W - 100, lignes.length > 1 ? 1238 + i * 28 : 1250)); x.textAlign = 'left';
+  }
   // pied de carte
   x.fillStyle = '#0c2a52'; x.font = F(24, 600); x.textAlign = 'center';
   x.fillText(pct != null && st.entree ? `${pct} % des visiteurs sont entrés comme toi par ${NOMS[st.entree]}` : 'Parcours anonyme · aucune donnée personnelle', W / 2, 1318);

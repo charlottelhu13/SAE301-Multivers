@@ -6,5 +6,5 @@
 export const CONFIG = {
   api: null,
   hall: 'index.html',
-  pages: { minecraft: 'minecraft.html' }
+  pages: { minecraft: 'minecraft.html', 'stranger-things': 'stranger-things.html' }
 };

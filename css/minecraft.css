@@ -205,3 +205,19 @@ body.touch #keys{display:none}
 .rc-btn:focus-visible{outline:3px solid #ffe066;outline-offset:2px}
 
 .legal{margin-top:16px;opacity:.85}
+
+/* vue épurée (bouton œil, V, R3) : il ne reste que la carte et le compteur d'anecdotes */
+.carte-btns{display:flex;flex-direction:column;gap:8px}
+.oeil{width:52px;height:52px;padding:0;display:grid;place-items:center}
+.oeil svg{width:26px;height:26px;fill:none;stroke:currentColor;stroke-width:2.4;stroke-linecap:square;filter:drop-shadow(2px 2px 0 #383838)}
+.oeil .o-barre{display:none}
+.oeil[aria-pressed=true]{background:#5c9f3c;box-shadow:inset 2px 2px 0 #9fd07f,inset -2px -3px 0 #2f6a1b}
+.oeil[aria-pressed=true] .o-barre{display:inline}
+body.epure #brand,body.epure #tools .row,body.epure #keys,body.epure #btnSkin{display:none}
+/* petites fenêtres seulement : on resserre un peu (les grands écrans gardent la taille normale) */
+@media (max-height:720px){
+  #brand{padding:9px 13px}#brand h1{font-size:17px}#brand p{font-size:13px}
+  #map{width:124px;height:124px}
+  .oeil,.skin-btn{width:44px;height:44px}
+  #tools .row .mcb{min-height:34px;padding:7px 12px;font-size:13px}
+}
