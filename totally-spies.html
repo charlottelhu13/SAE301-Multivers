@@ -1,0 +1,211 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Totally Spies · Multivers Escape</title>
+<meta name="description" content="Univers Totally Spies de Multivers Escape : une ville d’espionnes en 3D, avec un couloir à lasers, des caméras à éviter, des toits à parcourir, six missions, douze gadgets à collecter et des anecdotes rares et sourcées.">
+<link rel="icon" href="data:,">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@500;600;700&family=Libre+Baskerville:wght@400;700&display=swap" rel="stylesheet">
+<script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.170.0/examples/jsm/"}}</script>
+<link rel="stylesheet" href="css/totally-spies.css">
+</head>
+<body>
+<!-- chargement -->
+<div id="loader" role="status" aria-live="polite"><div class="box"><h2>Boulevard des Espionnes</h2><div class="bar"><i id="loadBar"></i></div><p id="loadTxt">Chargement…</p></div></div>
+<script>
+  /* Si le jeu ne démarre pas, on explique quoi faire au lieu de rester bloqué sur « Chargement… ». */
+  function aideServeur(){
+    document.getElementById('loadTxt').innerHTML = 'La scène n’a pas pu démarrer. Vérifie ta connexion Internet, puis ouvre la page avec un serveur local : dans VS Code, clic droit sur <code>totally-spies.html</code> → <strong>Open with Live Server</strong>.';
+    document.getElementById('loader').classList.add('aide');
+  }
+</script>
+
+<!-- en-tête -->
+<header class="hud card" id="brand">
+  <h1>Totally Spies</h1>
+  <p>Boulevard des Espionnes · réussis les missions, collecte les gadgets et les anecdotes, puis touche l’objet venu d’ailleurs.</p>
+  <div class="chips"><span class="chip acc" id="chipEntree">Entrée : …</span><span class="chip" id="chipMode">Mode …</span><span class="chip" id="chipDens">Anecdotes …</span></div>
+</header>
+
+<!-- compteurs, carte et boutons -->
+<div class="hud" id="tools">
+  <div class="counters">
+    <div class="card counter" id="moons"><span class="moonico" aria-hidden="true"></span><span id="moonTxt">0 / 12</span><span class="sr"> gadgets</span></div>
+    <div class="card counter" id="coins"><span class="coin" aria-hidden="true"></span><span id="coinTxt">0</span><span class="sr"> diamants</span></div>
+  </div>
+  <div class="card" id="prog" aria-live="polite"><span id="progTxt">Anecdotes 0/3</span><span class="gems" id="gems" aria-hidden="true"></span></div>
+  <canvas id="map" width="128" height="128" role="img" aria-label="Carte de l’île vue de dessus : ta position, les anecdotes, les contacts, les caméras, les gadgets visibles et l’objet-portail au bout du ponton"></canvas>
+  <div class="row">
+    <button class="btn" id="btnLunes">Gadgets</button>
+    <button class="btn" id="btnVoyage">Voyage</button>
+    <button class="btn" id="btnAvis">Noter</button>
+    <button class="btn" id="btnSrc">Sources</button>
+    <button class="btn" id="btnSet" aria-haspopup="dialog">Réglages</button>
+  </div>
+</div>
+
+<!-- sac et aide -->
+<div class="hud card" id="sac"><h2 class="lb">Ton sac d’agent</h2><ul id="bag" aria-live="polite"></ul></div>
+<div class="hud card" id="keys" aria-hidden="true">
+  <span class="k">ZQSD</span> marcher · <span class="k">Maj</span> courir · <span class="k">Espace</span> sauter<br>
+  <span class="k">Clic + glisser</span> caméra · <span class="k">E</span> parler, acheter, lire · <span class="k">T</span> voyage · <span class="k">Tab</span> liste des points
+</div>
+
+<div class="hud card" id="prompt" aria-hidden="true"></div>
+<div class="hud" id="vu" aria-hidden="true"><span>Repérage</span><i></i></div>
+<div class="hud card" id="toast" role="status" aria-live="polite"></div>
+<div id="banner" aria-hidden="true"><strong></strong><span></span></div>
+<div id="fade"></div>
+<div id="warp"></div>
+<p class="sr" id="live" aria-live="assertive"></p>
+<nav class="hud" id="srnav" aria-label="Points interactifs de la scène"></nav>
+
+<!-- commandes tactiles -->
+<div id="touch">
+  <div id="joy" aria-hidden="true"><i id="joyK"></i></div>
+  <div id="tbtn">
+    <button class="btn round" id="tPound" aria-label="Plonger">Plonger</button>
+    <button class="btn round" id="tAct" aria-label="Interagir">Agir</button>
+    <button class="btn round big" id="tJump" aria-label="Sauter">Saut</button>
+  </div>
+</div>
+
+<!-- anecdote -->
+<div class="win" id="wAnec" hidden><section class="panel" role="dialog" aria-modal="true" aria-labelledby="anT">
+  <button class="btn x" data-close aria-label="Fermer">✕</button>
+  <div id="anTags"></div>
+  <h2 id="anT" tabindex="-1"></h2>
+  <div id="anBody"></div>
+  <div class="srcs" id="anSrc"></div>
+  <div class="react" role="group" aria-label="Ta réaction à cette anecdote"><span>Ton avis :</span>
+    <button class="btn alt" data-r="nul" aria-pressed="false">Nul</button>
+    <button class="btn alt" data-r="bien" aria-pressed="false">Bien</button>
+    <button class="btn alt" data-r="incroyable" aria-pressed="false">Incroyable</button>
+  </div>
+</section></div>
+
+<!-- fait d'un gadget -->
+<div class="win" id="wLune" hidden><section class="panel lune" role="dialog" aria-modal="true" aria-labelledby="luT">
+  <button class="btn x" data-close aria-label="Fermer">✕</button>
+  <span class="tag gold" id="luTag">Le saviez-vous ?</span>
+  <h2 id="luT" tabindex="-1"></h2>
+  <p class="small" id="luNom"></p>
+  <p id="luTxt"></p>
+  <div class="srcs" id="luSrc"></div>
+  <button class="btn big" data-close>Continuer</button>
+</section></div>
+
+<!-- dossier des gadgets -->
+<div class="win" id="wJournal" hidden><section class="panel" role="dialog" aria-modal="true" aria-labelledby="jrT">
+  <button class="btn x" data-close aria-label="Fermer">✕</button>
+  <h2 id="jrT" tabindex="-1">Dossier des gadgets</h2>
+  <p class="small" id="jrCount"></p>
+  <ol class="journal" id="jrList"></ol>
+  <div class="journal-end" id="jrEnd"></div>
+</section></div>
+
+<!-- voyage rapide entre les balises -->
+<div class="win" id="wVoyage" hidden><section class="panel" role="dialog" aria-modal="true" aria-labelledby="voT">
+  <button class="btn x" data-close aria-label="Fermer">✕</button>
+  <span class="tag">Voyage rapide</span>
+  <h2 id="voT" tabindex="-1">Balises de voyage</h2>
+  <p class="small" id="voCount"></p>
+  <ul class="voyage" id="voList"></ul>
+  <p class="small">Chaque balise réveillée (un mât dont le fanion est monté) devient une destination. Il y en a cinq : à l’arche, au rond-point, devant et sur le toit de l’Agence, et au port.</p>
+</section></div>
+
+<!-- discussion avec un contact -->
+<div class="win" id="wHab" hidden><section class="panel hab" role="dialog" aria-modal="true" aria-labelledby="habT">
+  <button class="btn x" data-close aria-label="Fermer">✕</button>
+  <span class="tag">Contact de l’Agence</span>
+  <h2 id="habT" tabindex="-1"></h2>
+  <div id="habBody"></div>
+</section></div>
+
+<!-- kiosques du centre commercial -->
+<div class="win" id="wShop" hidden><section class="panel" role="dialog" aria-modal="true" aria-labelledby="shopT">
+  <button class="btn x" data-close aria-label="Fermer">✕</button>
+  <span class="tag" id="shopTag">Boutique</span>
+  <h2 id="shopT" tabindex="-1"></h2>
+  <div id="shopBody"></div>
+  <p class="small">Les diamants se ramassent partout dans la ville : sur l’escalier de l’Agence, les toits des boutiques, l’antenne, le ponton et même dans le couloir à lasers.</p>
+</section></div>
+
+<!-- objet-portail -->
+<div class="win" id="wPortal" hidden><section class="panel" role="dialog" aria-modal="true" aria-labelledby="poT">
+  <button class="btn x" data-close aria-label="Fermer">✕</button>
+  <span class="tag">Objet-portail</span>
+  <h2 id="poT" tabindex="-1">Un objet qui n’a rien à faire ici</h2>
+  <div id="poBody"></div>
+</section></div>
+
+<!-- note et avis -->
+<div class="win" id="wAvis" hidden><section class="panel" role="dialog" aria-modal="true" aria-labelledby="avT">
+  <button class="btn x" data-close aria-label="Fermer">✕</button>
+  <h2 id="avT" tabindex="-1">Noter Totally Spies</h2>
+  <form id="avForm" novalidate>
+    <fieldset><legend class="lb">Ta note (obligatoire)</legend><div class="stars" role="radiogroup" aria-label="Note de 1 à 5" id="stars"></div></fieldset>
+    <label class="lb" for="avTxt">Ton avis court (facultatif)</label>
+    <textarea id="avTxt" maxlength="500" aria-describedby="avCount"></textarea>
+    <div class="count" id="avCount">0 / 500 caractères</div>
+    <label class="lb" for="avPseudo">Pseudo (facultatif)</label>
+    <input type="text" id="avPseudo" maxlength="30" autocomplete="nickname">
+    <p class="small">Une seule note par univers et par parcours. Les avis sont publiés après validation par un modérateur.</p>
+    <button class="btn big" type="submit" id="avSend">Envoyer</button>
+    <div id="avMsg" role="status" aria-live="polite"></div>
+  </form>
+  <div class="srcs" id="avList"><h3>Avis des autres voyageurs</h3><p class="small" id="avListTxt">Les avis validés par la modération s’afficheront ici.</p></div>
+</section></div>
+
+<!-- sources -->
+<div class="win" id="wSrc" hidden><section class="panel" role="dialog" aria-modal="true" aria-labelledby="srT">
+  <button class="btn x" data-close aria-label="Fermer">✕</button>
+  <h2 id="srT" tabindex="-1">Sources</h2>
+  <div id="srBody"></div>
+  <p class="small">Totally Spies! est une série de Banijay Kids & Family. Cette scène est un hommage non officiel réalisé pour la SAÉ 301 (BUT MMI, IUT Clermont Auvergne) : la ville, les contacts, les gadgets, les textures, la musique, les sons et le personnage du Voyageur ont été créés par l’équipe. Aucun personnage (Sam, Clover, Alex, Jerry…), visuel, logo ni son officiel n’est repris.</p>
+</section></div>
+
+<!-- réglages -->
+<div class="win" id="wSet" hidden><section class="panel" role="dialog" aria-modal="true" aria-labelledby="seT">
+  <button class="btn x" data-close aria-label="Fermer">✕</button>
+  <h2 id="seT" tabindex="-1">Réglages</h2>
+  <div class="setrow" role="group" aria-label="Ambiance"><span>Ambiance</span>
+    <button class="btn alt" data-amb="jour" aria-pressed="false">Jour</button><button class="btn alt" data-amb="aurore" aria-pressed="false">Coucher de soleil</button><button class="btn alt" data-amb="nuit" aria-pressed="false">Nuit</button></div>
+  <div class="setrow" role="group" aria-label="Mode de voyage"><span>Mode</span>
+    <button class="btn alt" data-mode="guide" aria-pressed="false">Guidé</button><button class="btn alt" data-mode="exploration" aria-pressed="false">Exploration</button></div>
+  <div class="setrow" role="group" aria-label="Quantité d’anecdotes"><span>Anecdotes</span>
+    <button class="btn alt" data-dens="essentiel" aria-pressed="false">Peu (3)</button><button class="btn alt" data-dens="riche" aria-pressed="false">Beaucoup (5)</button></div>
+  <div class="setrow" role="group" aria-label="Qualité graphique"><span>Qualité</span>
+    <button class="btn alt" data-q="haute" aria-pressed="false">Haute</button><button class="btn alt" data-q="basse" aria-pressed="false">Économe</button></div>
+  <label class="chk"><input type="checkbox" id="optReduce"> Réduire les animations</label>
+  <label class="chk"><input type="checkbox" id="optInvert"> Inverser l’axe vertical de la caméra</label>
+  <label class="chk"><input type="checkbox" id="optSound" checked> Bruitages (diamants, gadgets, alarmes)</label>
+  <label class="chk"><input type="checkbox" id="optMusic" checked> Musique de fond (composition originale)</label>
+  <h3 class="sec">Commandes</h3>
+  <table class="keys">
+    <tr><th>Marcher / courir</th><td>ZQSD ou flèches · Maj</td><td>Stick gauche</td></tr>
+    <tr><th>Sauter</th><td>Espace</td><td>A</td></tr>
+    <tr><th>Double saut</th><td>Espace en l’air</td><td>A en l’air</td></tr>
+    <tr><th>Nager / plonger</th><td>Espace · C</td><td>A · B</td></tr>
+    <tr><th>Parler à un contact</th><td>E près de lui</td><td>Y</td></tr>
+    <tr><th>Acheter (kiosques)</th><td>E devant le comptoir</td><td>Y</td></tr>
+    <tr><th>Couper une caméra</th><td>E au pied du mât, hors du cône rouge</td><td>Y</td></tr>
+    <tr><th>Lire une anecdote</th><td>E ou clic sur l’objet</td><td>Y</td></tr>
+    <tr><th>Voyage rapide</th><td>T ou bouton « Voyage »</td><td>Bouton « Voyage »</td></tr>
+    <tr><th>Caméra</th><td>Clic + glisser · molette</td><td>Stick droit</td></tr>
+  </table>
+</section></div>
+
+<div id="nogl" hidden><section class="panel"><h2>Totally Spies</h2><p>Ton navigateur ne peut pas afficher la scène en 3D. Voici les anecdotes et les faits des gadgets de cet univers :</p><div id="noglList"></div><p><a class="btn" href="index.html">Retour à l’île principale</a></p></section></div>
+
+<!-- Avec un serveur (Live Server, WAMP, hébergement) : les modules de js/totally-spies/.
+     Ouvert par double-clic (file://), les navigateurs bloquent les modules : on charge alors la version tout-en-un js/totally-spies.bundle.js. -->
+<script>
+  if (location.protocol === 'file:') { const s = document.createElement('script'); s.src = 'js/totally-spies.bundle.js'; s.onerror = aideServeur; document.body.appendChild(s); }
+</script>
+<script type="module">if (location.protocol !== 'file:') import('./js/totally-spies/main.js').catch(aideServeur);</script>
+</body>
+</html>
