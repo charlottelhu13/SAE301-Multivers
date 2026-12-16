@@ -37,7 +37,8 @@ h2[tabindex="-1"]:focus{outline:none}
 .k{display:inline-block;min-width:26px;padding:3px 7px;margin:0 3px;background:#e8e8e8;color:#222;border-radius:3px;box-shadow:0 3px 0 #8a8a8a;font:700 13px/1.2 var(--ui);text-align:center}
 #toast{left:50%;top:18px;transform:translateX(-50%) translateY(-12px);padding:12px 18px;font-size:15px;max-width:min(560px,calc(100% - 32px));opacity:0;transition:opacity .25s,transform .25s;text-align:center}
 #toast.on{opacity:1;transform:translateX(-50%)}
-#keys{left:14px;bottom:14px;padding:10px 14px;font-size:13px;line-height:2}
+#keys{left:14px;bottom:14px;padding:10px 14px;font-size:13px;line-height:2;display:flex;flex-direction:column;align-items:flex-start}
+.keys-list[hidden]{display:none}
 #mine{left:50%;bottom:170px;transform:translateX(-50%);width:220px;height:14px;display:none;border:2px solid #000;background:#3b3b3b}
 #mine.on{display:block}#mine i{display:block;height:100%;width:0;background:#5ee9f2}
 /* fenêtres façon inventaire */
@@ -99,9 +100,6 @@ label.lb{display:block;font-weight:700;margin:8px 0 6px}
 body.ready #loader{opacity:0;pointer-events:none;transition:opacity .5s}
 #nogl{position:fixed;inset:0;z-index:60;overflow:auto;background:#2b2b2b;padding:24px}
 #nogl .panel{margin:0 auto}
-#srnav{left:14px;bottom:14px;z-index:30}
-#srnav:not(:focus-within){position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0)}
-#srnav:focus-within{background:rgba(16,16,16,.85);padding:10px;display:flex;flex-direction:column;gap:6px;max-width:min(420px,calc(100% - 28px))}
 #touch{display:none}
 body.touch #touch{display:block}
 body.touch #keys{display:none}
@@ -135,6 +133,7 @@ body.touch #keys{display:none}
 .inv-intro{font-size:15px!important;margin:8px 0 12px!important}
 .inv-grille,.inv-outils{list-style:none;margin:0;padding:0;display:grid;gap:6px}
 .inv-case{display:grid;grid-template-columns:58px 1fr;gap:12px;align-items:center;padding:6px;background:#b4b4b4;border:2px solid #8b8b8b}
+.inv-case:focus-visible{outline:3px solid #ffe066;outline-offset:2px}
 .inv-case.trouve{background:#d8d8d8;border-color:#2b2b2b}
 .inv-icone{position:relative;display:grid;place-items:center;width:58px;height:58px;background:#8b8b8b;border:2px solid #373737;box-shadow:inset 2px 2px 0 #555,inset -2px -2px 0 #fff;border-bottom:4px solid var(--c)}
 .inv-case.manque .inv-icone svg{filter:brightness(0);opacity:.45}
@@ -145,3 +144,45 @@ body.touch #keys{display:none}
 .inv-sous{margin:14px 0 6px;font:400 13px/1.5 var(--px)}
 .inv-outil{display:flex;gap:10px;align-items:center;font-size:14px}
 .inv-vide{font-size:14px;color:#555}
+
+/* bouton pour réduire l'encadré des touches */
+.keys-tog{align-self:flex-end;display:inline-flex;align-items:center;gap:6px;margin:-4px -6px 2px 0;padding:3px 8px;cursor:pointer;font:600 12px/1.4 var(--ui);color:#fff;text-shadow:1px 1px 0 #383838;background:#7d7d7d;border:2px solid #000;box-shadow:inset 2px 2px 0 #b5b5b5,inset -2px -2px 0 #4d4d4d;border-radius:0}
+.keys-tog:hover,.keys-tog:focus-visible{background:#8fa0ff}
+.keys-tog:focus-visible{outline:3px solid #ffe066;outline-offset:2px}
+.kt-ic{width:7px;height:7px;border-right:2px solid currentColor;border-bottom:2px solid currentColor;transform:translateY(-2px) rotate(45deg)}
+#keys.reduit{padding:5px}
+#keys.reduit .keys-tog{margin:0}
+#keys.reduit .kt-ic{transform:translateY(2px) rotate(-135deg)}
+
+/* boutons les uns sous les autres, sous la carte */
+#tools .row{display:flex;flex-direction:column;align-items:stretch;gap:6px;min-width:150px}
+#tools .row .mcb{text-align:center}
+.carte{display:flex;align-items:flex-end;gap:8px}
+.skin-btn{width:52px;height:52px;padding:0;display:grid;place-items:center;background:#9fc6ec;box-shadow:inset 2px 2px 0 #e3f1ff,inset -2px -3px 0 #5d86ad}
+/* sélection à la manette */
+.pad-sel{outline:3px solid #ffe066!important;outline-offset:2px!important}
+.pb{display:inline-grid;place-items:center;width:24px;height:24px;margin:0 2px;border-radius:50%;background:#1d1d1d;border:2px solid #555;font:700 13px/1 var(--ui);vertical-align:middle;text-shadow:none}
+.pb-croix{color:#8fb3ff}.pb-rond{color:#ff7a7a}.pb-carre{color:#ff8fe0}.pb-tri{color:#4fe0a8}
+/* encadré des touches : choix clavier / manette */
+.keys-tete{display:flex;align-items:center;justify-content:space-between;gap:10px;align-self:stretch}
+.keys-tete .keys-tog{margin:0}
+.ctl-choix{display:inline-flex;border:2px solid #000}
+.ctl-choix button{border:0;background:#555;color:#ddd;font:600 12px/1.4 var(--ui);padding:3px 8px;cursor:pointer}
+.ctl-choix button[aria-pressed="true"]{background:#c6c6c6;color:#2b2b2b}
+.ctl-choix button:focus-visible{outline:3px solid #ffe066;outline-offset:-3px}
+[data-liste][hidden]{display:none}
+#keys.reduit .ctl-choix{display:none}
+/* fenêtre du personnage, sur le côté (le perso reste visible) */
+.win.cote{background:transparent;place-items:center end;padding:16px 24px}
+.panel.skins{width:min(470px,100%)}
+.sk-h{margin:4px 48px 10px 0}
+.sk-apercu{height:200px;margin-bottom:12px;background:#8b8b8b;border:2px solid #373737;box-shadow:inset 2px 2px 0 #555,inset -2px -2px 0 #fff;background-image:linear-gradient(#9fc6ec,#d8ecff 70%,#7cb342 70%,#5d8f2f)}
+.sk-apercu canvas{display:block;width:100%;height:100%}
+.sk-btn{appearance:none;cursor:pointer;font:600 14px/1.2 var(--ui);color:#fff;text-shadow:1px 1px 0 #383838;background:#7d7d7d;border:2px solid #000;box-shadow:inset 2px 2px 0 #b5b5b5,inset -2px -3px 0 #4d4d4d;padding:8px 12px;border-radius:0}
+.sk-btn[aria-pressed="true"]{background:#5aa843;box-shadow:inset 2px 2px 0 #8fd476,inset -2px -3px 0 #2f6b23}
+.sk-ligne{margin-bottom:12px}
+.sk-titre{display:block;font:400 11px/1.6 var(--px);margin-bottom:6px;color:#2b2b2b}
+.sk-choix{display:flex;flex-wrap:wrap;gap:6px}
+.sk-pastille{width:36px;height:36px;padding:0;background:var(--p)!important;box-shadow:inset 2px 2px 0 rgba(255,255,255,.5),inset -2px -3px 0 rgba(0,0,0,.25)!important}
+.sk-pastille[aria-pressed="true"]{outline:3px solid #2b2b2b;outline-offset:2px}
+@media (max-width:700px){.win.cote{place-items:end stretch;padding:0}.win.cote .panel{max-height:62vh;min-height:0}}

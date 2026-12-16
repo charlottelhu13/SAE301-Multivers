@@ -16,6 +16,10 @@ import { UNIVERS, CONFIG } from './config.js';
 import { loadParcours, entrerUnivers } from './parcours.js';
 import { Sons } from '../commun/sons.js';
 import { rendreInventaire, ajouterObjet, possede, setOutil, compte, lire as lireInventaire } from '../commun/inventaire.js';
+import { creerManette, BTN, piloterMenu, G } from '../commun/manette.js';
+import { creerPerso, changerPerso } from '../commun/perso.js';
+import { creerApercu } from '../commun/apercu.js';
+import { lireSkin, rendreSkins, iconeSkin } from '../commun/skins.js';
 
 
 const qs = new URLSearchParams(location.search);
@@ -924,56 +928,9 @@ function makePortal(p){
 }
 
 /* ---------- personnage (le Voyageur, design original) ---------- */
-function makePlayer(){
-  const g = new THREE.Group();
-  const fz = texClone('fuzz', 3, 3), kn = texClone('knit', 14, 2), knT = texClone('knit', 2, 3), wv = texClone('weave', 2, 2);
-  const plush = (c, o = {}) => addRim(new THREE.MeshPhysicalMaterial(Object.assign({ color: c, roughness: 0.85, sheen: 1, sheenRoughness: 0.5, sheenColor: new THREE.Color('#ffffff'), bumpMap: fz, bumpScale: 0.5 }, o)));
-  const cream = plush('#f7f3ea'), blush = plush('#ffb3c3', { bumpMap: null });
-  const scarf = plush('#22b5ff', { map: kn, bumpMap: kn, bumpScale: 1.6, sheenColor: new THREE.Color('#bfe9ff') });
-  const scarfT = plush('#22b5ff', { map: knT, bumpMap: knT, bumpScale: 1.6, sheenColor: new THREE.Color('#bfe9ff') });
-  const canvas = (c) => addRim(new THREE.MeshStandardMaterial({ color: c, map: wv, bumpMap: wv, bumpScale: 1.2, roughness: 0.9 }), 0.7);
-  const bag = canvas('#4e9a3a'), bagL = canvas('#6cbf4f'), strap = canvas('#5aa843');
-  const metal = new THREE.MeshStandardMaterial({ color: '#e8cf86', metalness: 0.9, roughness: 0.3 });
-  const eyeM = new THREE.MeshPhysicalMaterial({ color: '#17202c', roughness: 0.15, clearcoat: 1, clearcoatRoughness: 0.05 });
-  const shine = new THREE.MeshBasicMaterial({ color: '#ffffff' });
-  const shoe = addRim(new THREE.MeshPhysicalMaterial({ color: '#253041', roughness: 0.55, sheen: 0.4, sheenColor: new THREE.Color('#8fa6c8') }), 0.6);
-  const sole = new THREE.MeshStandardMaterial({ color: '#d8cfbd', roughness: 0.8 });
-  const leafM = new THREE.MeshStandardMaterial({ map: TEX.leaf1, side: THREE.DoubleSide, roughness: 0.55 }), stemM = new THREE.MeshStandardMaterial({ color: '#4fae3e', roughness: 0.6 });
-  const body = mesh(new THREE.CapsuleGeometry(0.42, 0.5, 10, 28), cream, { y: 0.8 });
-  const headG = new THREE.Group(); headG.position.y = 1.62;
-  headG.add(mesh(new THREE.SphereGeometry(0.47, 40, 30), cream));
-  for (const s of [-1, 1]) {
-    const e = mesh(new THREE.SphereGeometry(0.065, 20, 14), eyeM, { x: 0.16 * s, y: 0.06, z: 0.42, cast: false }); e.scale.y = 1.45; headG.add(e);
-    headG.add(mesh(new THREE.SphereGeometry(0.019, 10, 8), shine, { x: 0.16 * s + 0.022, y: 0.11, z: 0.474, cast: false }));
-    const b = mesh(new THREE.SphereGeometry(0.075, 14, 10), blush, { x: 0.27 * s, y: -0.07, z: 0.37, cast: false }); b.scale.z = 0.4; headG.add(b);
-  }
-  // pousse : tige courbe + feuille nervurée
-  headG.add(mesh(new THREE.TubeGeometry(new THREE.QuadraticBezierCurve3(new V3(0, 0.42, 0), new V3(-0.03, 0.56, 0), new V3(0.02, 0.68, 0)), 8, 0.024, 6), stemM));
-  const sprout = new THREE.Group(); sprout.position.set(0.02, 0.68, 0); sprout.rotation.z = 0.5; headG.add(sprout);
-  { const L = 0.34, Wd = 0.09, sh = new THREE.Shape(); sh.moveTo(0, 0); sh.bezierCurveTo(L * 0.3, Wd * 1.6, L * 0.75, Wd * 1.2, L, 0); sh.bezierCurveTo(L * 0.75, -Wd * 1.2, L * 0.3, -Wd * 1.6, 0, 0);
-    const lg = new THREE.ShapeGeometry(sh, 14), lp = lg.attributes.position, lu = lg.attributes.uv;
-    for (let i = 0; i < lp.count; i++) { const x = lp.getX(i), y = lp.getY(i); lu.setXY(i, x / L, y / (Wd * 2.6) + 0.5); lp.setXYZ(i, x, (x / L) ** 2 * 0.06 + Math.abs(y) * 0.35, y); }
-    lg.computeVertexNormals(); sprout.add(mesh(lg, leafM)); }
-  const ring = mesh(new THREE.TorusGeometry(0.36, 0.115, 18, 48), scarf, { y: 1.26 }); ring.rotation.x = Math.PI / 2;
-  const tail = new THREE.Group(); tail.position.set(0.14, 1.24, -0.34);
-  tail.add(mesh(new RoundedBoxGeometry(0.2, 0.56, 0.07, 2, 0.03), scarfT, { y: -0.26 }));
-  for (let k = 0; k < 4; k++) tail.add(mesh(new THREE.CylinderGeometry(0.013, 0.01, 0.09, 5), scarfT, { x: -0.07 + k * 0.047, y: -0.58, cast: false }));
-  const pack = mesh(new RoundedBoxGeometry(0.52, 0.56, 0.26, 3, 0.08), bag, { y: 0.98, z: -0.42 });
-  pack.add(mesh(new RoundedBoxGeometry(0.55, 0.22, 0.29, 3, 0.07), bagL, { y: 0.2, cast: false }));
-  pack.add(mesh(new RoundedBoxGeometry(0.32, 0.2, 0.08, 2, 0.035), bagL, { y: -0.1, z: -0.15, cast: false }));
-  pack.add(mesh(new THREE.BoxGeometry(0.09, 0.065, 0.02), metal, { y: 0.12, z: -0.152, cast: false }));
-  for (const s of [-1, 1]) {
-    const c = new THREE.CatmullRomCurve3([new V3(0.17 * s, 0.95, -0.47), new V3(0.21 * s, 1.17, -0.38), new V3(0.27 * s, 1.31, 0), new V3(0.31 * s, 1.12, 0.29), new V3(0.335 * s, 0.86, 0.265)]);
-    const st = mesh(new THREE.TubeGeometry(c, 24, 0.028, 6), strap, { cast: false }); st.scale.set(1, 1, 1); g.add(st);
-  }
-  const fl = mesh(new THREE.SphereGeometry(0.16, 18, 12), shoe, { x: -0.19, y: 0.12, z: 0.04 }); fl.scale.set(1, 0.7, 1.35);
-  const sl = mesh(new THREE.SphereGeometry(0.165, 16, 8), sole, { y: -0.07, cast: false }); sl.scale.set(1.02, 0.35, 1.02); fl.add(sl);
-  const fr = fl.clone(); fr.position.x = 0.19;
-  const model = new THREE.Group(); model.add(body, headG, ring, tail, pack, fl, fr);
-  g.children.slice().forEach(c => { g.remove(c); model.add(c); });
-  g.add(model);
-  return { g, model, body, headG, tail, fl, fr, sprout };
-}
+// personnage commun à tout le multivers (js/commun/perso.js), habillé selon le skin choisi
+const persoD = () => ({ THREE, mesh, texClone, addRim, RoundedBoxGeometry, TEX });
+function makePlayer(){ return creerPerso(persoD(), lireSkin()); }
 
 /* ---------- nuages : amas de volutes éclairées (une seule passe, mouvement calculé sur la carte graphique) ---------- */
 const cloudU = { uTime: { value: 0 }, uMap: { value: null }, uTop: { value: new THREE.Color() }, uBot: { value: new THREE.Color() }, uSunC: { value: new THREE.Color() }, uSunDir: { value: sunDir }, uFogC: { value: new THREE.Color() }, uFogN: { value: 150 }, uFogF: { value: 680 } };
@@ -1454,32 +1411,50 @@ function collide(){
 }
 const lerpAngle = (a, b, k) => a + Math.atan2(Math.sin(b - a), Math.cos(b - a)) * k;
 
-// manette
-let padPrev = [], padOn = false;
-const dz = v => Math.abs(v) < 0.16 ? 0 : (v - Math.sign(v) * 0.16) / 0.84;
-function readPad(){
-  const pads = navigator.getGamepads ? navigator.getGamepads() : [];
-  for (const p of pads) if (p && p.connected) return p;
+// manette (js/commun/manette.js) et choix clavier / manette pour l'affichage des touches
+let controle = store.controle === 'manette' ? 'manette' : 'clavier';
+const manette = creerManette(() => { if (controle !== 'manette') setControle('manette', true); });
+function setControle(c, auto){
+  controle = c; store.controle = c; save(); promptKey = '';
+  document.querySelectorAll('[data-ctl]').forEach(b => b.setAttribute('aria-pressed', String(b.dataset.ctl === c)));
+  document.querySelectorAll('[data-liste]').forEach(l => { l.hidden = l.dataset.liste !== c; });
+  if (auto) toast('Manette détectée : les touches affichées sont celles de la manette.');
+}
+// fenêtre ouverte (pilotée à la croix directionnelle) ou rien
+function menuHall(){
+  if (!$('#start').hidden) return { el: $('#start'), premier: '.mode[data-mode]' };
+  if (!$('#arrive').hidden) return { el: $('#arrive'), fermer: backToHall };
+  for (const id of ['skins', 'inventaire', 'settings']) if (!$('#' + id).hidden) return { el: $('#' + id), fermer: () => ouvrirPanneau(null) };
   return null;
 }
+function gererManette(dt){
+  const menu = menuHall();
+  piloterMenu(manette, menu, dt, controle === 'manette');
+  if (state === 'play') {
+    if (manette.appui(BTN.TRIANGLE)) ouvrirPanneau('inventaire', true);
+    if (manette.appui(BTN.OPTIONS)) ouvrirPanneau('settings', true);
+  }
+  if (menu) return true;
+  if (state !== 'play') return false;
+  if (manette.appui(BTN.GAUCHE)) changerAmbiance();
+  if (manette.appui(BTN.DROITE)) ouvrirPanneau('skins', true);
+  if (manette.tenu(BTN.HAUT)) camDist = clamp(camDist - dt * 9, 5, 22);
+  if (manette.tenu(BTN.BAS)) camDist = clamp(camDist + dt * 9, 5, 22);
+  return false;
+}
 
-function updatePlayer(dt, t){
+function updatePlayer(dt, t, menuPad){
   let ix = 0, iy = 0, run = keys.has('ShiftLeft') || keys.has('ShiftRight');
   if (keys.has('KeyW') || keys.has('ArrowUp')) iy += 1;
   if (keys.has('KeyS') || keys.has('ArrowDown')) iy -= 1;
   if (keys.has('KeyA') || keys.has('ArrowLeft')) ix -= 1;
   if (keys.has('KeyD') || keys.has('ArrowRight')) ix += 1;
-  const pad = readPad();
-  if (pad) {
-    const b = i => !!(pad.buttons[i] && pad.buttons[i].pressed), edge = i => b(i) && !padPrev[i];
-    ix += dz(pad.axes[0] || 0); iy -= dz(pad.axes[1] || 0);
-    if (b(14)) ix -= 1; if (b(15)) ix += 1; if (b(12)) iy += 1; if (b(13)) iy -= 1;
-    camYaw -= dz(pad.axes[2] || 0) * 2.6 * dt; camPitch = clamp(camPitch + dz(pad.axes[3] || 0) * 1.8 * dt * (invertY ? -1 : 1), 0.06, 1.25);
-    if (b(5) || b(7) || b(10)) run = true;
-    if (edge(0)) { if (!agir(actionCourante())) jumpQueued = true; }
-    if (edge(3)) ouvrirInventaire();
-    if (edge(1)) jumpQueued = true;
-    padPrev = pad.buttons.map(x => x.pressed);
+  if (manette.pad && !menuPad) { // stick gauche : marcher · stick droit : caméra · ✕ : agir ou sauter · □ : agir
+    ix += manette.axe(0); iy -= manette.axe(1);
+    camYaw -= manette.axe(2) * 2.6 * dt; camPitch = clamp(camPitch + manette.axe(3) * 1.8 * dt * (invertY ? -1 : 1), 0.06, 1.25);
+    if (manette.tenu(BTN.R1) || manette.tenu(BTN.R2) || manette.tenu(BTN.L3)) run = true;
+    if (manette.appui(BTN.CROIX)) { if (!agir(actionCourante())) jumpQueued = true; }
+    if (manette.appui(BTN.CARRE)) agir(actionCourante());
   }
   const fx = -Math.sin(camYaw), fz = -Math.cos(camYaw), rx = Math.cos(camYaw), rz = -Math.sin(camYaw);
   let mx = fx * iy + rx * ix, mz = fz * iy + rz * ix; const len = Math.hypot(mx, mz); if (len > 1) { mx /= len; mz /= len; }
@@ -1772,13 +1747,13 @@ function actionCourante(){
 }
 function agir(a){ if (!a) return false; if (a.portail !== undefined) enterPortal(a.portail); else a.fn(); promptKey = ''; return true; }
 function showPrompt(a){
-  const el = $('#prompt'); const key = a ? a.id + (padOn ? 'g' : 'k') : '';
+  const padOn = controle === 'manette', el = $('#prompt'); const key = a ? a.id + (padOn ? 'g' : 'k') : '';
   if (key === promptKey) return; promptKey = key;
   if (!key) { el.classList.remove('on'); return; }
   if (a.portail !== undefined) {
     const p = portals[a.portail]; el.style.setProperty('--c', p.couleur);
-    el.innerHTML = `<span class="dot"></span><span>${padOn ? '<span class="k">A</span>' : '<span class="k">Entrée</span>'} ou traverse le portail pour entrer dans <b>${p.nom}</b></span>`;
-  } else { el.style.setProperty('--c', a.c || '#7fd0ff'); el.innerHTML = `<span class="dot"></span><span>${padOn ? '<span class="k">A</span>' : '<span class="k">E</span>'} ${a.txt}</span>`; }
+    el.innerHTML = `<span class="dot"></span><span>${padOn ? G.croix : '<span class="k">Entrée</span>'} ou traverse le portail pour entrer dans <b>${p.nom}</b></span>`;
+  } else { el.style.setProperty('--c', a.c || '#7fd0ff'); el.innerHTML = `<span class="dot"></span><span>${padOn ? G.croix : '<span class="k">E</span>'} ${a.txt}</span>`; }
   el.classList.add('on');
 }
 let toastTimer;
@@ -1869,7 +1844,7 @@ const GAME_CODES = new Set(['KeyW','KeyA','KeyS','KeyD','ArrowUp','ArrowDown','A
 addEventListener('keydown', e => {
   const tag = document.activeElement && document.activeElement.tagName;
   const uiFocus = tag === 'BUTTON' || tag === 'INPUT';
-  if (e.code === 'Escape') { $('#settings').hidden = true; $('#btnSet').setAttribute('aria-expanded', 'false'); ouvrirInventaire(false); if (state === 'arrive') backToHall(); return; }
+  if (e.code === 'Escape') { ouvrirPanneau(null); if (state === 'arrive') backToHall(); return; }
   if (state === 'intro' && (e.code === 'Enter' || e.code === 'Space') && !uiFocus) { e.preventDefault(); startGame(); return; }
   if (state !== 'play') return;
   if (uiFocus && (e.code === 'Enter' || e.code === 'Space')) return;
@@ -1877,7 +1852,7 @@ addEventListener('keydown', e => {
   if (e.code === 'Space' && !e.repeat) jumpQueued = true;
   if ((e.code === 'Enter' || e.code === 'KeyE') && !e.repeat) { const a = actionCourante(); if (a) { e.preventDefault(); agir(a); } }
   if (e.code === 'KeyI' && !e.repeat) ouvrirInventaire();
-  if (e.code === 'KeyH') $('#keys').classList.toggle('off');
+  if (e.code === 'KeyH' && !e.repeat) reduireTouches();
 });
 addEventListener('keyup', e => keys.delete(e.code));
 addEventListener('blur', () => keys.clear());
@@ -1888,8 +1863,7 @@ cv.addEventListener('pointermove', e => { if (!drag) return; const dx = e.client
 const endDrag = () => { drag = null; };
 cv.addEventListener('pointerup', endDrag); cv.addEventListener('pointercancel', endDrag);
 cv.addEventListener('wheel', e => { e.preventDefault(); camDist = clamp(camDist + e.deltaY * 0.012, 5, 22); }, { passive: false });
-addEventListener('gamepadconnected', () => { padOn = true; promptKey = ''; toast('Manette connectée : stick gauche pour marcher, stick droit pour la caméra, A pour sauter ou entrer.'); });
-addEventListener('gamepaddisconnected', () => { padOn = !!readPad(); promptKey = ''; });
+addEventListener('gamepadconnected', () => { if (controle !== 'manette') setControle('manette'); toast('Manette connectée : stick gauche pour marcher, ✕ pour agir, △ inventaire, Options réglages, → personnage.'); });
 addEventListener('resize', () => { camera.aspect = innerWidth / innerHeight; camera.updateProjectionMatrix(); renderer.setSize(innerWidth, innerHeight); if (composer) composer.setSize(innerWidth, innerHeight); });
 $('#btnPlay').addEventListener('click', startGame);
 document.querySelectorAll('.mode[data-mode]').forEach(b => b.addEventListener('click', () => chooseMode(b.dataset.mode)));
@@ -1897,24 +1871,50 @@ document.querySelectorAll('[data-dens-start]').forEach(b => b.addEventListener('
 document.querySelectorAll('[data-mode-set]').forEach(b => b.addEventListener('click', () => { mode = b.dataset.modeSet; store.mode = mode; save(); publishState(); toast(MODES[mode] + ' activé.'); }));
 document.querySelectorAll('[data-dens]').forEach(b => b.addEventListener('click', () => { densite = b.dataset.dens; store.densite = densite; save(); publishState(); toast(densite === 'riche' ? 'Beaucoup d\u2019anecdotes : 5 par scène.' : 'Peu d\u2019anecdotes : 3 par scène.'); }));
 $('#btnBack').addEventListener('click', backToHall);
-$('#btnAmb').addEventListener('click', () => { ambKey = AMB_KEYS[(AMB_KEYS.indexOf(ambKey) + 1) % AMB_KEYS.length]; ambSet(ambKey); store.amb = ambKey; save(); publishState(); });
-$('#btnSet').addEventListener('click', () => { const s = $('#settings'); s.hidden = !s.hidden; $('#btnSet').setAttribute('aria-expanded', String(!s.hidden)); if (!s.hidden) ouvrirInventaire(false); });
+function changerAmbiance(){ ambKey = AMB_KEYS[(AMB_KEYS.indexOf(ambKey) + 1) % AMB_KEYS.length]; ambSet(ambKey); store.amb = ambKey; save(); publishState(); }
+$('#btnAmb').addEventListener('click', changerAmbiance);
+const PANNEAUX = { settings: 'btnSet', inventaire: 'btnInv', skins: 'btnSkin' };
+let apercu = null; // aperçu 3D du perso dans le panneau (créé à la première ouverture)
+function ouvrirPanneau(id, bascule){
+  const ouvert = Object.keys(PANNEAUX).find(k => !$('#' + k).hidden) || null;
+  if (bascule && id === ouvert) id = null;
+  if (id === 'inventaire') rendreInventaire($('#invBody'));
+  if (id === 'skins') rendreSkins($('#skinBody'));
+  for (const [k, b] of Object.entries(PANNEAUX)) { $('#' + k).hidden = k !== id; $('#' + b).setAttribute('aria-expanded', String(k === id)); }
+  // personnage : la caméra se place face à lui pendant qu'on l'habille
+  if (id === 'skins') { if (!apercu) apercu = creerApercu(persoD(), $('#skinApercu'), () => reduceMotion); apercu.maj(lireSkin()); }
+  if (!id && state === 'play') $('#c').focus();
+}
+$('#btnSet').addEventListener('click', () => ouvrirPanneau('settings', true));
+$('#btnSkin').addEventListener('click', () => ouvrirPanneau('skins', true));
+$('#btnSkin').innerHTML = iconeSkin(40);
+$('#skinClose').addEventListener('click', () => ouvrirPanneau(null));
+addEventListener('multivers:skin', () => { if (player) changerPerso(persoD(), player, lireSkin()); if (apercu) apercu.maj(lireSkin()); });
+document.querySelectorAll('[data-ctl]').forEach(b => b.addEventListener('click', () => setControle(b.dataset.ctl)));
+setControle(controle);
 // inventaire : objets à collectionner (communs à tout le multivers) et outils
 function majBadge(){ const c = compte(); $('#invBadge').textContent = c.n + '/' + c.total; }
 function ouvrirInventaire(on){
-  const el = $('#inventaire'), show = on ?? el.hidden;
-  if (show) { rendreInventaire($('#invBody')); $('#settings').hidden = true; $('#btnSet').setAttribute('aria-expanded', 'false'); }
-  if (el.hidden === !show) return;
-  el.hidden = !show; $('#btnInv').setAttribute('aria-expanded', String(show)); if (!show && state === 'play') $('#c').focus();
+  const show = on ?? $('#inventaire').hidden;
+  if (show) ouvrirPanneau('inventaire'); else if (!$('#inventaire').hidden) ouvrirPanneau(null);
 }
 $('#btnInv').addEventListener('click', () => ouvrirInventaire());
+// encadré des touches : réductible, le choix est gardé (commun à toutes les pages)
+function reduireTouches(on){
+  const r = on ?? !$('#keys').classList.contains('reduit');
+  $('#keys').classList.toggle('reduit', r); $('#keysList').hidden = r;
+  const b = $('#keysTog'); b.setAttribute('aria-expanded', String(!r)); b.querySelector('.kt-txt').textContent = r ? 'Touches' : 'Réduire';
+  if (on === undefined) { store.touches = r ? 'reduit' : 'ouvert'; save(); }
+}
+$('#keysTog').addEventListener('click', () => { reduireTouches(); $('#c').focus(); });
+reduireTouches(store.touches === 'reduit');
 $('#invClose').addEventListener('click', () => ouvrirInventaire(false));
 addEventListener('multivers:inventaire', e => {
   majBadge(); if (!$('#inventaire').hidden) rendreInventaire($('#invBody'));
   if (e.detail && e.detail.quoi !== 'canne') { const b = $('#btnInv'); b.classList.remove('pulse'); void b.offsetWidth; b.classList.add('pulse'); }
 });
 majBadge();
-$('#setClose').addEventListener('click', () => { $('#settings').hidden = true; $('#btnSet').setAttribute('aria-expanded', 'false'); $('#c').focus(); });
+$('#setClose').addEventListener('click', () => ouvrirPanneau(null));
 document.querySelectorAll('[data-q]').forEach(b => b.addEventListener('click', () => {
   const q = b.dataset.q; if (q === quality || !QNOM[q]) return;
   quality = q; store.quality = q;
@@ -1937,11 +1937,12 @@ function frame(){
   requestAnimationFrame(frame);
   const dt = Math.min(clock.getDelta(), 0.05), t = clock.elapsedTime;
   uTime.value = reduceMotion ? t * 0.35 : t;
-  if (!padOn && readPad()) { padOn = true; promptKey = ''; }
+  const menuPad = manette.lire() ? gererManette(dt) : false;
   updateAmb(dt);
   updateWorld(dt, t);
-  if (state === 'play') updatePlayer(dt, t); else if (state === 'warp') updateWarp(dt);
+  if (state === 'play') updatePlayer(dt, t, menuPad); else if (state === 'warp') updateWarp(dt);
   updatePeche(dt, t);
+  if (apercu && !$('#skins').hidden) apercu.rendre(dt);
   updateCamera(dt, t);
   if (state === 'play') showPrompt(actionCourante());
   drawMap();

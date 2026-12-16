@@ -5,6 +5,10 @@ import { CONFIG } from './config.js';
 import { DATA } from './donnees.js';
 import { Sons } from '../commun/sons.js';
 import { rendreInventaire, ajouterObjet, possede, compte } from '../commun/inventaire.js';
+import { creerManette, BTN, piloterMenu, G } from '../commun/manette.js';
+import { creerPerso, changerPerso } from '../commun/perso.js';
+import { creerApercu } from '../commun/apercu.js';
+import { lireSkin, rendreSkins, iconeSkin } from '../commun/skins.js';
 import { creerAnimaux } from './animaux.js';
 
 /* =====================================================================
@@ -103,7 +107,7 @@ renderer.outputColorSpace = THREE.SRGBColorSpace;
 renderer.toneMapping = THREE.NoToneMapping;
 renderer.setSize(innerWidth, innerHeight);
 document.body.prepend(renderer.domElement);
-renderer.domElement.setAttribute('aria-label', 'Monde Minecraft en 3D. Utilise la liste des points (touche Tab) pour naviguer au clavier.');
+renderer.domElement.setAttribute('aria-label', 'Monde Minecraft en 3D. Flèches ou ZQSD pour marcher, E pour interagir avec ce qui est proche.');
 renderer.domElement.tabIndex = -1;
 const scene = new THREE.Scene();
 const camera = new THREE.PerspectiveCamera(65, innerWidth / innerHeight, 0.08, 1400);
@@ -591,56 +595,9 @@ function addRim(m, k = 1, pw = 2.5){
 
 function texClone(key, rx = 1, ry = 1){ const t = TEX[key].clone(); t.repeat.set(rx, ry); t.needsUpdate = true; return t; }
 
-function makePlayer(){
-  const g = new THREE.Group();
-  const fz = texClone('fuzz', 3, 3), kn = texClone('knit', 14, 2), knT = texClone('knit', 2, 3), wv = texClone('weave', 2, 2);
-  const plush = (c, o = {}) => addRim(new THREE.MeshPhysicalMaterial(Object.assign({ color: c, roughness: 0.85, sheen: 1, sheenRoughness: 0.5, sheenColor: new THREE.Color('#ffffff'), bumpMap: fz, bumpScale: 0.5 }, o)));
-  const cream = plush('#f7f3ea'), blush = plush('#ffb3c3', { bumpMap: null });
-  const scarf = plush('#22b5ff', { map: kn, bumpMap: kn, bumpScale: 1.6, sheenColor: new THREE.Color('#bfe9ff') });
-  const scarfT = plush('#22b5ff', { map: knT, bumpMap: knT, bumpScale: 1.6, sheenColor: new THREE.Color('#bfe9ff') });
-  const canvas = (c) => addRim(new THREE.MeshStandardMaterial({ color: c, map: wv, bumpMap: wv, bumpScale: 1.2, roughness: 0.9 }), 0.7);
-  const bag = canvas('#4e9a3a'), bagL = canvas('#6cbf4f'), strap = canvas('#5aa843');
-  const metal = new THREE.MeshStandardMaterial({ color: '#e8cf86', metalness: 0.9, roughness: 0.3 });
-  const eyeM = new THREE.MeshPhysicalMaterial({ color: '#17202c', roughness: 0.15, clearcoat: 1, clearcoatRoughness: 0.05 });
-  const shine = new THREE.MeshBasicMaterial({ color: '#ffffff' });
-  const shoe = addRim(new THREE.MeshPhysicalMaterial({ color: '#253041', roughness: 0.55, sheen: 0.4, sheenColor: new THREE.Color('#8fa6c8') }), 0.6);
-  const sole = new THREE.MeshStandardMaterial({ color: '#d8cfbd', roughness: 0.8 });
-  const leafM = new THREE.MeshStandardMaterial({ map: TEX.leaf1, side: THREE.DoubleSide, roughness: 0.55 }), stemM = new THREE.MeshStandardMaterial({ color: '#4fae3e', roughness: 0.6 });
-  const body = mesh(new THREE.CapsuleGeometry(0.42, 0.5, 10, 28), cream, { y: 0.8 });
-  const headG = new THREE.Group(); headG.position.y = 1.62;
-  headG.add(mesh(new THREE.SphereGeometry(0.47, 40, 30), cream));
-  for (const s of [-1, 1]) {
-    const e = mesh(new THREE.SphereGeometry(0.065, 20, 14), eyeM, { x: 0.16 * s, y: 0.06, z: 0.42, cast: false }); e.scale.y = 1.45; headG.add(e);
-    headG.add(mesh(new THREE.SphereGeometry(0.019, 10, 8), shine, { x: 0.16 * s + 0.022, y: 0.11, z: 0.474, cast: false }));
-    const b = mesh(new THREE.SphereGeometry(0.075, 14, 10), blush, { x: 0.27 * s, y: -0.07, z: 0.37, cast: false }); b.scale.z = 0.4; headG.add(b);
-  }
-  // pousse : tige courbe + feuille nervurée
-  headG.add(mesh(new THREE.TubeGeometry(new THREE.QuadraticBezierCurve3(new V3(0, 0.42, 0), new V3(-0.03, 0.56, 0), new V3(0.02, 0.68, 0)), 8, 0.024, 6), stemM));
-  const sprout = new THREE.Group(); sprout.position.set(0.02, 0.68, 0); sprout.rotation.z = 0.5; headG.add(sprout);
-  { const L = 0.34, Wd = 0.09, sh = new THREE.Shape(); sh.moveTo(0, 0); sh.bezierCurveTo(L * 0.3, Wd * 1.6, L * 0.75, Wd * 1.2, L, 0); sh.bezierCurveTo(L * 0.75, -Wd * 1.2, L * 0.3, -Wd * 1.6, 0, 0);
-    const lg = new THREE.ShapeGeometry(sh, 14), lp = lg.attributes.position, lu = lg.attributes.uv;
-    for (let i = 0; i < lp.count; i++) { const x = lp.getX(i), y = lp.getY(i); lu.setXY(i, x / L, y / (Wd * 2.6) + 0.5); lp.setXYZ(i, x, (x / L) ** 2 * 0.06 + Math.abs(y) * 0.35, y); }
-    lg.computeVertexNormals(); sprout.add(mesh(lg, leafM)); }
-  const ring = mesh(new THREE.TorusGeometry(0.36, 0.115, 18, 48), scarf, { y: 1.26 }); ring.rotation.x = Math.PI / 2;
-  const tail = new THREE.Group(); tail.position.set(0.14, 1.24, -0.34);
-  tail.add(mesh(new RoundedBoxGeometry(0.2, 0.56, 0.07, 2, 0.03), scarfT, { y: -0.26 }));
-  for (let k = 0; k < 4; k++) tail.add(mesh(new THREE.CylinderGeometry(0.013, 0.01, 0.09, 5), scarfT, { x: -0.07 + k * 0.047, y: -0.58, cast: false }));
-  const pack = mesh(new RoundedBoxGeometry(0.52, 0.56, 0.26, 3, 0.08), bag, { y: 0.98, z: -0.42 });
-  pack.add(mesh(new RoundedBoxGeometry(0.55, 0.22, 0.29, 3, 0.07), bagL, { y: 0.2, cast: false }));
-  pack.add(mesh(new RoundedBoxGeometry(0.32, 0.2, 0.08, 2, 0.035), bagL, { y: -0.1, z: -0.15, cast: false }));
-  pack.add(mesh(new THREE.BoxGeometry(0.09, 0.065, 0.02), metal, { y: 0.12, z: -0.152, cast: false }));
-  for (const s of [-1, 1]) {
-    const c = new THREE.CatmullRomCurve3([new V3(0.17 * s, 0.95, -0.47), new V3(0.21 * s, 1.17, -0.38), new V3(0.27 * s, 1.31, 0), new V3(0.31 * s, 1.12, 0.29), new V3(0.335 * s, 0.86, 0.265)]);
-    const st = mesh(new THREE.TubeGeometry(c, 24, 0.028, 6), strap, { cast: false }); st.scale.set(1, 1, 1); g.add(st);
-  }
-  const fl = mesh(new THREE.SphereGeometry(0.16, 18, 12), shoe, { x: -0.19, y: 0.12, z: 0.04 }); fl.scale.set(1, 0.7, 1.35);
-  const sl = mesh(new THREE.SphereGeometry(0.165, 16, 8), sole, { y: -0.07, cast: false }); sl.scale.set(1.02, 0.35, 1.02); fl.add(sl);
-  const fr = fl.clone(); fr.position.x = 0.19;
-  const model = new THREE.Group(); model.add(body, headG, ring, tail, pack, fl, fr);
-  g.children.slice().forEach(c => { g.remove(c); model.add(c); });
-  g.add(model);
-  return { g, model, body, headG, tail, fl, fr, sprout };
-}
+// personnage commun à tout le multivers (js/commun/perso.js), habillé selon le skin choisi
+const persoD = () => ({ THREE, mesh, texClone, addRim, RoundedBoxGeometry, TEX });
+function makePlayer(){ return creerPerso(persoD(), lireSkin()); }
 
 function buildPlayerTextures(){
   TEX.fuzz = texFrom(256, (u, v, x, y) => gray(clamp(0.8 + 0.12 * fbm(u, v, 32, 32, 3) + (hashN(x, y) - 0.5) * 0.16, 0, 1)));
@@ -791,28 +748,9 @@ function updateProgress(){
 }
 let hintGiven = false;
 function giveHint(){ hintGiven = true; toast('Toutes les anecdotes sont trouvées ! Un bourdonnement électrique monte du fond de la mine…', 6500); announce('Toutes les anecdotes sont trouvées. Un objet étrange bourdonne au fond de la mine.'); }
-function buildSrNav(){
-  const nav = $('#srnav'); nav.innerHTML = '';
-  for (const p of points) {
-    const b = document.createElement('button'); b.className = 'mcb';
-    b.textContent = (p.portal ? 'Objet-portail : ' : 'Anecdote : ') + p.libelle;
-    b.setAttribute('aria-label', (p.portal ? 'Objet-portail. ' : 'Anecdote. ') + p.texte_alt);
-    b.addEventListener('click', () => { teleportNear(p); interact(p, true); });
-    nav.appendChild(b);
-  }
-  if (collect && !collect.pris) {
-    const b = document.createElement('button'); b.className = 'mcb'; b.textContent = 'Objet à collectionner : bouteille mystérieuse';
-    b.setAttribute('aria-label', 'Objet à collectionner. Une bouteille venue d’un autre univers, derrière la cabane.');
-    b.addEventListener('click', () => { teleportNear(collect); interact(collect, true); }); nav.appendChild(b);
-  }
-}
-function teleportNear(p){
-  const dirs = [[0, 1.6], [1.6, 0], [-1.6, 0], [0, -1.6], [1.2, 1.2], [-1.2, 1.2], [1.2, -1.2], [-1.2, -1.2]];
-  for (const [dx, dz] of dirs) { const x = p.at.x + dx, z = p.at.z + dz, y = Math.floor(p.at.y - 0.9); if (!collides(x, y, z) && SOLID[get(Math.floor(x), y - 1, Math.floor(z))]) { P.pos.set(x, y, z); P.vy = 0; P.facing = Math.atan2(p.at.x - x, p.at.z - z); camYaw = P.facing + Math.PI; return; } }
-}
 // fenêtres
 let openWin = null, lastFocus = null;
-function openW(id){ closeW(true); lastFocus = document.activeElement; openWin = $(id); openWin.hidden = false; state = state === 'warp' ? 'warp' : 'dialog'; keys.clear(); const h = openWin.querySelector('h2'); h && h.focus(); }
+function openW(id){ closeW(true); lastFocus = document.activeElement; openWin = $(id); openWin.hidden = false; $('#prompt').classList.remove('on'); promptCle = ''; state = state === 'warp' ? 'warp' : 'dialog'; keys.clear(); const h = openWin.querySelector('h2'); h && h.focus(); }
 function closeW(silent){ if (!openWin) return; openWin.hidden = true; openWin = null; stopNotes(); if (state === 'dialog') state = 'play'; if (!silent && lastFocus && document.contains(lastFocus) && lastFocus !== document.body) lastFocus.focus(); else renderer.domElement.focus(); }
 document.querySelectorAll('.win').forEach(w => {
   w.addEventListener('click', e => { if (e.target === w || e.target.closest('[data-close]')) closeW(); });
@@ -943,13 +881,30 @@ $('#avForm').addEventListener('submit', async e => {
   $('#avMsg').innerHTML = '<p class="msg">Avis envoyé, visible après validation.</p>';
 });
 function openSources(){
-  $('#srBody').innerHTML = DATA.anecdotes.map(a => `<div class="srcs"><h3>${esc(a.titre)}${a.univers_entree ? ` <span class="small">(visiteurs entrés par ${esc(uni(a.univers_entree).nom)})</span>` : ''}</h3><ul>${a.sources.map(s => `<li><a href="${esc(s.url)}" target="_blank" rel="noopener">${esc(s.titre)}</a></li>`).join('')}</ul></div>`).join('');
+  const vues = DATA.anecdotes.filter(a => parcours.decouvertes.includes(a.id)), reste = points.filter(p => !p.portal && !p.done).length;
+  $('#srBody').innerHTML = (vues.length ? '' : '<p>Découvre une anecdote pour voir ses sources ici.</p>') + vues.map(a => `<div class="srcs"><h3>${esc(a.titre)}${a.univers_entree ? ` <span class="small">(visiteurs entrés par ${esc(uni(a.univers_entree).nom)})</span>` : ''}</h3><ul>${a.sources.map(s => `<li><a href="${esc(s.url)}" target="_blank" rel="noopener">${esc(s.titre)}</a></li>`).join('')}</ul></div>`).join('') + (vues.length && reste ? `<p class="small" style="margin-top:12px">Encore ${reste} anecdote${reste > 1 ? 's' : ''} à découvrir : leurs sources apparaîtront ici.</p>` : '');
   openW('#wSrc');
 }
 $('#btnAvis').addEventListener('click', openAvis);
 $('#btnSrc').addEventListener('click', openSources);
 $('#btnSet').addEventListener('click', () => { updateChips(); openW('#wSet'); });
 $('#btnInv').addEventListener('click', ouvrirInventaire);
+// personnage : fenêtre sur le côté, la caméra se place face à lui
+let apercu = null; // aperçu 3D du perso dans la fenêtre (créé à la première ouverture)
+function ouvrirSkins(){ rendreSkins($('#skinBody')); openW('#wSkin'); if (!apercu) apercu = creerApercu(persoD(), $('#skinApercu'), () => reduceMotion); apercu.maj(lireSkin()); }
+$('#btnSkin').innerHTML = iconeSkin(38);
+$('#btnSkin').addEventListener('click', ouvrirSkins);
+addEventListener('multivers:skin', () => { if (player) changerPerso(persoD(), player, lireSkin()); if (apercu) apercu.maj(lireSkin()); });
+document.querySelectorAll('[data-ctl]').forEach(b => b.addEventListener('click', () => setControle(b.dataset.ctl)));
+// encadré des touches : réductible, le choix est gardé (commun à toutes les pages)
+function reduireTouches(on){
+  const r = on ?? !$('#keys').classList.contains('reduit');
+  $('#keys').classList.toggle('reduit', r); $('#keysList').hidden = r;
+  const b = $('#keysTog'); b.setAttribute('aria-expanded', String(!r)); b.querySelector('.kt-txt').textContent = r ? 'Touches' : 'Réduire';
+  if (on === undefined) { store.touches = r ? 'reduit' : 'ouvert'; saveStore(); }
+}
+$('#keysTog').addEventListener('click', () => { reduireTouches(); renderer.domElement.focus(); });
+reduireTouches(store.touches === 'reduit');
 addEventListener('multivers:inventaire', () => { majBadgeInv(); const b = $('#btnInv'); b.classList.remove('pulse'); void b.offsetWidth; b.classList.add('pulse'); });
 majBadgeInv();
 document.querySelectorAll('[data-amb]').forEach(b => b.addEventListener('click', () => { ambKey = b.dataset.amb; store.amb = ambKey; saveStore(); applyAmb(); }));
@@ -969,7 +924,7 @@ $('#optInvert').addEventListener('change', e => { invertY = e.target.checked; st
 async function rebuildPoints(){
   for (const p of points) { if (p.marker) scene.remove(p.marker); }
   props.clear(); EXTRA_LIGHT.length = 0; objet = null;
-  await buildPoints(); buildSrNav(); updateProgress();
+  await buildPoints(); updateProgress();
 }
 function applyQuality(){
   const hi = quality === 'qualite', k = hi ? 1 : quality === 'equilibre' ? 0.45 : 0.2;
@@ -1002,7 +957,7 @@ function drawMap(){
 
 /* ---------- contrôles ---------- */
 const keys = new Set();
-let state = 'load', camYaw = 0, camPitch = 0.38, camDist = 6.5, camDistCur = 6.5, jumpQ = false, near = null, mining = null, dragging = false, dragMoved = 0, lastX = 0, lastY = 0, padPrev = [];
+let state = 'load', camYaw = 0, camPitch = 0.38, camDist = 6.5, camDistCur = 6.5, jumpQ = false, near = null, mining = null, dragging = false, dragMoved = 0, lastX = 0, lastY = 0;
 const joy = { x: 0, y: 0, id: null };
 addEventListener('keydown', e => {
   if (openWin) { if (e.key === 'Escape' || (e.code === 'KeyI' && openWin.id === 'wInv' && !e.repeat)) { closeW(); e.preventDefault(); } return; }
@@ -1012,6 +967,7 @@ addEventListener('keydown', e => {
   if (e.key === 'Escape') { updateChips(); openW('#wSet'); return; }
   if ((e.code === 'KeyE' || e.key === 'Enter') && !e.repeat) { if (near) interact(near); return; }
   if (e.code === 'KeyI' && !e.repeat) { ouvrirInventaire(); return; }
+  if (e.code === 'KeyH' && !e.repeat) { reduireTouches(); return; }
   if (e.code === 'Space' && !e.repeat) jumpQ = true;
   keys.add(e.code);
 });
@@ -1071,17 +1027,43 @@ function collides(x, y, z){
   return false;
 }
 function spawn(){ const y = groundY(Math.floor(SPAWN.x), Math.floor(SPAWN.z)); P.pos.set(SPAWN.x, y, SPAWN.z); P.vy = 0; P.vel.set(0, 0, 0); P.facing = Math.PI; camYaw = 0; }
-const dz = v => Math.abs(v) < 0.18 ? 0 : v;
-function readPad(){ const ps = navigator.getGamepads ? navigator.getGamepads() : []; for (const p of ps) if (p) return p; return null; }
-function updatePlayer(dt, t){
+// manette (js/commun/manette.js) et choix clavier / manette pour l'affichage des touches
+let controle = store.controle === 'manette' ? 'manette' : 'clavier';
+const manette = creerManette(() => { if (controle !== 'manette') setControle('manette', true); });
+function setControle(c, auto){
+  controle = c; store.controle = c; saveStore();
+  document.querySelectorAll('[data-ctl]').forEach(b => b.setAttribute('aria-pressed', String(b.dataset.ctl === c)));
+  document.querySelectorAll('[data-liste]').forEach(l => { l.hidden = l.dataset.liste !== c; });
+  promptCle = '';
+  if (auto) toast('Manette détectée : les touches affichées sont celles de la manette.');
+}
+const AMB_ORDRE = ['jour', 'aurore', 'nuit'];
+function changerAmbiance(){ ambKey = AMB_ORDRE[(AMB_ORDRE.indexOf(ambKey) + 1) % 3]; store.amb = ambKey; saveStore(); applyAmb(); toast('Ambiance : ' + AMB[ambKey].nom); }
+function gererManette(dt){
+  const menu = openWin ? { el: openWin.querySelector('.panel') || openWin, fermer: () => closeW() } : null;
+  piloterMenu(manette, menu, dt, controle === 'manette');
+  if (state === 'play' || state === 'dialog') {
+    if (manette.appui(BTN.TRIANGLE)) { if (openWin && openWin.id === 'wInv') closeW(); else ouvrirInventaire(); }
+    if (manette.appui(BTN.OPTIONS)) { if (openWin && openWin.id === 'wSet') closeW(); else { updateChips(); openW('#wSet'); } }
+  }
+  if (menu) return true;
+  if (state !== 'play') return false;
+  if (manette.appui(BTN.GAUCHE)) changerAmbiance();
+  if (manette.appui(BTN.DROITE)) ouvrirSkins();
+  if (manette.tenu(BTN.HAUT)) camDist = clamp(camDist - dt * 5, 2.5, 12);
+  if (manette.tenu(BTN.BAS)) camDist = clamp(camDist + dt * 5, 2.5, 12);
+  return false;
+}
+function updatePlayer(dt, t, menuPad){
   let ix = joy.x, iy = -joy.y, run = keys.has('ShiftLeft') || keys.has('ShiftRight');
   if (keys.has('KeyW') || keys.has('ArrowUp')) iy += 1; if (keys.has('KeyS') || keys.has('ArrowDown')) iy -= 1;
   if (keys.has('KeyA') || keys.has('ArrowLeft')) ix -= 1; if (keys.has('KeyD') || keys.has('ArrowRight')) ix += 1;
-  const pad = readPad();
-  if (pad) { const b = i => !!(pad.buttons[i] && pad.buttons[i].pressed), edge = i => b(i) && !padPrev[i];
-    ix += dz(pad.axes[0] || 0); iy -= dz(pad.axes[1] || 0); camYaw -= dz(pad.axes[2] || 0) * 2.6 * dt; camPitch = clamp(camPitch + dz(pad.axes[3] || 0) * 1.8 * dt * (invertY ? -1 : 1), -0.2, 1.25);
-    if (b(10) || b(7)) run = true; if (edge(0)) { if (near) interact(near); else jumpQ = true; } if (edge(2) && near) interact(near); if (edge(1)) jumpQ = true; if (edge(3)) ouvrirInventaire();
-    padPrev = pad.buttons.map(x => x.pressed); }
+  if (manette.pad && !menuPad) { // stick gauche : marcher · stick droit : caméra · ✕ : agir ou sauter · □ : agir
+    ix += manette.axe(0); iy -= manette.axe(1); camYaw -= manette.axe(2) * 2.6 * dt; camPitch = clamp(camPitch + manette.axe(3) * 1.8 * dt * (invertY ? -1 : 1), -0.2, 1.25);
+    if (manette.tenu(BTN.L3) || manette.tenu(BTN.R2) || manette.tenu(BTN.R1)) run = true;
+    if (manette.appui(BTN.CROIX)) { if (near) interact(near); else jumpQ = true; }
+    if (manette.appui(BTN.CARRE) && near) interact(near);
+  }
   const fx = -Math.sin(camYaw), fz = -Math.cos(camYaw), rx = Math.cos(camYaw), rz = -Math.sin(camYaw);
   let mx = fx * iy + rx * ix, mz = fz * iy + rz * ix; const len = Math.hypot(mx, mz); if (len > 1) { mx /= len; mz /= len; }
   P.inWater = get(Math.floor(P.pos.x), Math.floor(P.pos.y + 0.6), Math.floor(P.pos.z)) === B.WATER;
@@ -1119,14 +1101,17 @@ function updatePlayer(dt, t){
   if (mining && (mining.p !== near)) { mining = null; $('#mine').classList.remove('on'); }
   showPrompt();
 }
+let promptCle = '';
 function showPrompt(){
   const el = $('#prompt');
-  if (!near || state !== 'play' || mining) { el.classList.remove('on'); return; }
+  if (!near || state !== 'play' || mining) { el.classList.remove('on'); promptCle = ''; return; }
   const verb = near.collect ? 'ramasser la bouteille (objet à collectionner)' : near.portal ? 'toucher l’objet étrange' : near.modele === 'minerai' && !near.mined ? 'miner le minerai' : near.done ? 'relire l’anecdote' : 'lire l’anecdote';
-  el.innerHTML = `<span class="k">E</span> ou <span class="k">Entrée</span> ${verb}`; el.classList.add('on');
+  const cle = verb + controle; if (cle === promptCle) return; promptCle = cle;
+  el.innerHTML = controle === 'manette' ? `${G.croix} ${verb}` : `<span class="k">E</span> ou <span class="k">Entrée</span> ${verb}`; el.classList.add('on');
 }
 const camT = new V3(), camW = new V3();
 function updateCamera(dt){
+  if (apercu && openWin && openWin.id === 'wSkin') apercu.rendre(dt);
   camT.set(P.pos.x, P.pos.y + 1.55, P.pos.z);
   const cp = Math.cos(camPitch), dir = new V3(Math.sin(camYaw) * cp, Math.sin(camPitch), Math.cos(camYaw) * cp);
   // la caméra s'approche si un bloc la gêne (mine, cabane)
@@ -1284,7 +1269,7 @@ function ramasser(){
   ajouterObjet(COLLECT.id); const c = compte();
   toast(`Objet à collectionner trouvé : une bouteille d’eau d’amande, venue des Backrooms ! (${c.n} / ${c.total}) · Touche I pour l’inventaire`, 6500);
   announce(`Objet à collectionner trouvé : bouteille d’eau d’amande, venue des Backrooms. ${c.n} sur ${c.total}.`);
-  near = null; buildSrNav();
+  near = null;
 }
 function ouvrirInventaire(){ rendreInventaire($('#invBody')); openW('#wInv'); }
 function majBadgeInv(){ const c = compte(); $('#invBadge').textContent = c.n + '/' + c.total; }
@@ -1322,7 +1307,7 @@ async function build(){
   animaux = creerAnimaux({ scene, get, groundY, SOLID, B, P, interdit: interditAnimaux, ecoute, reduceMotion: () => reduceMotion },
     [{ type: 'mouton', x: 20.5, z: 50.5 }, { type: 'vache', x: 15.5, z: 44.5, vitesse: 0.9 }, { type: 'cochon', x: 40.5, z: 55.5, vitesse: 1.1 }]);
   setLoad('Dernières finitions…', 92); await tick();
-  buildMap(); spawn(); updateChips(); applyQuality(); buildSrNav(); updateProgress();
+  buildMap(); spawn(); updateChips(); applyQuality(); updateProgress(); setControle(controle);
   Api.entrer();
 }
 try {
@@ -1333,14 +1318,15 @@ try {
   else {
   const n = points.filter(p => !p.portal).length;
   toast(`Bienvenue dans Minecraft ! ${n} anecdotes t’attendent, puis un objet-portail caché quelque part dans la mine.`, 6500);
-  announce(`Arrivée dans Minecraft, le monde en blocs. ${n} anecdotes à découvrir, puis l’objet-portail. Appuie sur Tab pour la liste des points.`);
+  announce(`Arrivée dans Minecraft, le monde en blocs. ${n} anecdotes à découvrir, puis l’objet-portail.`);
   frame();
   }
 } catch (err) { console.error(err); showNoGL(); }
 function frame(){
   requestAnimationFrame(frame);
   const dt = Math.min(0.05, clock.getDelta()); tm += dt;
-  if (state === 'play') updatePlayer(dt, tm); else if (state === 'warp') updateWarp(dt);
+  const menuPad = manette.lire() ? gererManette(dt) : false;
+  if (state === 'play') updatePlayer(dt, tm, menuPad); else if (state === 'warp') updateWarp(dt);
   updateCamera(dt); updateWorld(dt, tm); if (animaux) animaux.update(dt, tm, state === 'play'); updateNether(dt, tm); updateCollect(dt, tm); drawMap();
   renderer.render(scene, camera);
 }

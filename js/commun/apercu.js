@@ -30,13 +30,6 @@ export function creerApercu(D, canvas, mouvementReduit = () => false){
       if (!mouvementReduit()) rot += dt * 0.7; // tourne doucement pour montrer le sac à dos
       perso.model.rotation.y = rot;
       r.render(scene, cam);
-    },
-    // image fixe pour la carte de fin (à dessiner tout de suite dans un canvas 2D)
-    image(w, h){
-      if (!r || !perso) return null;
-      r.setPixelRatio(1); r.setSize(w, h, false); cam.aspect = w / h; cam.updateProjectionMatrix();
-      perso.model.rotation.y = 0.35; r.render(scene, cam); return canvas;
-    },
-    liberer(){ if (r) { r.dispose(); r.forceContextLoss(); r = null; } }
+    }
   };
 }
