@@ -26,7 +26,6 @@
   <canvas id="map" width="128" height="128" aria-label="Carte du monde vue de dessus : ta position, les anecdotes et l’entrée de la mine" role="img"></canvas></div>
   <div class="row">
     <button class="mcb" id="btnAvis">Noter l’univers</button>
-    <button class="mcb" id="btnSrc">Sources</button>
     <button class="mcb" id="btnInv" aria-haspopup="dialog" title="Inventaire (touche I)">Inventaire <span class="badge" id="invBadge">0/6</span></button>
     <button class="mcb" id="btnSet" aria-haspopup="dialog">Réglages</button>
     <button class="mcb fin" id="btnFin" aria-haspopup="dialog">Terminer le parcours</button>
@@ -99,13 +98,6 @@
 </section></div>
 
 <!-- sources -->
-<div class="win" id="wSrc" hidden><section class="panel" role="dialog" aria-modal="true" aria-labelledby="srT">
-  <button class="mcb x" data-close aria-label="Fermer">✕</button>
-  <h2 id="srT" tabindex="-1">Sources des anecdotes</h2>
-  <div id="srBody"></div>
-  <p class="small" style="margin-top:14px">Minecraft est une marque de Mojang Studios et de Microsoft. Cette scène est un hommage non officiel réalisé pour la SAÉ 301 (BUT MMI, IUT Clermont Auvergne) : les textures, les modèles et le personnage ont été créés par l’équipe, aucun visuel officiel n’est repris.</p>
-</section></div>
-
 <!-- inventaire (objets à collectionner, communs à tout le multivers) -->
 <div class="win" id="wInv" hidden><section class="panel inv" role="dialog" aria-modal="true" aria-labelledby="invT">
   <button class="mcb x" data-close aria-label="Fermer">✕</button>
@@ -136,7 +128,9 @@
     <button class="mcb" data-snd="on" aria-pressed="true">Activés</button><button class="mcb" data-snd="off" aria-pressed="false">Coupés</button></div>
   <label class="chk"><input type="checkbox" id="optReduce"> Réduire les animations</label>
   <label class="chk"><input type="checkbox" id="optInvert"> Inverser l’axe vertical de la caméra</label>
+  <div class="setrow" role="group" aria-label="Raccourcis"><span>Ouvrir</span><button class="mcb" id="setAvis">Noter Minecraft</button><button class="mcb" id="setInv">Inventaire</button></div>
   <div class="setrow" role="group" aria-label="Parcours"><span>Parcours</span><button class="mcb" id="setFin">Terminer le parcours</button></div>
+  <p class="small legal">Minecraft est une marque de Mojang Studios et de Microsoft. Cette scène est un hommage non officiel réalisé pour la SAÉ 301 (BUT MMI, IUT Clermont Auvergne) : les textures, les modèles et le personnage ont été créés par l’équipe, aucun visuel officiel n’est repris.</p>
 </section></div>
 
 <!-- fin du parcours : confirmation puis carte -->
