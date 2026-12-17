@@ -17,7 +17,12 @@ body.calme .pbar-l i{transition:none}
 .ile svg{width:24px;height:24px}
 .ile .bulle{position:absolute;right:calc(100% + 10px);top:50%;transform:translateY(-50%);white-space:nowrap;padding:6px 10px;border-radius:8px;background:rgba(10,14,20,.92);color:#fff;font:600 13px/1.2 Fredoka,system-ui,sans-serif;text-transform:none;letter-spacing:0;opacity:0;pointer-events:none;transition:opacity .15s;box-shadow:0 4px 12px rgba(0,0,0,.35);z-index:30}
 .ile:hover .bulle,.ile:focus-visible .bulle,.ile.pad-sel .bulle{opacity:1}
-body.epure #btnIle{display:none!important}
+/* vue épurée : le bouton île reste ; le cadre de progression se réduit à la barre (sans « Anecdotes » ni « Progression ») */
+body.epure #prog{padding:6px 10px!important;min-height:0!important;gap:0!important}
+body.epure #prog #progTxt,body.epure #prog #gems,body.epure #prog .pbar-t{display:none!important}
+body.epure #prog .pbar{margin-top:0;gap:6px}
+body.epure #prog .pbar-l{min-width:110px;height:6px}
+body.epure #prog .pbar-v{min-width:0;font-size:11px}
 #setIle .ic{width:18px;height:18px;vertical-align:-4px;margin-right:6px}
 .ile-panel{width:min(520px,100%)}
 .ile-panel .fin-actions{display:flex;flex-wrap:wrap;gap:10px;margin-top:14px}

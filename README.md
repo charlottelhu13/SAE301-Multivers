@@ -169,8 +169,8 @@ Après une modification de `data/*.json` ou de `data/en/`, lancer d'abord `node 
 
 ## Outils communs à toutes les pages
 
-- **Bouton île** (à côté de l'œil, et dans les réglages) : retour à l'île principale après confirmation. Tout ce qui a été trouvé est gardé. Il disparaît en vue épurée.
-- **Barre de progression** (0 à 100 %) sous les compteurs : anecdotes, objet-portail, objets à collectionner et défis de l'univers (lunes, pouvoirs et balises de Mario, gadgets et passages de Totally Spies, gaufres et vélo de Stranger Things, Nether et minerais de Minecraft, batterie et dimension 35-C de Rick & Morty, pêche du hall). Dans le hall, la barre compte tout le multivers.
+- **Bouton île** (à côté de l'œil, et dans les réglages) : retour à l'île principale après confirmation. Tout ce qui a été trouvé est gardé. Il reste affiché en vue épurée.
+- **Barre de progression** (0 à 100 %) sous les compteurs : anecdotes, objet-portail, objets à collectionner et défis de l'univers (lunes, pouvoirs et balises de Mario, gadgets et passages de Totally Spies, gaufres et vélo de Stranger Things, Nether et minerais de Minecraft, batterie et dimension 35-C de Rick & Morty, pêche du hall). Dans le hall, la barre compte tout le multivers. En vue épurée, le cadre se réduit à la barre seule.
 - **Réglages en trois pages** : *Réglages*, *Progression* (tout ce qu'il y a à faire et à récolter, coché au fur et à mesure, et l'avancement de chaque univers) et *Anecdotes* (toutes les anecdotes du site avec leurs sources, floutées tant qu'on n'a pas confirmé vouloir les voir).
 - **Langue** : *Français* ou *English*, en tête des réglages (et en haut de l'écran d'accueil du hall). Le choix vaut pour tout le site. Les textes dessinés dans la 3D (panneaux, enseignes) et la carte PNG de fin restent en français ; les titres des sources restent en français et sont marqués `lang="fr"` pour les lecteurs d'écran.
 - **Touches affichées** : l'encadré passe tout seul sur *Manette* dès qu'une manette est branchée ou utilisée, et revient sur *Clavier* dès qu'on joue au clavier ou à la souris.

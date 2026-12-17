@@ -10,7 +10,7 @@ SET @scene := LAST_INSERT_ID();
 INSERT INTO scene (univers_id, titre, description, image_fond) SELECT id, 'Le Nether', 'Une caverne de netherrack sous un plafond hérissé de pierre lumineuse : une mer de lave traversée par le pont d’une forteresse, une forêt de champignons carmin et une vallée de sable des âmes. Le portail de retour est au même endroit que dans le monde en blocs.', NULL FROM univers WHERE slug = 'minecraft';
 SET @scene_nether := LAST_INSERT_ID();
 
-INSERT INTO point_interactif (scene_id, type, libelle, texte_alt, pos_x, pos_y) VALUES (@scene_nether, 'anecdote', 'Panneau au bord de la mer de lave', 'Panneau en bois dans le Nether, au bord de la mer de lave, à l’entrée du pont de la forteresse : quiz sur le cri des ghasts', 26, 41);
+INSERT INTO point_interactif (scene_id, type, libelle, texte_alt, pos_x, pos_y) VALUES (@scene_nether, 'anecdote', 'Panneau au bord de la mer de lave', 'Panneau en bois dans le Nether, au bord de la mer de lave, à l’entrée du pont de la forteresse : quiz sur le cri des ghasts', 29, 43);
 SET @p_ghast := LAST_INSERT_ID();
 INSERT INTO point_interactif (scene_id, type, libelle, texte_alt, pos_x, pos_y) VALUES (@scene, 'anecdote', 'Minerai de diamant', 'Minerai de diamant incrusté dans la paroi de la grotte, au fond de la mine : objet à miner', 5, 10);
 SET @p_diamant := LAST_INSERT_ID();

@@ -19,8 +19,8 @@
       "type": "anecdote",
       "modele": "panneau",
       "scene": "nether",
-      "x": 26,
-      "z": 41,
+      "x": 29,
+      "z": 43,
       "face": 0,
       "libelle": "Panneau au bord de la mer de lave",
       "texte_alt": "Panneau en bois dans le Nether, au bord de la mer de lave, à l’entrée du pont de la forteresse : quiz sur le cri des ghasts"
