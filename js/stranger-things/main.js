@@ -20,6 +20,7 @@ import { creerGens } from './gens.js';
 import { creerRodeurs } from './creatures.js';
 import { creerAmbiance, AMB } from './ambiance.js';
 import { SonsST } from './sons.js';
+import { installerExtras } from '../commun/extras.js';
 
 /* =====================================================================
    Multivers Escape · univers Stranger Things (Timéo) — Hawkins, 1983
@@ -57,7 +58,9 @@ Sons.init(CONFIG.sons, store.sons !== false);
 let invertY = !!store.invert;
 const QNOM = { qualite: 'Qualité', equilibre: 'Équilibré', performance: 'Performance' };
 const faible = (navigator.deviceMemory || 8) <= 2 || (navigator.hardwareConcurrency || 8) <= 2;
-let quality = QNOM[store.quality] ? store.quality : store.quality === 'haute' ? 'qualite' : store.quality === 'basse' ? 'equilibre' : faible ? 'performance' : 'qualite';
+// lancement du jeu (nouvel onglet ou nouvelle visite) : qualité Équilibré ; ensuite, le choix du joueur est gardé d'une page à l'autre
+try { if (!sessionStorage.getItem('multivers-qualite')) { sessionStorage.setItem('multivers-qualite', '1'); store.quality = 'equilibre'; delete store.qualiteDefaut; localStorage.setItem('multivers-hall', JSON.stringify({ ...JSON.parse(localStorage.getItem('multivers-hall') || '{}'), quality: 'equilibre' })); } } catch (e) {}
+let quality = QNOM[store.quality] ? store.quality : store.quality === 'haute' ? 'qualite' : store.quality === 'basse' ? 'equilibre' : faible ? 'performance' : 'equilibre';
 const Q0 = quality, PERF = quality === 'performance'; // le niveau de détail est fixé au chargement
 // distance d'affichage (le brouillard la masque) et distance où les arbres passent en version simplifiée
 const DRAW = { qualite: 260, equilibre: 180, performance: 120 }[Q0], LOD = { qualite: 80, equilibre: 58, performance: 40 }[Q0];
@@ -270,7 +273,7 @@ function buildGaufres(){
 }
 function mangerGaufre(w){
   if (!w.dispo) return;
-  w.dispo = false; w.retour = CONFIG.normal.retourGaufre; w.g.visible = false;
+  w.dispo = false; w.retour = performance.now() + CONFIG.normal.retourGaufre * 1000; w.g.visible = false;   // horloge réelle : la gaufre revient même si une fenêtre est ouverte
   const avant = normal.t; normal.t = Math.min(CONFIG.normal.max, normal.t + CONFIG.normal.gaufre);
   ajouterStat('gaufres'); SonsST.joue('gaufre'); if (avant <= 0) SonsST.joue('bascule', { versEnvers: false });
   const s = Math.round(normal.t);
@@ -714,7 +717,7 @@ function updateWorld(dt, t){
   if (objet && objet.obj) { if (objet.obj.spin) objet.obj.spin.rotation[objet.cible === 'rick-morty' ? 'z' : objet.cible === 'mario' ? 'z' : 'y'] += dt * 2.2; objet.obj.g.position.y = objet.obj.y + Math.sin(t * 1.6) * 0.04; }
   const fl = monde.faille; fl.mesh.material.opacity = 0.55 + Math.sin(t * 3.1) * 0.12 + (Math.sin(t * 17) > 0.9 ? 0.12 : 0); fl.mesh.scale.setScalar(1 + Math.sin(t * 1.3) * 0.03);
   for (const w of gaufres) {
-    if (!w.dispo) { w.retour -= dt; if (w.retour <= 0) { w.dispo = true; w.g.visible = true; } continue; }
+    if (!w.dispo) { if (performance.now() >= w.retour) { w.dispo = true; w.g.visible = true; if (state === 'play') toast('Une gaufre est réapparue : regarde la carte (point orange).', 3500); } continue; }
     w.g.rotation.y = t * 0.8; w.g.position.y = w.y + 0.04 + Math.sin(t * 2 + w.x) * 0.03; w.g.userData.l.material.opacity = 0.6 + Math.sin(t * 3 + w.z) * 0.3;
   }
   if (collect && !collect.pris) { collect.fiole.rotation.y = t * 0.9; collect.fiole.position.y = Math.sin(t * 2.2) * 0.03; collect.l.material.opacity = 0.7 + Math.sin(t * 4) * 0.3; }
@@ -821,3 +824,6 @@ function frame(){
   amb.rendre(clamp(frayeurT, 0, 1));
 }
 function nearInterieur(){ let b = null, bd = 14; for (const it of monde.interieurs) { const [x, z] = it.rep.w(0, -it.d / 2), d = Math.hypot(x - P.pos.x, z - P.pos.z); if (d < bd) { bd = d; b = it; } } return b; }
+
+// outils communs : bouton de retour à l'île, barre de progression, pages Progression et Anecdotes des réglages, langue
+installerExtras({ slug: SLUG, hall: CONFIG.hall, store, saveStore, parcours: () => parcours, saveParcours, ouvrir: s => openW(s), fermer: silencieux => closeW(silencieux), partir: () => partir('hall') });

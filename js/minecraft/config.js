@@ -7,6 +7,6 @@
 export const CONFIG = {
   api: null,               // ex. '/api'
   hall: 'index.html',      // ex. 'index.php'
-  pages: { mario: 'mario.html', 'stranger-things': 'stranger-things.html' },   // univers déjà construits : l'objet-portail y mène directement
+  pages: { mario: 'mario.html', 'stranger-things': 'stranger-things.html', backrooms: 'backrooms.html', 'totally-spies': 'totally-spies.html', 'rick-morty': 'rick-morty.html' },   // univers déjà construits : l'objet-portail y mène directement
   sons: {},                // ex. { mouton: ['sons/mouton1.ogg', 'sons/mouton2.ogg'], vache: 'sons/vache.ogg', cochon: 'sons/cochon.ogg' }
 };

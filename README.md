@@ -1,6 +1,6 @@
 # Multivers Escape · SAÉ 301
 
-Visite virtuelle personnalisée : un hall des portails en 3D (île flottante, 6 portails) et les univers Minecraft, Mario et Stranger Things.
+Visite virtuelle personnalisée : un hall des portails en 3D (île flottante, 6 portails) et les univers Minecraft, Mario, Stranger Things, Backrooms, Totally Spies et Rick & Morty. Le site se lit en français ou en anglais.
 
 ## Arborescence
 
@@ -10,14 +10,26 @@ multivers-escape/
 ├── minecraft.html              Univers Minecraft (structure HTML)
 ├── mario.html                  Univers Mario (structure HTML)
 ├── stranger-things.html        Univers Stranger Things (structure HTML)
+├── backrooms.html              Univers Backrooms (structure HTML)
+├── totally-spies.html          Univers Totally Spies (structure HTML)
+├── rick-morty.html             Univers Rick & Morty (structure HTML)
 ├── build-univers.mjs           Regénère les versions tout-en-un (*.bundle.js) avec esbuild
+├── generer-site.mjs            Regénère js/commun/site.js (univers, anecdotes, lunes) à partir de data/*.json
+├── generer-langue.mjs          Regénère js/commun/langue-en.js (traduction anglaise) à partir de data/en/
 ├── css/
 │   ├── hall.css                Interface du hall : chargement, HUD, questionnaire, réglages
 │   ├── minecraft.css           Interface Minecraft : HUD pixel, anecdotes, objet-portail, avis
 │   ├── mario.css               Interface Mario : compteurs, lunes, pouvoirs, commandes tactiles
-│   └── stranger-things.css     Interface Stranger Things : dossiers tapés à la machine, chrono du Hawkins normal
+│   ├── stranger-things.css     Interface Stranger Things : dossiers tapés à la machine, chrono du Hawkins normal
+│   ├── backrooms.css           Interface Backrooms : HUD façon caméscope, fiches en papier jauni, surimpression VHS
+│   ├── totally-spies.css       Interface Totally Spies : cartes pop roses à contour épais, gadgets, combos, bulles de dialogue
+│   └── rick-morty.css          Interface Rick & Morty : panneaux bleu nuit à liseré citron vert, titres manuscrits, barre du cockpit, mini-jeu des molettes
 ├── js/
 │   ├── commun/                 Partagé par toutes les pages
+│   │   ├── extras.js           Bouton île, barre de progression, pages Progression et Anecdotes des réglages, langue, touches clavier/manette
+│   │   ├── langue.js           Traduction de l'interface en anglais (dictionnaire + motifs, textes ajoutés traduits à la volée)
+│   │   ├── langue-en.js        Dictionnaire français → anglais (généré)
+│   │   ├── site.js             Liste des univers, de toutes les anecdotes et des lunes (généré)
 │   │   ├── apercu.js           Aperçu 3D du personnage (fenêtre des skins, image de la carte)
 │   │   ├── epure.js            Vue épurée (bouton œil, touche V, R3) : seulement la carte et les compteurs
 │   │   ├── inventaire.js       Objets à collectionner (liste, sauvegarde, icônes, panneau)
@@ -26,7 +38,7 @@ multivers-escape/
 │   │   ├── recap.js            Fin de parcours : statistiques, profil multivers, carte PNG
 │   │   ├── skins.js            Skin : options (couleur, corps, sac, chapeau), sauvegarde, panneau
 │   │   ├── sons.js             Bruitages synthétisés (Web Audio) : animaux, portail, pêche
-│   │   └── stats.js            Compteurs du parcours (distance, sauts, pêche, minerais)
+│   │   └── stats.js            Compteurs du parcours (distance, sauts, pêche, minerais, voyages dans le Nether)
 │   ├── hall/
 │   │   ├── config.js           Liste des univers et redirections
 │   │   ├── parcours.js         Parcours anonyme (RG01 à RG03, localStorage)
@@ -35,7 +47,7 @@ multivers-escape/
 │       ├── config.js           API, page du hall, pages des autres univers, sons
 │       ├── donnees.js          Charge data/minecraft.json
 │       ├── animaux.js          Mouton, vache, cochon : modèles, promenade, collisions
-│       └── main.js             Monde en voxels, portail du Nether, objet caché, anecdotes
+│       └── main.js             Monde en voxels et Nether (deux dimensions), portails, objet caché, anecdotes
 ├── js/mario/                   Univers Mario (Charlotte), découpé par rôle
 │   ├── config.js, data.js, main.js   Réglages, chargement de data/mario.json, boucle de jeu
 │   ├── core/                   Rendu, commandes (clavier, souris, tactile, manette), sons, musique, API, sauvegarde
@@ -53,16 +65,54 @@ multivers-escape/
 │   ├── ambiance.js             Ciel, éclairs, brouillard, spores, néons, écrans, post-traitement
 │   ├── sons.js                 Bruitages synthétisés (tonnerre, Rôdeurs, gaufre, synthé)
 │   └── main.js                 Joueur, caméra, gaufres, lampe, vélo, anecdotes, objet-portail, interface
+├── js/backrooms/               Univers Backrooms (Thomas)
+│   ├── config.js, donnees.js   Réglages (API, pages, noir : pas et coupure de courant), chargement de data/backrooms.json
+│   ├── niveau.js               Plan du niveau 0 (grille de 42 × 42 cases de 3 m qui boucle sur elle-même), murs irréguliers, lumière précalculée
+│   ├── textures.js             Textures dessinées par le code : papier peint, moquette, faux plafond, crasse, écritures, empreintes, plan, photo
+│   ├── monde.js                Murs, sol, plafond, dalles lumineuses, décors (chaises à 5 pieds, voiture, escalier, porte, cassette, pistolet à portail…)
+│   ├── sons.js                 Bourdonnement des néons, grésillements, interrupteur, pas au loin, souffle et parasites de l'entité (Web Audio, pas de musique)
+│   ├── vhs.js                  Effet caméscope VHS et parasites quand l'entité approche (passe de post-traitement)
+│   ├── clone.js                Le clone déformé qui marche dans les couloirs dès l'arrivée
+│   ├── entite.js               L'entité qui te poursuit : modèle, peau dessinée par le code, chemin dans les couloirs, capture
+│   └── main.js                 Joueur, caméra (3e personne ou caméscope), interrupteur, coupures, lampe torche, anecdotes, objet-portail, interface
+├── js/totally-spies/           Univers Totally Spies (Adélie)
+│   ├── config.js, donnees.js   Réglages (API, pages, vie en mission), chargement de data/totally-spies.json
+│   ├── textures.js             Textures dessinées par le code : 16 motifs peints (herbe, sable, dallage, tuiles, bois, tissu, feuillage, écorce, marbre, mosaïque, pierre…), enseignes, affiches, badges, écrans du QG
+│   ├── batisseur.js            Style de la série (aplats, ombres colorées selon l'heure, murs dégradés, vitres à reflets blancs, contours violets), fusion du décor, collisions
+│   ├── decor.js                Mobilier et décors : palmiers, arbres ronds, fenêtres arrondies, hublots, murs à vitrines, canapé rond, bar-aquarium, juke-box, portants, étagères…
+│   ├── monde.js                Plage, campus Mali-U, centre commercial (9 boutiques), place du Soleil, café, cinéma, villas, pont, tour de la méchante, QG secret, balises
+│   ├── pnj.js                  Personnages inventés (étudiants, commerçants, agents, passants, sbires) : modèle, poses (assis, allongé), chien Biscuit
+│   ├── combat.js               Arts martiaux : coups, combos, garde et parade, sbires, bulles d'impact, paillettes
+│   ├── vehicules.js            Voitures arrondies : décapotable rose et coupé jaune à conduire, voitures qui circulent
+│   ├── gadgets.js              Les 5 gadgets : nom, description, icône, modèle 3D
+│   ├── sons.js                 Bruitages synthétisés (coups, gadgets, tubes, moteur, vagues, voix des personnages)
+│   └── main.js                 Joueur, caméra, combats, gadgets, passages secrets, ascenseurs, voiture, mission, dialogues, petits services, flèche guide, anecdotes, objet-portail, interface
+├── js/rick-morty/              Univers Rick & Morty (Gérald)
+│   ├── config.js, donnees.js   Réglages (API, pages), chargement de data/rick-morty.json
+│   ├── textures.js             Textures dessinées par le code : 16 motifs peints (béton taché, bois, OSB, carton, métal brossé, tôle usée, roche en strates, écorce, tissu, asphalte fissuré, bardage, bardeaux, mousse, terre), tableau blanc, écrans, étiquettes, cadrans, badges, ciel étoilé
+│   ├── batisseur.js            Même base que Totally Spies, réglée pour la série : aplats doux, ombres colorées, traits fins et sombres, fusion du décor, collisions
+│   ├── monde.js                Garage et allée flottants, chats du vide, soucoupe (coque + cockpit), dimension 35-C (plateau, falaise, bosquet des Méga-Arbres), ciel, lumières, cartes
+│   ├── sons.js                 Bruitages synthétisés (néons, vide, réacteur, portail, molettes, bottes, miaulements, vent)
+│   └── main.js                 Joueur, caméra, cockpit à la première personne, voyage, mini-jeu de la batterie, bottes et falaise, guide, anecdotes, objet-portail, interface
 ├── js/mario.bundle.js          Version tout-en-un générée (ouverture de mario.html par double-clic)
 ├── js/stranger-things.bundle.js  Idem pour stranger-things.html
+├── js/backrooms.bundle.js     Idem pour backrooms.html
+├── js/totally-spies.bundle.js  Idem pour totally-spies.html
+├── js/rick-morty.bundle.js     Idem pour rick-morty.html
 ├── data/
 │   ├── minecraft.json          Anecdotes, points d'intérêt, liens, objets, sources
 │   ├── mario.json              Anecdotes, lunes, pouvoirs, liens et objets de Mario
-│   └── stranger-things.json    Anecdotes, points d'intérêt, liens et objets de Stranger Things
+│   ├── stranger-things.json    Anecdotes, points d'intérêt, liens et objets de Stranger Things
+│   ├── backrooms.json          Anecdotes, points d'intérêt, liens et objets des Backrooms
+│   ├── totally-spies.json      Anecdotes, points d'intérêt, liens et objets de Totally Spies
+│   └── rick-morty.json         Anecdotes, points d'intérêt, liens et objets de Rick & Morty
 ├── sql/
-│   ├── minecraft-donnees-test.sql   Mêmes données pour la base MySQL
+│   ├── minecraft-donnees-test.sql   Mêmes données pour la base MySQL (deux scènes : monde en blocs et Nether)
 │   ├── mario-donnees-test.sql
-│   └── stranger-things-donnees-test.sql
+│   ├── stranger-things-donnees-test.sql
+│   ├── backrooms-donnees-test.sql
+│   ├── totally-spies-donnees-test.sql
+│   └── rick-morty-donnees-test.sql
 └── README.md
 ```
 
@@ -74,26 +124,59 @@ Les scripts sont des modules JavaScript (`type="module"`). Le navigateur refuse 
 - **Python** : dans le dossier, `python -m http.server 8000`, puis ouvrir http://localhost:8000 ;
 - **WAMP / MAMP / XAMPP** : copier le dossier dans `www` (ou `htdocs`).
 
-Il faut une connexion Internet : Three.js et les polices sont chargés depuis un CDN. Mario et Stranger Things ont en plus une version tout-en-un (`js/mario.bundle.js`, `js/stranger-things.bundle.js`) qui se charge toute seule quand la page est ouverte par double-clic.
+Il faut une connexion Internet : Three.js et les polices sont chargés depuis un CDN. Mario, Stranger Things, Backrooms, Totally Spies et Rick & Morty ont en plus une version tout-en-un (`js/mario.bundle.js`, `js/stranger-things.bundle.js`, `js/backrooms.bundle.js`, `js/totally-spies.bundle.js`, `js/rick-morty.bundle.js`) qui se charge toute seule quand la page est ouverte par double-clic.
 
-Pour regénérer ces deux fichiers après une modification du code : `npm install esbuild three@0.170.0` une fois dans le dossier, puis `node build-univers.mjs . mario mario data.js` et `node build-univers.mjs . stranger-things stranger-things donnees.js`.
+Après une modification de `data/*.json` ou de `data/en/`, lancer d'abord `node generer-site.mjs` puis `node generer-langue.mjs`. Pour regénérer les versions tout-en-un après une modification du code : `npm install esbuild three@0.170.0` une fois dans le dossier, puis `node build-univers.mjs . mario mario data.js`, `node build-univers.mjs . stranger-things stranger-things donnees.js` et `node build-univers.mjs . backrooms backrooms donnees.js` et `node build-univers.mjs . totally-spies totally-spies donnees.js` et `node build-univers.mjs . rick-morty rick-morty donnees.js`.
 
 ## Où modifier quoi
 
 | Besoin | Fichier |
 |---|---|
-| Ajouter la page d'un univers terminé | `pages` dans `js/hall/config.js`, `js/minecraft/config.js`, `js/mario/config.js` et `js/stranger-things/config.js` |
+| Ajouter la page d'un univers terminé | `pages` dans `js/hall/config.js` et dans le `config.js` de chaque univers (Minecraft, Mario, Stranger Things, Backrooms, Totally Spies) |
 | Rediriger les portails vers les pages PHP | `redirection` et `url` dans `js/hall/config.js` |
 | Brancher l'API REST du cahier des charges | `api` dans `js/hall/config.js` et dans le `config.js` de chaque univers (ex. `'/api'`) |
 | Modifier les anecdotes de Stranger Things | `data/stranger-things.json` (et `sql/stranger-things-donnees-test.sql`) |
 | Durée du Hawkins normal après une gaufre | `normal` dans `js/stranger-things/config.js` |
 | Modifier les anecdotes Minecraft | `data/minecraft.json` (et `sql/` pour la base) |
-| Changer l'apparence de l'interface | `css/hall.css`, `css/minecraft.css`, `css/mario.css`, `css/stranger-things.css` |
+| Modifier les anecdotes des Backrooms | `data/backrooms.json` (et `sql/backrooms-donnees-test.sql`) |
+| Temps dans le noir avant les pas, coupure de courant (Backrooms) | `noir.pas` et `noir.cycle` dans `js/backrooms/config.js` |
+| Vitesse, vue et ouïe de l'entité (Backrooms) | `ENTITE` en haut de `js/backrooms/entite.js` |
+| Plan du niveau 0, zone sans lumière, murs | `creerNiveau()` et `ZONE_NOIRE` dans `js/backrooms/niveau.js` |
+| Textures des Backrooms (papier peint, moquette, plafond) | `js/backrooms/textures.js` |
+| Modifier les anecdotes de Totally Spies | `data/totally-spies.json` (et `sql/totally-spies-donnees-test.sql`) |
+| Combos, dégâts et portée des coups (Totally Spies) | `COMBOS` et `BASE` en haut de `js/totally-spies/combat.js` |
+| Gadgets : nom, description, temps de recharge | `GADGETS` dans `js/totally-spies/gadgets.js` |
+| Dialogues des personnages, sbires de la mission | `PERSOS()` et la partie « mission » de `js/totally-spies/main.js` ; positions des sbires : `sbiresSol` et `sbiresToit` dans `js/totally-spies/monde.js` |
+| Vie du joueur en mission | `mission.pv` dans `js/totally-spies/config.js` |
+| Couleurs des ombres et des trois lumières (jour, coucher, nuit) | `AMB` dans `js/totally-spies/monde.js` ; ombrage : `serie()` dans `js/totally-spies/batisseur.js` ; motifs peints : `js/totally-spies/textures.js` |
+| Ajouter un meuble ou un décor | `js/totally-spies/decor.js` ; positions des lieux, boutiques et balises : `js/totally-spies/monde.js` |
+| Modifier les anecdotes de Rick & Morty | `data/rick-morty.json` (et `sql/rick-morty-donnees-test.sql`) |
+| Lumières du garage (atelier, secours) et de 35-C | `AMB` dans `js/rick-morty/monde.js` ; motifs peints : `js/rick-morty/textures.js` |
+| Emplacements de la soucoupe, durée du voyage | `LIEUX` dans `js/rick-morty/monde.js` ; `updateVol()` dans `js/rick-morty/main.js` |
+| Les trois molettes de la batterie | `BRANCHES` dans `js/rick-morty/main.js` |
+| Changer l'apparence de l'interface | `css/hall.css`, `css/minecraft.css`, `css/mario.css`, `css/stranger-things.css`, `css/backrooms.css`, `css/totally-spies.css`, `css/rick-morty.css` |
 | Utiliser vos propres fichiers audio pour les animaux | `sons` dans `js/minecraft/config.js` |
-| Déplacer le portail du Nether | `NETHER` en haut de la partie « monde » de `js/minecraft/main.js` |
+| Déplacer le portail du Nether | `NETHER` (monde en blocs) et `NPORT` (Nether) dans la partie « monde » de `js/minecraft/main.js` |
+| Modifier le Nether (mer de lave, pont, forteresse, forêt carmin, vallée des âmes) | `generateNether()` dans `js/minecraft/main.js` ; les points du Nether ont `"scene": "nether"` dans `data/minecraft.json` |
 | Changer les objets à collectionner ou leur cachette | `OBJETS` dans `js/commun/inventaire.js` |
 | Déplacer la bouteille cachée dans Minecraft | `COLLECT` dans `js/minecraft/main.js` |
 | Ajouter une couleur, un chapeau ou un sac | listes dans `js/commun/skins.js`, modèle dans `js/commun/perso.js` |
+| Traduction anglaise d'un texte de l'interface | `data/en/interface.json` (« phrase française » : « English sentence », `{0}` `{1}` = parties variables), puis `node generer-langue.mjs` et les bundles |
+| Traduction anglaise d'une anecdote, d'une lune, d'un pouvoir | `data/en/anecdotes-*.json`, `data/en/lunes.json`, `data/en/pouvoirs.json` (rangés par identifiant), puis `node generer-langue.mjs` |
+| Ce qui compte dans la barre de progression et la page Progression | `elements()` dans `js/commun/extras.js` |
+| Page Anecdotes des réglages, présentation des univers sur les panneaux du hall | `node generer-site.mjs` après chaque modification de `data/*.json` ; panneaux : `makeSign()` et `presenter()` dans `js/hall/main.js` |
+| Délai de réapparition des gaufres (Stranger Things) | `normal.retourGaufre` dans `js/stranger-things/config.js` (180 s) |
+
+## Outils communs à toutes les pages
+
+- **Bouton île** (à côté de l'œil, et dans les réglages) : retour à l'île principale après confirmation. Tout ce qui a été trouvé est gardé. Il disparaît en vue épurée.
+- **Barre de progression** (0 à 100 %) sous les compteurs : anecdotes, objet-portail, objets à collectionner et défis de l'univers (lunes, pouvoirs et balises de Mario, gadgets et passages de Totally Spies, gaufres et vélo de Stranger Things, Nether et minerais de Minecraft, batterie et dimension 35-C de Rick & Morty, pêche du hall). Dans le hall, la barre compte tout le multivers.
+- **Réglages en trois pages** : *Réglages*, *Progression* (tout ce qu'il y a à faire et à récolter, coché au fur et à mesure, et l'avancement de chaque univers) et *Anecdotes* (toutes les anecdotes du site avec leurs sources, floutées tant qu'on n'a pas confirmé vouloir les voir).
+- **Langue** : *Français* ou *English*, en tête des réglages (et en haut de l'écran d'accueil du hall). Le choix vaut pour tout le site. Les textes dessinés dans la 3D (panneaux, enseignes) et la carte PNG de fin restent en français ; les titres des sources restent en français et sont marqués `lang="fr"` pour les lecteurs d'écran.
+- **Touches affichées** : l'encadré passe tout seul sur *Manette* dès qu'une manette est branchée ou utilisée, et revient sur *Clavier* dès qu'on joue au clavier ou à la souris.
+- **Panneaux du hall** : devant chaque portail, un petit panneau « Présentation » ; s'en approcher (✕ / E) ou cliquer dessus présente l'univers (auteur, nombre d'anecdotes, avancement) avec un bouton pour y entrer.
+- **Manette dans les fenêtres** : les curseurs (avant / après) se déplacent avec la croix ← →, le stick gauche ou L1 / R1 ; ✕ les envoie d'un coup au bout.
+- **Parcours** : les pages enregistrent le parcours toutes les minutes, pour qu'il n'expire pas pendant une longue visite d'un univers (pouvoirs de Mario, gadgets de Totally Spies… sont gardés quand on revient).
 
 ## Commandes
 
@@ -115,7 +198,13 @@ Le bouton *Clavier / Manette* de l'encadré des touches change les touches affic
 | Share | Mario : carnet des lunes (touche L ou clic sur le compteur de lunes) | – |
 | □ · ○ ou L2 | Mario : turbo · pilonnage (commandes rappelées sur chaque pouvoir) | – |
 | □ | Stranger Things : lampe torche (touche F) | – |
+| L2 | Backrooms : caméscope VHS en vue subjective (touche C, bouton sous la carte) | – |
+| □ | Backrooms : lampe torche, seulement dans le noir (touche F) | – |
 | ○ | Stranger Things : descendre du vélo (touche E) | Fermer, retour |
+| □ · ○ · R1 (maintenu) | Totally Spies : poing (J) · pied (K) · garde (L) | – |
+| L1 · L2 | Totally Spies : utiliser le gadget (G) · gadget suivant (R) | – |
+| ○ · ✕ | Totally Spies, en voiture : descendre (E) · klaxon (Espace) | – |
+| ✕ · □ · R1 · ○ | Rick & Morty, dans la soucoupe : volant (Entrée) · batterie (E) · voyants (T) · descendre (X) | – |
 
 ## Stranger Things : Hawkins, 1983
 
@@ -128,6 +217,54 @@ La ville est basculée dans le Monde à l'envers : ciel d'orage rouge, éclairs,
 - **Créatures, habitants, enseignes** : tous inventés pour la scène ; aucun personnage, logo, créature ni lieu de marque de la série n'est reproduit (hommage non officiel, mention dans les réglages).
 
 Dans Mario, les pouvoirs ne sont valables que dans l'univers : on les perd en le quittant (objet-portail ou retour sur l'île). Les sources de chaque anecdote sont affichées dans sa fenêtre ; la mention des marques (hommage non officiel) est en bas des réglages de chaque univers.
+
+## Backrooms : le niveau 0
+
+Des pièces jaunes vides qui se répètent vraiment : le niveau fait 126 × 126 m et boucle sur lui-même dans les deux sens (on revient par l'autre bord, sans couture). Moquette humide, papier peint jauni, faux plafond, néons qui bourdonnent, aucune musique. Des murs poussent là où il ne faut pas : trop courts, décollés, décalés, qui ne touchent pas le plafond, ou qui flottent.
+
+- **Textures réalistes** : chaque matière a sa couleur, son relief et sa rugosité, dessinés par le code. L'éclairage des dalles est précalculé au chargement (murs qui font de l'ombre, coins plus sombres, taches d'humidité), puis les dalles les plus proches éclairent vraiment.
+- **Caméscope VHS** (touche C, L2, petit carré sous la carte) : vue subjective, bavure des couleurs, lignes, grain, « ● REC », compteur, date et heure. Le carré reste affiché en vue épurée. L'option « Réduire les animations » donne une image stable.
+- **Interrupteur** (pièce d'arrivée) : tout s'éteint, le silence tombe. Au bout de 5 secondes, des pas au loin. En rallumant, des empreintes humides sortent d'un mur : c'est l'anecdote « objet ».
+- **Coupure de courant toutes les minutes** (`noir.cycle` dans `js/backrooms/config.js`) : la lumière revient seule au bout d'une minute, ou à l'interrupteur. Le minuteur s'arrête pendant la lecture d'une fiche.
+- **Lampe torche** (touche F, □ sur la manette, bouton sous le caméscope) : seulement dans le noir, elle s'éteint quand la lumière revient. Elle éclaire loin… et l'entité te voit de loin.
+- **L'entité** (`js/backrooms/entite.js`, réglages dans `ENTITE`) : une créature inventée pour le projet (2,6 m, membres très fins et trop longs, côtes saillantes, peau noire et humide, mâchoire béante, deux points pâles dans les orbites). Elle rôde dès l'arrivée et revient vers le joueur. Elle te repère à la vue (17 m, 6,5 m dans le noir sans lampe) ou à l'ouïe (course 11 m, marche 4,5 m), se fige, te regarde, puis court par à-coups en suivant les couloirs : plus vite que la marche, moins vite que la course. Près d'elle, l'image se brouille (parasites VHS) et le son grésille ; les bords de l'écran rougissent pendant la poursuite. Si elle t'attrape, retour à la pièce de départ, au centre du niveau. Elle s'arrête quand une fenêtre est ouverte. L'option « Réduire les animations » enlève les saccades et les disparitions.
+- **Lieux** : écritures « SORTIE ? », chaises à cinq pieds fondues dans la moquette, avant d'une berline américaine des années 70 dans le plafond, escalier sans fin (on redescend en arrivant en haut), porte qui donne sur un mur, plan d'évacuation sans sortie, photo jaunie, cassette VHS, néon qui clignote, zone sans lumière aux murs sales.
+- **Clone** : dès l'arrivée, un double du joueur (même skin) apparaît hors du champ de vision et marche dans les couloirs, avec une partie du corps étirée et un bras, une jambe ou des yeux en trop. Vu de trop près ou fixé trop longtemps, il disparaît et revient ailleurs quelques secondes plus tard.
+- **Objet-portail** : un pistolet à portail (Rick & Morty), dans la zone sans lumière, là dès le début (point vert sur la carte, au bord quand il est loin). **Objet à collectionner** : le poudrier de Totally Spies.
+
+## Totally Spies : Beverly Hills et le QG secret
+
+Une petite ville chic et ensoleillée de Californie, dans le style des décors de la série : couleurs vives, ombres violettes douces, murs peints un peu plus sombres en bas (comme à l'aérographe), arêtes arrondies, verrières turquoise à montants en losanges et reflets blancs, toits de tuiles canal avec faîtières, fenêtres arrondies à éventail, moulures, colonnes et balustrades, palmiers à vraies palmes, arbres et buissons feuillus, plantes tropicales, eau des piscines animée (reflets qui ondulent). Le ciel violet et rose du mode mission est gardé tout le temps (plus foncé la nuit). Trois lumières, comme les trois versions d'un même décor dans la série : **plein soleil**, **coucher de soleil** (tout devient rouge orangé) et **nuit** (bleu violet, fenêtres allumées) ; la mission passe la ville en rose et allume aussi les fenêtres. Les fenêtres allumées sont posées exactement sur les vitres (rectangulaires, arrondies ou hublots). Titres en **Baloo 2**, textes en **Fredoka** (Google Fonts, licence libre OFL).
+
+- **Qualité graphique** : motifs en 512 px, ombres douces 4096, halo et anticrénelage ×4 en *Qualité* ; motifs en 256 px, ombres douces 2048, anticrénelage ×2 en *Équilibré* (la zone d'ombre suit le joueur, calée sur la grille des texels pour éviter les bords en dents de scie et le scintillement) ; motifs en 128 px, sans ombres ni halo, moins de passants et de voitures en *Performance*.
+- **Lieux** (la ville fait environ 200 × 160 m) : plage et promenade (camion de glaces, tour des sauveteurs, volley, cabines), campus Mali-U (portique aux deux tours orange, lycée lilas au dôme bleu où l'on entre, résidence, piscine et plongeoir, radio), centre commercial « Galeries du Soleil » (atrium vitré, fontaine, 9 boutiques meublées : mode avec cabine d'essayage, chaussures, bijoux, jeux vidéo, maquillage, glacier, agence de voyages, photo, disquaire), place du Soleil (kiosque, camion de télévision, café Azur et cinéma Ciné Palace où l'on entre), villas (villa de verre avec salon au canapé rond enfoncé, bar-aquarium, fauteuil-œuf, juke-box et mezzanine ; villa rose au dôme et son jacuzzi en cœur ; maison aux fenêtres arrondies ; villa méditerranéenne), pont et île de la tour de la méchante.
+- **Intérieurs** : le toit ou le plafond du bâtiment où l'on se trouve disparaît, la caméra se rapproche et le nom du lieu s'affiche.
+- **Balises** : étoile jaune avec une colonne de lumière pour chaque anecdote (coche verte une fois lue ; la colonne s'efface de près pour ne pas barrer les façades et les écrans), balise rose « QG » avec une colonne rose pour chaque entrée secrète, flèche guide en haut de l'écran (anecdote la plus proche, puis entrée du QG et objet-portail), étoiles et losanges sur la carte, avec une légende.
+- **QG secret de l'agence**, sous la ville : salle des tubes d'arrivée, centre de commandement (écrans géants, globe, terminal de mission, ascenseur vers les 4 sorties), labo des gadgets, porte « haute sécurité » et salle des pièces à conviction (objet-portail). 4 entrées : le **casier n° 7** du lycée, la **cabine photo** de Photo Minute, le **canapé rond** de la villa de verre et le **jacuzzi en cœur** de la villa rose.
+- **Combats** : J (□) poing, K (○) pied, L (R1, maintenu) garde ; une garde levée juste avant le coup fait une parade. Combos : J J J *Triple éclair*, J J K *Talon tournoyant*, K K *Double fouetté*, J K *Uppercut paillettes*, K en l'air *Plongeon du talon*.
+- **Gadgets** (au labo, G ou L1 pour utiliser, R ou L2 pour changer) : lunettes à rayons X, sèche-cheveux grappin (vers les anneaux roses d'accroche), bottes à réaction (super saut, double saut, vol), rouge à lèvres laser, parfum endormant.
+- **Personnages** (tous inventés) : une vingtaine de personnes à qui parler (commerçants, étudiants, clients assis, vacanciers allongés, passants) et le chien Biscuit.
+- **Activités** : cabine d'essayage (changer de look), glaces au camion et chez Glaces Coco, juke-box (mélodie inventée), plongeoir qui propulse très haut, piscines où l'on peut entrer, voitures qui circulent.
+- **Vol** : avec le sac à dos *Fusée* (Mon personnage) ou les bottes à réaction, garder Espace (✕) enfoncé en l'air fait monter, jusqu'à 58 m ; les flammes sortent du sac (ou des bottes). On lâche pour redescendre.
+- **Trois voitures à conduire** : la décapotable rose (parking du campus), le coupé sport jaune (abri à côté de la villa de verre) et la berline violette (devant la villa rose). E pour monter et descendre, Maj ou R2 turbo, Espace klaxon.
+- **Petits services** : retrouver Biscuit, le chien de Mme Ortega ; apporter une glace à Jade ; récupérer les lunettes de Malik en haut de la tour des sauveteurs (compteur à côté des anecdotes).
+- **Mission** (facultative, au terminal du QG ou avec l'agente Vega) : l'objectif s'affiche en haut, sous la flèche guide, puis s'efface tout seul ; il revient à chaque sbire K.O. ou cristal brisé. 8 sbires en ville, puis le pont s'ouvre, ascenseur vitré jusqu'au sommet de la tour, 3 sbires et 3 cristaux à briser. Vie : 5 cœurs ; à K.O., retour au QG.
+- **Objet-portail** : dans la vitrine de la salle des pièces à conviction du QG. **Objet à collectionner** : la pièce d'or étoilée de Mario, tout en haut du dôme bleu du lycée (grappin ou bottes).
+- **Droits** : hommage non officiel. Aucun logo, personnage, image, musique ni police de la série : décors, personnages, gadgets et méchante ont été créés par l'équipe (mention dans les réglages).
+
+## Rick & Morty : le garage suspendu et la dimension 35-C
+
+Deux lieux dans la même scène, reliés par la soucoupe. Garage, cockpit et 35-C comptent pour **une seule visite** (un seul `rick-morty` dans `parcours.visites`). L'état propre à l'univers est rangé dans le parcours (`parcours.rm` : lieu de la soucoupe, bottes, molettes, batterie, dernière position sûre) avec l'identifiant du parcours : il est repris après un rechargement et remis à zéro pour un nouveau parcours.
+
+- **Style** : aplats doux et ombres colorées (bleu-vert dans le garage, violettes sur 35-C), traits fins presque noirs, matières peintes par le code (béton taché d'huile, montants de bois, OSB, carton, tôle usée et rivetée, roche ocre en strates avec fissures, écorce violette, tissu de siège usé, asphalte fissuré…). Titres manuscrits **Kalam** (à défaut Ink Free, puis cursive), étiquettes techniques en **Space Mono**, interface commune en **Fredoka** (Google Fonts, licence OFL). Couleurs de la charte : #16242C, #B4F53B, #84D7EA, #F9D85A, #9165B5, portail #97CE4C.
+- **Garage** : on arrive près de la porte de la maison (fermée), en 3e personne. Montants apparents, néons, établi encombré au milieu (écrans cathodiques, fioles de liquide vert, appareil démonté, étau), tableau blanc sur pieds derrière l'établi avec un schéma **inventé** de lignes temporelles qui se dédoublent, étagère et sa **guirlande** (objet-portail), rangements, congélateur, tondeuse, grande porte ouverte sur le vide.
+- **Le vide** : le garage, l'allée fissurée et un bout de maison forment un fragment qui flotte dans un vide étoilé ; des chats dérivent autour (anecdote « Les chats de Schrödinger » au bord de la pelouse). Murets invisibles au bord, et retour au dernier point sûr si l'on tombe quand même.
+- **Soucoupe** (E pour monter) : vue assise à la première personne, verrière, volant, deux cadrans, jauge de batterie, voyants, vis et câbles ; on regarde autour en glissant. **Entrée** (✕) ou clic sur le volant : décollage, portail vert, arrivée de l'autre côté (≈ 5 s ; en fondu avec « Réduire les animations »), une seule activation pendant le trajet. **E** (□) : batterie. **T** (R1) : autotest des voyants. **X** (○) : descendre.
+- **Mini-jeu « Rétablis le circuit »** : trois molettes à deux positions (Alimentation, Relais, Instruments), toutes ouvertes au départ ; tracé du circuit, état écrit en toutes lettres et compteur « x / 3 branches », dans n'importe quel ordre, sans limite de temps (touches 1, 2, 3 ou clic). À 3 : schéma *Micro-univers → Batterie → Instruments* et anecdote « Une batterie habitée », comptée une seule fois. Quitter avant la fin ramène au cockpit ; rouvrir après relit la fiche. Tout l'affichage se déduit des trois booléens (`parcours.rm.molettes`).
+- **35-C** : la soucoupe se pose sur le plateau, près du bord de la falaise. Ciel jaune, nuages verts, planète à anneaux, roche ocre en strates, rochers à œil (les yeux suivent le voyageur), Méga-Arbres violets aux fruits roses en contrebas. Les **bottes** attendent sur un rocher plat : tant qu'on ne les a pas enfilées, la descente est impossible et le HUD l'indique (« Falaise · bottes requises »). Ensuite, le chemin balisé en vert se descend (et se remonte) en marchant sur la paroi. En bas, le **Méga-Fruit** (anecdote « Le pouvoir des Méga-Graines »). La soucoupe reste sur le plateau.
+- **Objet-portail** : la guirlande de l'étagère du garage ouvre l'aiguillage commun (guidé : 1 univers ; exploration : jusqu'à 2), sans univers déjà visité, ni l'univers d'entrée, ni Rick & Morty ; poids du graphe local (RG05) : Stranger Things puis Backrooms en premier. Plus rien de disponible : retour au hall. Pas d'objet à collectionner caché ici (la fiole verte de Rick & Morty reste dans Stranger Things, l'inventaire garde 6 objets).
+- **Réglages** : éclairage *Lampes de l'atelier* ou *Éclairage de secours* (rouge), *Sons d'ambiance* à part (néons, vide, vent), plus les réglages communs.
+- **Droits** : hommage non officiel. Aucun logo, personnage, image, musique ni police de la série : garage, soucoupe, dimension 35-C, schémas et sons ont été créés par l'équipe (mention dans les réglages).
 
 ## Fin de parcours
 
@@ -142,7 +279,7 @@ Avec l'API (`api` dans `js/hall/config.js` et `js/minecraft/config.js`) :
 
 ## Brancher un nouvel univers
 
-Mario a été relié ainsi ; faire pareil pour Backrooms, Rick & Morty, Stranger Things et Totally Spies :
+Mario, Stranger Things, Backrooms, Totally Spies et Rick & Morty ont été reliés ainsi :
 
 1. Copier la page (`backrooms.html`), son CSS et son dossier `js/backrooms/` dans l'arborescence.
 2. Ajouter `backrooms: 'backrooms.html'` dans `pages` des fichiers `config.js` (hall et univers déjà là) : portails et objets-portails y mènent alors directement.
@@ -169,9 +306,13 @@ Chaque univers a perdu un objet dans un autre univers (le multivers se mélange)
 
 Pour cacher l'objet dans son univers, chaque page importe `js/commun/inventaire.js` et appelle `ajouterObjet('identifiant')` quand le joueur le ramasse, puis `rendreInventaire(élément)` pour afficher le panneau (voir `ouvrirInventaire()` dans `js/minecraft/main.js`, le CSS des classes `inv-…` est dans `css/minecraft.css`).
 
+## Le Nether (Minecraft)
+
+Le portail d'obsidienne du monde en blocs est ouvert : rester environ 2 secondes dedans fait passer dans le Nether, une deuxième dimension de même taille (64 × 64 blocs) organisée autrement. C'est une caverne fermée de netherrack : le portail de retour est au même endroit, une mer de lave occupe le centre et le pont d'une forteresse la traverse. L'objet-portail est sous l'abri de la forteresse, au bout du pont. L'anecdote sur le cri des ghasts est sur un panneau, à l'entrée du pont. Une forêt carmin et une vallée de sable des âmes complètent la caverne. On rentre par le même portail. Dans la base, le Nether est une deuxième `scene` de l'univers Minecraft.
+
 ## Qualité graphique
 
-Trois modes dans les réglages, communs au hall et aux univers : **Qualité** (tout activé : ombres, halo lumineux, haute résolution), **Équilibré** (sans ombres ni halo, moins d'herbe et de nuages) et **Performance** (textures réduites de moitié, résolution plus basse, sans anticrénelage : pour les petits PC). Le mode Performance est choisi automatiquement sur les machines très modestes ; passer en Performance ou en sortir recharge la page en gardant la position du joueur.
+Trois modes dans les réglages, communs au hall et aux univers : **Qualité** (tout activé : ombres, halo lumineux, haute résolution), **Équilibré** (sans ombres ni halo, moins d'herbe et de nuages) et **Performance** (textures réduites de moitié, résolution plus basse, sans anticrénelage : pour les petits PC). Au lancement du jeu (nouvel onglet ou nouvelle visite), la qualité repart sur **Équilibré** ; ensuite, le choix du joueur est gardé d'une page à l'autre. Passer en Performance ou en sortir recharge la page en gardant la position du joueur.
 
 Dans Stranger Things, la ville est découpée en carrés de 48 m : seuls les carrés dans le champ de la caméra et dans la distance d'affichage (260 m en Qualité, 180 m en Équilibré, 120 m en Performance, cachée par le brouillard) sont dessinés. Les arbres passent en version simplifiée au loin, les passants lointains ne sont plus animés, les lampadaires éclairent le sol par des halos peints au lieu de vraies lumières, et les ombres sont recalculées toutes les 2 ou 3 images. Si l'image met trop de temps à sortir, la résolution baisse un peu toute seule, puis remonte quand ça va mieux (`cull()` et `resolutionDynamique()` dans `js/stranger-things/main.js`).
 
@@ -191,6 +332,38 @@ HTML5, CSS3, JavaScript (modules ES), Three.js 0.170 (WebGL), JSON, SQL (MySQL).
 - **Hawkins en blocs** : [Engadget : Stranger Things débarque dans Minecraft (27/10/2017)](https://www.engadget.com/2017/10/27/stranger-things-invades-minecraft-skin-packs/) · [Neowin : le pack de skins Stranger Things est disponible](https://www.neowin.net/news/stranger-things-skin-pack-now-available-for-minecraft/)
 - **Retrouver un monde parmi des milliards** : [PC Gamer : le monde de pack.png a été retrouvé](https://www.pcgamer.com/the-iconic-minecraft-world-of-the-packpng-image-has-been-found) · [Wikipédia (en) : Minecraft@Home](https://en.wikipedia.org/wiki/Minecraft@Home)
 - **Minceraft, le code secret de Notch** : [Guinness World Records : écran titre de Minecraft le plus rare](https://guinnessworldrecords.com/world-records/384818-rarest-minecraft-title-screen) · [Twinfinite : faits méconnus sur Minecraft (Minceraft)](https://twinfinite.net/features/facts-you-didnt-know-about-minecraft/)
+
+## Sources des anecdotes Backrooms
+
+- **Une légende née sur un forum** : [Wikipédia (en) : The Backrooms](https://en.wikipedia.org/wiki/The_Backrooms) · [Vice : comment une photo de bureau est devenue un croque-mitaine d’Internet](https://www.vice.com/en/article/is-the-backrooms-real)
+- **Une fausse cassette, un vrai phénomène** : [Wikipédia (en) : The Backrooms](https://en.wikipedia.org/wiki/The_Backrooms) · [Rotten Tomatoes : tout ce qu’on sait sur le film Backrooms](https://editorial.rottentomatoes.com/article/everything-we-know-about-backrooms/)
+- **Le bourdonnement des néons** : [Make: pourquoi les néons bourdonnent-ils ?](https://makezine.com/article/maker-news/ask-make-why-do-flourescent-lights/) · [Wikipédia (en) : lampes fluorescentes et santé](https://en.wikipedia.org/wiki/Fluorescent_lamps_and_health)
+- **La vraie pièce jaune** : [Wikipédia (en) : The Backrooms](https://en.wikipedia.org/wiki/The_Backrooms) · [Boing Boing : la photo d’origine identifiée à Oshkosh](https://boingboing.net/2024/05/30/original-backrooms-photo-of-yellowing-office-dungeon-finally-identified-as-oshkosh-hobbytown.html) · [PBS Wisconsin](https://pbswisconsin.org/article/how-a-furniture-store-in-oshkosh-became-a-portal-to-another-dimension/)
+- **Trois fois la Terre** : [Wikipédia (en) : The Backrooms](https://en.wikipedia.org/wiki/The_Backrooms)
+- **Le noclip officiel de Minecraft** : [Minecraft Wiki : la mise à jour 1.8](https://minecraft.miraheze.org/wiki/1.8_The_Bountiful_Update) · [PC Gamer : le mode Spectateur (snapshot 14w05a)](https://www.pcgamer.com/uk/minecraft-introduces-spectator-mode-in-latest-snapshot-has-sold-over-14-million-copies)
+- **L’escalier sans fin** : [Super Mario Wiki : l’escalier sans fin](https://www.mariowiki.com/Endless_stairs) · [Super Mario Wiki : « The Endless Stairs »](https://mariowiki.com/The_Endless_Stairs)
+- **Traverser les murs, version 1993** : [Doom Wiki : les codes de triche](https://doomwiki.org/wiki/IDKFA) · [Giant Bomb : le noclip](https://giantbomb.com/no-clip/3015-157/)
+- **Produit par l’équipe de Stranger Things** : [The A.V. Club](https://www.avclub.com/a24-backrooms-movie-green-lit) · [Wikipédia (en) : 21 Laps Entertainment](https://en.wikipedia.org/wiki/21_Laps_Entertainment) · [TMJ4 : plus de 200 millions de dollars](https://www.tmj4.com/original-photo-behind-backrooms-horror-film-was-taken-in-oshkosh)
+- **Un mot né en France** : [Wikipédia (en) : la liminalité](https://en.wikipedia.org/wiki/Liminality) · [Wikipédia (en) : Totally Spies!](https://en.wikipedia.org/wiki/Totally_Spies!)
+
+## Sources des anecdotes Totally Spies
+
+- **Une série née de la pop des années 2000** : [Wikipédia (en) : liste des personnages (entretien de David Michel avec WorldScreen)](https://en.wikipedia.org/wiki/List_of_Totally_Spies!_characters) · [Wikipédia (en) : Totally Spies!](https://en.wikipedia.org/wiki/Totally_Spies!)
+- **Deux rôles pour une seule voix** : [TVmaze : distribution de Totally Spies!](https://www.tvmaze.com/shows/6459/totally-spies/cast) · [The Movie Database : Totally Spies! (2001)](https://www.themoviedb.org/tv/2808)
+- **Le film qui raconte le début** : [Wikipédia (en) : Totally Spies! The Movie](https://en.wikipedia.org/wiki/Totally_Spies!_The_Movie) · [Unifrance : Totally Spies! Le film](https://www.unifrance.org/film/29727/totally-spies) · [Box Office Mojo : Totally Spies! The Movie](https://www.boxofficemojo.com/releasegroup/gr2452181509)
+- **Onze ans d’absence, puis Singapour** : [AWN : la saison 7 arrive sur Cartoon Network (2024)](https://awn.com/news/totally-spies-season-7-heads-cartoon-network-emea) · [Puremédias : tout savoir sur le retour de la série sur Gulli (2024)](https://www.ozap.com/actu/-totally-spies-date-de-diffusion-nouvelle-ville-nouveau-look-tout-savoir-sur-le-retour-de-la-serie-animee-phenomene-sur-gulli/643648) · [Banijay : la saison 7 arrive sur ITVX et POP (2025)](https://www.banijay.com/blog/2025/05/19/totally-spies-season-7-deploys-to-uks-itvx-and-pop/)
+- **Achetée en deux minutes** : [Kidscreen : Totally Spies!, lauréate 2002](https://kidscreen.com/?p=10685) · [Wikipédia (en) : Totally Spies!](https://en.wikipedia.org/wiki/Totally_Spies!) · [Banijay : les 25 ans de Totally Spies! (2026)](https://www.banijay.com/blog/2026/03/19/banijay-kids-family-serves-up-new-totally-spies-licensing-partnerships/)
+- **Des espionnes dans un monde de briques** : [Kidscreen : Totally Spies! débarque sur Roblox (2024)](https://kidscreen.com/?p=216777) · [AWN : la saison 7 arrive sur Cartoon Network (2024)](https://awn.com/news/totally-spies-season-7-heads-cartoon-network-emea)
+- **Les espionnes sur console Nintendo** : [Wikipédia (en) : Totally Spies! (jeu vidéo)](https://en.wikipedia.org/wiki/Totally_Spies!_(video_game)) · [Wikipédia (en) : Totally Spies! 2: Undercover](https://en.wikipedia.org/wiki/Totally_Spies!_2:_Undercover)
+- **Voisins de chaîne** : [Wikipédia (en) : Totally Spies!](https://en.wikipedia.org/wiki/Totally_Spies!) · [Wikipédia (en) : Rick and Morty](https://en.wikipedia.org/wiki/Rick_and_Morty) · [Cartoon Brew : la saison 7 sur Cartoon Network](https://www.cartoonbrew.com/tv/totally-spies-season-seven-cartoon-network-228245.html)
+- **Tout commence dans un centre commercial** : [Apple TV : présentation de la série](https://tv.apple.com/no/show/totally-spies/umc.cmc.3tgwbzjdxtduair62jrjvujp5) · [Wikipédia (en) : Totally Spies!](https://en.wikipedia.org/wiki/Totally_Spies!)
+- **Le poudrier qui téléphone** : [Puremédias : tout savoir sur le retour de la série sur Gulli (2024)](https://www.ozap.com/actu/-totally-spies-date-de-diffusion-nouvelle-ville-nouveau-look-tout-savoir-sur-le-retour-de-la-serie-animee-phenomene-sur-gulli/643648) · [Apple : présentation du premier iPhone (2007)](https://www.apple.com/newsroom/2007/01/09Apple-Reinvents-the-Phone-with-iPhone/)
+
+## Sources des anecdotes Rick & Morty
+
+- **Les chats de Schrödinger** : [Adult Swim : « A Rickle in Time » (S2E1)](https://www.adultswim.com/videos/rick-and-morty/a-rickle-in-time) · [Wikipédia (en) : A Rickle in Time](https://en.wikipedia.org/wiki/A_Rickle_in_Time) · [Wikipédia : Chat de Schrödinger](https://fr.wikipedia.org/wiki/Chat_de_Schr%C3%B6dinger)
+- **Une batterie habitée** : [Script de « The Ricks Must Be Crazy » (S2E6), page 5](https://assets.scriptslug.com/live/pdf/scripts/rick-and-morty-206-the-ricks-must-be-crazy-2014.pdf#page=5) · [Wikipédia (en) : The Ricks Must Be Crazy](https://en.wikipedia.org/wiki/The_Ricks_Must_Be_Crazy)
+- **Le pouvoir des Méga-Graines** : [Transcription de « Pilot » (Rick and Morty Wiki)](https://rickandmorty.fandom.com/wiki/Pilot_%28Rick_and_Morty%29/Transcript) · [Wikipédia (en) : Pilot (Rick and Morty)](https://en.wikipedia.org/wiki/Pilot_(Rick_and_Morty))
 
 ## Sources des anecdotes Stranger Things
 

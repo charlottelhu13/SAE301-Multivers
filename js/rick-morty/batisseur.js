@@ -216,11 +216,9 @@ export function creerBatisseur(THREE, T, phys, { motifs = null, arrondi = true }
   const solide = (x0, x1, y0, y1, z0, z1, o) => phys.boite(x0, x1, y0, y1, z0, z1, o);
 
   // fusionne chaque lot en quelques maillages
-  // (seulement : liste de lots à fusionner, pour un lieu construit plus tard, à la demande)
-  function finir(scene, ombres, seulement = null){
+  function finir(scene, ombres){
     const groupes = {};
     for (const [nom, l] of Object.entries(lots)) {
-      if (seulement && !seulement.includes(nom)) continue;
       const g = new THREE.Group(); g.name = nom; groupes[nom] = g; scene.add(g);
       const ombre = ombres && !/^(plafond|ciel|loin)/.test(nom), recoit = ombres && !/^(ciel|loin)/.test(nom);
       for (const kind of ['toon', 'lum', 'verre', 'contour', 'panneau']) {

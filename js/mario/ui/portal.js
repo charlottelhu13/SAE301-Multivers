@@ -36,7 +36,6 @@ export function partir(slug){
   $('#warp').style.setProperty('--c', slug === 'hall' ? '#ffffff' : uni(slug).couleur);
   warp = { t: 0, slug, y: P.pos.y };
   if (slug !== 'hall') { parcours.dernierChoix = slug; saveParcours(); }
-  progress.pouvoirs = []; saveProgress(); // on quitte Mario : les pouvoirs restent ici
   sfx('warp');
   announce(CONFIG.pages[slug] ? `Téléportation vers ${uni(slug).nom}…` : 'Retour à l’île principale.');
   window.dispatchEvent(new CustomEvent('multivers:portail', { detail: { depuis: SLUG, slug, mode: parcours.mode, densite: parcours.densite } }));

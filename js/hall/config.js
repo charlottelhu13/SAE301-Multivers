@@ -15,5 +15,5 @@ export const UNIVERS = [
 export const CONFIG = {
   api: null,               // ex. '/api' : fin de parcours envoyée à POST /parcours/{id}/terminer, comparaison via GET /stats/entrees
   redirection: false, url: (slug, mode = 'guide', densite = 'essentiel') => `univers.php?slug=${encodeURIComponent(slug)}&mode=${mode}&densite=${densite}`,
-  pages: { minecraft: 'minecraft.html', mario: 'mario.html', 'stranger-things': 'stranger-things.html' }   // univers déjà construits : le portail y mène directement
+  pages: { minecraft: 'minecraft.html', mario: 'mario.html', 'stranger-things': 'stranger-things.html', backrooms: 'backrooms.html', 'totally-spies': 'totally-spies.html', 'rick-morty': 'rick-morty.html' }   // univers déjà construits : le portail y mène directement
 };

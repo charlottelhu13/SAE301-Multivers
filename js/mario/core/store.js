@@ -15,7 +15,9 @@ prefs.reduce ??= matchMedia('(prefers-reduced-motion: reduce)').matches;
 // graphismes communs à tout le site : « qualite », « equilibre » (ancien « économe »), « performance » (petites configs)
 export const QNOM = { qualite: 'Qualité', equilibre: 'Équilibré', performance: 'Performance' };
 const faible = (navigator.deviceMemory || 8) <= 2 || (navigator.hardwareConcurrency || 8) <= 2;
-prefs.quality = QNOM[prefs.quality] ? prefs.quality : prefs.quality === 'haute' ? 'qualite' : prefs.quality === 'basse' ? 'equilibre' : faible ? 'performance' : 'qualite';
+// lancement du jeu (nouvel onglet ou nouvelle visite) : qualité Équilibré ; ensuite, le choix du joueur est gardé d'une page à l'autre
+try { if (!sessionStorage.getItem('multivers-qualite')) { sessionStorage.setItem('multivers-qualite', '1'); prefs.quality = 'equilibre'; delete prefs.qualiteDefaut; localStorage.setItem('multivers-hall', JSON.stringify({ ...JSON.parse(localStorage.getItem('multivers-hall') || '{}'), quality: 'equilibre' })); } } catch (e) {}
+prefs.quality = QNOM[prefs.quality] ? prefs.quality : prefs.quality === 'haute' ? 'qualite' : prefs.quality === 'basse' ? 'equilibre' : faible ? 'performance' : 'equilibre';
 export const PERF = prefs.quality === 'performance';   // fixé au chargement : textures réduites, sans anticrénelage
 export const TQ = PERF ? 0.5 : 1;
 prefs.amb = ['jour', 'aurore', 'nuit'].includes(prefs.amb) ? prefs.amb : 'jour';
@@ -54,7 +56,8 @@ saveParcours();
 /* ---------- progression dans l'univers Mario ---------- */
 let prog = read('multivers-mario', null);
 if (!prog || prog.parcours !== parcours.id) prog = { parcours: parcours.id, lunes: [], pouvoirs: [], pieces: 0, ramassees: [], blocs: [] };
-else if (precedent && precedent !== SLUG) prog.pouvoirs = []; // les pouvoirs restent dans Mario : on les perd en changeant d'univers
+// les pouvoirs trouvés restent acquis pour tout le parcours : on les retrouve en revenant dans Mario
+void precedent;
 export const progress = prog;
 export const saveProgress = () => write('multivers-mario', progress);
 
