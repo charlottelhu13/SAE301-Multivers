@@ -1,852 +1,470 @@
 {
-  "univers": {
-    "slug": "totally-spies",
-    "nom": "Totally Spies",
-    "couleur": "#e22384",
-    "sous": "Missions, gadgets et alarmes"
+ "univers": {
+  "slug": "totally-spies",
+  "nom": "Totally Spies",
+  "couleur": "#ff5fb3",
+  "sous": "QG du WOOHP"
+ },
+ "scene": {
+  "titre": "Beverly Hills et le QG secret",
+  "description": "Une ville chic et ensoleillée de Californie : plage, campus au bord de l’océan, centre commercial aux boutiques meublées, place du Soleil, café, cinéma, villas. Sous le campus, un QG secret d’agence d’espionnage avec ses écrans géants et son labo de gadgets ; au large, la tour d’une savante folle."
+ },
+ "points": [
+  {
+   "id": "p-kiosque",
+   "type": "anecdote",
+   "modele": "kiosque",
+   "libelle": "Kiosque à journaux",
+   "texte_alt": "Kiosque hexagonal couvert de magazines sur la place du Soleil : quiz sur l’idée de départ de la série",
+   "x": -2,
+   "z": 35.8
   },
-  "scene": {
-    "titre": "Boulevard des Espionnes",
-    "description": "Une ville ensoleillée au bord de la mer : un grand boulevard bordé de palmiers, un centre commercial, une villa avec piscine, une rue de boutiques dont on saute de toit en toit, l’Agence et son couloir à lasers, un laboratoire surveillé par des caméras, une antenne sur la colline et un port. Six contacts confient chacun une mission ; chaque mission réussie donne un gadget. Douze gadgets sont à trouver. Au bout du ponton, un objet venu d’un autre univers attend qu’on le touche."
+  {
+   "id": "p-micro",
+   "type": "anecdote",
+   "modele": "radio",
+   "libelle": "Radio du campus",
+   "texte_alt": "Petite cabine vitrée avec un micro et un panneau « ON AIR », au bord du campus : anecdote sur les voix françaises",
+   "x": -3.6,
+   "z": 10.5
   },
-  "points": [
-    {
-      "id": "p-panneau",
-      "type": "anecdote",
-      "modele": "panneau",
-      "libelle": "Panneau du boulevard",
-      "texte_alt": "Panneau près du point d’arrivée : quiz sur les voix françaises de la série",
-      "x": 4.5,
-      "z": 31,
-      "face": 0.2
-    },
-    {
-      "id": "p-poudrier",
-      "type": "anecdote",
-      "modele": "poudrier",
-      "libelle": "Poudrier oublié sur un banc",
-      "texte_alt": "Un poudrier rose posé sur un banc : on peut l’ouvrir, il cache un message",
-      "x": -5,
-      "z": 14.5,
-      "face": 0.6
-    },
-    {
-      "id": "p-terminal",
-      "type": "anecdote",
-      "modele": "terminal",
-      "libelle": "Terminal de l’Agence",
-      "texte_alt": "Un terminal devant l’Agence : on peut lancer un diagnostic sur une ancienne intelligence artificielle",
-      "x": 11.5,
-      "z": -9,
-      "face": -0.6
-    },
-    {
-      "id": "p-affiche",
-      "type": "anecdote",
-      "modele": "affiche",
-      "libelle": "Affiche du centre commercial",
-      "texte_alt": "Grande affiche à côté du centre commercial : avant et après, de Beverly Hills en 2001 à Singapour en 2024",
-      "x": -11.5,
-      "z": 9.5,
-      "face": 1.2
-    },
-    {
-      "id": "p-boite",
-      "type": "anecdote",
-      "modele": "boite",
-      "libelle": "Boîte aux lettres des voyageurs",
-      "texte_alt": "Boîte aux lettres devant l’Agence : une lettre différente selon l’univers par lequel on est entré",
-      "x": 6,
-      "z": -26.5,
-      "face": 0
-    },
-    {
-      "id": "p-objet",
-      "type": "portail",
-      "modele": "objet",
-      "libelle": "Objet étrange",
-      "texte_alt": "Un objet venu d’un autre univers, au bout du ponton",
-      "x": 0,
-      "y": 0.55,
-      "z": 63.5
-    }
-  ],
-  "anecdotes": [
-    {
-      "id": "ts-voix",
-      "point": "p-panneau",
-      "univers_entree": null,
-      "type": "quiz",
-      "densite": "essentiel",
-      "priorite": 1,
-      "titre": "Une voix pour deux ennemies",
-      "consigne": null,
-      "contenu": "Dans la version française, Sam est doublée par Claire Guyot, Clover par Fily Keita et Alex par Céline Mauge. Détail que peu de fans remarquent : Céline Mauge prête aussi sa voix à Mandy, la rivale des trois espionnes au lycée. La gentille et la peste de la série parlent donc avec la même voix.",
-      "donnees_interaction": {
-        "question": "Dans la version française, quelle comédienne double à la fois Alex et sa rivale Mandy ?",
-        "choix": [
-          "Céline Mauge",
-          "Claire Guyot",
-          "Fily Keita",
-          "Laura Préjean"
-        ],
-        "bonne": 0
-      },
-      "sources": [
-        {
-          "titre": "Wikipédia (en) : Totally Spies!",
-          "url": "https://en.wikipedia.org/wiki/Totally_Spies!"
-        },
-        {
-          "titre": "Allociné : Totally Spies! (distribution)",
-          "url": "https://www.allocine.fr/series/ficheserie_gen_cserie=4580.html"
-        }
-      ],
-      "actif": true
-    },
-    {
-      "id": "ts-groupe",
-      "point": "p-poudrier",
-      "univers_entree": null,
-      "type": "objet",
-      "densite": "essentiel",
-      "priorite": 2,
-      "titre": "Le groupe de musique qui n’a jamais existé",
-      "consigne": "Un poudrier rose est resté sur le banc. Il y a peut-être un message dedans…",
-      "contenu": "Le message caché dans le poudrier raconte un projet oublié : pendant la diffusion, la société qui gérait les produits dérivés voulait faire des Totally Spies un vrai groupe de musique. Son directeur général, Dirk Fabarius, expliquait vouloir sortir tout un album et promouvoir les trois espionnes comme un groupe réel. L’idée n’a jamais abouti, et la série a été mise en avant par d’autres produits.",
-      "donnees_interaction": {
-        "action": "Ouvrir le poudrier"
-      },
-      "sources": [
-        {
-          "titre": "Wikipédia (en) : Totally Spies!",
-          "url": "https://en.wikipedia.org/wiki/Totally_Spies!"
-        }
-      ],
-      "actif": true
-    },
-    {
-      "id": "ts-gladis",
-      "point": "p-terminal",
-      "univers_entree": null,
-      "type": "objet",
-      "densite": "riche",
-      "priorite": 3,
-      "titre": "L’intelligence artificielle mise au recyclage",
-      "consigne": "Un vieux terminal de l’Agence clignote. Un programme oublié tourne encore dessus.",
-      "contenu": "Diagnostic terminé : le programme s’appelait G.L.A.D.I.S., l’ordinateur qui fournissait les gadgets dans les saisons 3 et 4 (doublé en français par Laura Préjean). Les fans ne l’aimaient pas : il a été retiré de la série au début de la saison 5, presque uniquement à cause de leurs plaintes. Dans l’histoire, Jerry l’envoie au centre de recyclage de l’agence.",
-      "donnees_interaction": {
-        "action": "Lancer le diagnostic"
-      },
-      "sources": [
-        {
-          "titre": "Wikipédia (miroir IPFS) : Totally Spies!, G.L.A.D.I.S. et la distribution française",
-          "url": "https://ipfs.ssi.eecc.de/ipns/en.wikipedia-on-ipfs.org/wiki/Totally_Spies!"
-        },
-        {
-          "titre": "Wikipédia (en) : Totally Spies!",
-          "url": "https://en.wikipedia.org/wiki/Totally_Spies!"
-        }
-      ],
-      "actif": true
-    },
-    {
-      "id": "ts-singapour",
-      "point": "p-affiche",
-      "univers_entree": null,
-      "type": "avant_apres",
-      "densite": "riche",
-      "priorite": 4,
-      "titre": "De Beverly Hills à Singapour",
-      "consigne": null,
-      "contenu": "Après onze ans d’absence, la série revient le 12 mai 2024 sur Gulli avec une saison 7. Les trois espionnes quittent Beverly Hills pour Singapour, et on aperçoit dans les épisodes des lieux réels de la ville comme Marina Bay Sands ou la grande roue Singapore Flyer. L’agence a aussi une nouvelle patronne : Zerlina, la fille de Jerry.",
-      "donnees_interaction": {
-        "avant": {
-          "titre": "2001 · Beverly Hills",
-          "texte": "Lycée, centre commercial, villas : les espionnes vivent en Californie et Jerry dirige l’agence."
-        },
-        "apres": {
-          "titre": "2024 · Singapour",
-          "texte": "Saison 7 sur Gulli : nouvelle ville, université, et Zerlina, la fille de Jerry, à la tête de l’agence."
-        }
-      },
-      "sources": [
-        {
-          "titre": "Ozap : le retour de Totally Spies sur Gulli (nouvelle ville, nouveau look)",
-          "url": "https://www.ozap.com/actu/-totally-spies-date-de-diffusion-nouvelle-ville-nouveau-look-tout-savoir-sur-le-retour-de-la-serie-animee-phenomene-sur-gulli/643648"
-        },
-        {
-          "titre": "Mothership : des lieux de Singapour dans la saison 7",
-          "url": "https://mothership.sg/2024/05/totally-spies-singapore"
-        },
-        {
-          "titre": "Wikipédia (en) : Totally Spies!",
-          "url": "https://en.wikipedia.org/wiki/Totally_Spies!"
-        }
-      ],
-      "actif": true
-    },
-    {
-      "id": "ts-tf1",
-      "point": "p-boite",
-      "univers_entree": "totally-spies",
-      "type": "texte",
-      "densite": "essentiel",
-      "priorite": 0,
-      "titre": "Achetée en deux minutes",
-      "consigne": null,
-      "contenu": "Tu as commencé ton voyage ici même. Bon choix : selon Vincent Chalvon-Demersay, cocréateur de la série avec David Michel, TF1 a acheté Totally Spies! « en deux minutes chrono ». En avril 2002, la série finissait première en France chez les 4-14 ans, filles et garçons confondus.",
-      "donnees_interaction": {},
-      "sources": [
-        {
-          "titre": "Kidscreen (juillet 2002) : Totally Spies!, lauréat catégorie filles",
-          "url": "https://kidscreen.com/?p=10685"
-        }
-      ],
-      "actif": true
-    },
-    {
-      "id": "ts-consoles",
-      "point": "p-boite",
-      "univers_entree": "mario",
-      "type": "texte",
-      "densite": "essentiel",
-      "priorite": 0,
-      "titre": "Des espionnes sur consoles Nintendo",
-      "consigne": null,
-      "contenu": "Tu arrives du royaume de Mario ? Les espionnes ont eu leurs jeux sur Game Boy Advance et DS, comme Totally Spies! 2 : Undercover, un party-game de 25 niveaux avec des mini-jeux d’infiltration et de course. Après une dernière apparition sur Wii et DS en 2008, il a fallu attendre 2024 et Totally Spies! Cyber Mission pour les revoir sur consoles.",
-      "donnees_interaction": {},
-      "sources": [
-        {
-          "titre": "Jeuxvideo.com : test de Totally Spies! 2 : Undercover",
-          "url": "https://www.jeuxvideo.com/jeux/jeu-64821/"
-        },
-        {
-          "titre": "Journal du Geek : un nouveau jeu vidéo Totally Spies (mai 2024)",
-          "url": "https://www.journaldugeek.com/2024/05/23/totally-spies-la-nouvelle-serie-saccompagnera-bientot-dun-jeu-video/"
-        }
-      ],
-      "actif": true
-    },
-    {
-      "id": "ts-demenage",
-      "point": "p-boite",
-      "univers_entree": "tomodachi",
-      "type": "texte",
-      "densite": "essentiel",
-      "priorite": 0,
-      "titre": "Elles aussi ont déménagé",
-      "consigne": null,
-      "contenu": "Tu viens de l’île de l’amitié, où les habitants ont quitté leur immeuble pour des maisons ? Les espionnes aussi ont déménagé : dans la saison 7, elles quittent les villas de Beverly Hills pour les tours de Singapour, une ville présentée comme un symbole de modernité et de protection de l’environnement.",
-      "donnees_interaction": {},
-      "sources": [
-        {
-          "titre": "VL Media : on regarde ou pas la nouvelle saison sur Gulli ?",
-          "url": "https://vl-media.fr/on-regarde-ou-pas-la-nouvelle-saison-des-totally-spies-sur-gulli/"
-        }
-      ],
-      "actif": true
-    },
-    {
-      "id": "ts-roblox",
-      "point": "p-boite",
-      "univers_entree": "minecraft",
-      "type": "texte",
-      "densite": "essentiel",
-      "priorite": 0,
-      "titre": "Une mission dans un monde de blocs",
-      "consigne": null,
-      "contenu": "Venu d’un monde de blocs ? Les espionnes en ont visité un aussi : pour la saison 7, un événement Totally Spies a été organisé sur Roblox, où il fallait soigner son timing et ses mouvements pour devenir une espionne acrobate et gagner un objet aux couleurs de la série.",
-      "donnees_interaction": {},
-      "sources": [
-        {
-          "titre": "Animation Magazine : la saison 7 sur Cartoon Network et des aventures sur Roblox",
-          "url": "https://animationmagazine.net/2024/11/totally-spies-s7-sets-cartoon-network-emea-premiere-roblox-adventures"
-        }
-      ],
-      "actif": true
-    },
-    {
-      "id": "ts-mystery",
-      "point": "p-boite",
-      "univers_entree": "backrooms",
-      "type": "texte",
-      "densite": "essentiel",
-      "priorite": 0,
-      "titre": "Un chasseur de paranormal chez les espionnes",
-      "consigne": null,
-      "contenu": "Tu sors des couloirs jaunes ? Le paranormal, ça se partage : dans l’épisode « Totally Mystery Much? » (saison 5), les espionnes travaillent avec Martin Mystère, chasseur de monstres d’une autre série du même studio. Sa patronne et Jerry y flirtent entre deux hologrammes.",
-      "donnees_interaction": {},
-      "sources": [
-        {
-          "titre": "Wikipédia (en) : Martin Mystery (épisode crossover)",
-          "url": "https://en.wikipedia.org/wiki/Martin_Mystery"
-        }
-      ],
-      "actif": true
-    },
-    {
-      "id": "ts-spiez",
-      "point": "p-boite",
-      "univers_entree": "stranger-things",
-      "type": "texte",
-      "densite": "essentiel",
-      "priorite": 0,
-      "titre": "Une bande d’enfants espions",
-      "consigne": null,
-      "contenu": "Tu arrives de Hawkins et de sa bande d’enfants ? La série a eu sa propre bande : The Amazing Spiez! (SpieZ! Nouvelle Génération), suite dérivée avec quatre frères et sœurs de dix ans recrutés par la même agence. Détail jamais dit dans la série : la famille habite à Toronto, au Canada.",
-      "donnees_interaction": {},
-      "sources": [
-        {
-          "titre": "Animation Magazine : Marathon présente The Amazing Spiez",
-          "url": "https://animationmagazine.net/?p=8496"
-        },
-        {
-          "titre": "TV Tropes : The Amazing Spiez!",
-          "url": "https://tvtropes.org/pmwiki/pmwiki.php/WesternAnimation/TheAmazingSpiez"
-        }
-      ],
-      "actif": true
-    },
-    {
-      "id": "ts-ipcress",
-      "point": "p-boite",
-      "univers_entree": "rick-morty",
-      "type": "texte",
-      "densite": "essentiel",
-      "priorite": 0,
-      "titre": "Une agence au nom qui sonne familier",
-      "consigne": null,
-      "contenu": "Fan de clins d’œil ? Le nom de l’agence, WOOHP (prononcé comme « whoop »), ressemble beaucoup à WOOC(P), l’employeur du héros des romans d’espionnage de Len Deighton, dont Ipcress, danger immédiat. Et dans un épisode, un méchant déguisé en Jerry appelle Alex « Farrah », comme l’actrice de Drôles de Dames.",
-      "donnees_interaction": {},
-      "sources": [
-        {
-          "titre": "TV Tropes : clins d’œil dans Totally Spies!",
-          "url": "https://www.tvtropes.org/pmwiki/pmwiki.php/ShoutOut/TotallySpies"
-        }
-      ],
-      "actif": true
-    }
-  ],
-  "gadgets": [
-    {
-      "id": "g-nova",
-      "nom": "Rouge à lèvres laser",
-      "modele": "rouge",
-      "indice": "Agente Nova s’est fait voler une puce : elle est au fond du couloir à lasers.",
-      "condition": "contact:nova",
-      "x": 0,
-      "y": 0,
-      "z": 0,
-      "couleur": "#e22384",
-      "fait": {
-        "titre": "Record de longévité",
-        "texte": "En 2008, avec cinq saisons et 130 épisodes de 26 minutes, Totally Spies! était présentée comme la série animée française qui avait duré le plus longtemps.",
-        "sources": [
-          {
-            "titre": "World Screen (TV Kids, janvier 2008) : fiche Totally Spies!",
-            "url": "https://worldscreen.com/?p=91645"
-          }
-        ]
-      }
-    },
-    {
-      "id": "g-kai",
-      "nom": "Lunettes à rayons X",
-      "modele": "lunettes",
-      "indice": "Kai a besoin d’un déguisement. La boutique du centre commercial en vend.",
-      "condition": "contact:kai",
-      "x": 0,
-      "y": 0,
-      "z": 0,
-      "couleur": "#f7e528",
-      "fait": {
-        "titre": "Une première à Versailles",
-        "texte": "En 2013, la série revient pour une saison 6, lancée lors d’un événement organisé au château de Versailles.",
-        "sources": [
-          {
-            "titre": "Wikipédia (en) : liste des épisodes de Totally Spies!",
-            "url": "https://en.wikipedia.org/wiki/List_of_Totally_Spies!_episodes"
-          }
-        ]
-      }
-    },
-    {
-      "id": "g-lina",
-      "nom": "Sèche-cheveux grappin",
-      "modele": "sechoir",
-      "indice": "La Dre Lina veut qu’on coupe les trois caméras piratées du laboratoire, en arrivant par derrière.",
-      "condition": "contact:lina",
-      "x": 0,
-      "y": 0,
-      "z": 0,
-      "couleur": "#55873a",
-      "fait": {
-        "titre": "Avant-première au Grand Rex",
-        "texte": "Le film Totally Spies! (2009), qui raconte comment les trois filles sont devenues espionnes, a eu sa première mondiale au Grand Rex de Paris le 28 juin 2009, avant de sortir dans 272 salles le 22 juillet.",
-        "sources": [
-          {
-            "titre": "Wikipédia (en) : Totally Spies! The Movie",
-            "url": "https://en.wikipedia.org/wiki/Totally_Spies!_The_Movie"
-          }
-        ]
-      }
-    },
-    {
-      "id": "g-rio",
-      "nom": "Poudrier communicateur",
-      "modele": "poudrier",
-      "indice": "Rio est un témoin à protéger. Escorte-le jusqu’au van de l’Agence, devant le bâtiment.",
-      "condition": "contact:rio",
-      "x": 0,
-      "y": 0,
-      "z": 0,
-      "couleur": "#fe98c1",
-      "fait": {
-        "titre": "Un film qui n’a pas fait le plein",
-        "texte": "Le film de 2009 a rapporté environ 572 000 dollars lors de son premier week-end en France, à la 9e place du box-office. Il a été considéré comme une déception commerciale.",
-        "sources": [
-          {
-            "titre": "Wikipédia (en) : Totally Spies! The Movie",
-            "url": "https://en.wikipedia.org/wiki/Totally_Spies!_The_Movie"
-          },
-          {
-            "titre": "Box Office Mojo : Totally Spies! The Movie",
-            "url": "https://www.boxofficemojo.com/title/tt1042916"
-          }
-        ]
-      }
-    },
-    {
-      "id": "g-chloe",
-      "nom": "Parfum endormant",
-      "modele": "parfum",
-      "indice": "Chloé a perdu son sac sur les toits de la rue des boutiques.",
-      "condition": "contact:chloe",
-      "x": 0,
-      "y": 0,
-      "z": 0,
-      "couleur": "#c96bff",
-      "fait": {
-        "titre": "Du rock canadien au générique",
-        "texte": "Le générique de début et de fin du film Totally Spies! (2009) est la chanson « Gold Guns Girls » du groupe de rock canadien Metric.",
-        "sources": [
-          {
-            "titre": "Wikipédia (en, archive) : Totally Spies! The Movie",
-            "url": "https://kaweah.freedombox.rocks/kiwix/wikipedia_en_all_maxi_2023-10/Totally_Spies!_The_Movie"
-          }
-        ]
-      }
-    },
-    {
-      "id": "g-max",
-      "nom": "Montre-ordinateur",
-      "modele": "montre",
-      "indice": "Max a besoin d’un code d’accès. Agente Nova l’a, devant l’Agence.",
-      "condition": "contact:max",
-      "x": 0,
-      "y": 0,
-      "z": 0,
-      "couleur": "#3fb6e8",
-      "fait": {
-        "titre": "La voix de Jerry",
-        "texte": "En français, Jerry, le fondateur de l’agence, est doublé par Jean-Claude Donda. En anglais, il a eu deux voix : Jess Harnell pour les saisons 1 et 2, puis Adrian Truss.",
-        "sources": [
-          {
-            "titre": "Wikipédia (en) : Totally Spies!",
-            "url": "https://en.wikipedia.org/wiki/Totally_Spies!"
-          }
-        ]
-      }
-    },
-    {
-      "id": "g-agence",
-      "nom": "Talons-ressorts",
-      "modele": "talon",
-      "indice": "Un escalier de secours grimpe le long de l’Agence, côté est, jusqu’au toit.",
-      "condition": "toujours",
-      "x": 0,
-      "y": 7.8,
-      "z": -36,
-      "couleur": "#e22384",
-      "fait": {
-        "titre": "Un mélange de comédie et d’action",
-        "texte": "En 2002, Vincent Chalvon-Demersay décrivait la série comme un vrai mélange de comédie et d’action, un équilibre que beaucoup de producteurs cherchent sans le trouver. Elle était présentée comme la rencontre de Clueless et de Drôles de Dames.",
-        "sources": [
-          {
-            "titre": "Kidscreen (juillet 2002) : Totally Spies!, lauréat catégorie filles",
-            "url": "https://kidscreen.com/?p=10685"
-          }
-        ]
-      }
-    },
-    {
-      "id": "g-antenne",
-      "nom": "Boucles d’oreilles micro",
-      "modele": "boucles",
-      "indice": "En haut de l’antenne de l’Agence, sur la colline à l’est.",
-      "condition": "toujours",
-      "x": 24,
-      "y": 13.7,
-      "z": -8,
-      "couleur": "#f7e528",
-      "fait": {
-        "titre": "Inspirée par les mangas pour filles",
-        "texte": "La série s’inspire de l’animation japonaise, en particulier des mangas pour filles (shōjo). Sa suite dérivée, The Amazing Spiez!, s’inspire aussi des comics américains.",
-        "sources": [
-          {
-            "titre": "TV Tropes : The Amazing Spiez!",
-            "url": "https://tvtropes.org/pmwiki/pmwiki.php/WesternAnimation/TheAmazingSpiez"
-          },
-          {
-            "titre": "Wikipédia (en) : Totally Spies!",
-            "url": "https://en.wikipedia.org/wiki/Totally_Spies!"
-          }
-        ]
-      }
-    },
-    {
-      "id": "g-phare",
-      "nom": "Rouge à lèvres grappin",
-      "modele": "rouge",
-      "indice": "Au port, tout en haut du phare. Les caisses aident à grimper.",
-      "condition": "toujours",
-      "x": 14,
-      "y": 7.2,
-      "z": 50,
-      "couleur": "#fe98c1",
-      "fait": {
-        "titre": "Une adaptation avec de vrais acteurs",
-        "texte": "En 2024, une série avec de vrais acteurs est annoncée, produite notamment par l’acteur Will Ferrell, en développement avec Amazon MGM Studios. Le dessin animé, lui, a été diffusé dans plus de 220 territoires.",
-        "sources": [
-          {
-            "titre": "L’Éclaireur Fnac : Will Ferrell va produire une série live-action (juin 2024)",
-            "url": "https://leclaireur.fnac.com/article/492919-totally-spies-will-ferrell-va-produire-une-serie-live-action-de-la-saga-culte/"
-          }
-        ]
-      }
-    },
-    {
-      "id": "g-toits",
-      "nom": "Sac à main parachute",
-      "modele": "sac",
-      "indice": "Tout en haut de la rue des boutiques : on y saute de toit en toit.",
-      "condition": "toujours",
-      "x": -19.5,
-      "y": 9.0,
-      "z": 31.2,
-      "couleur": "#55873a",
-      "fait": {
-        "titre": "Le premier film tiré d’une série TFOU",
-        "texte": "Le film de 2009 est le premier long-métrage au cinéma adapté d’une série animée de TFOU, la case jeunesse de TF1. C’est une coproduction franco-italienne.",
-        "sources": [
-          {
-            "titre": "Wikipédia (en, 2026) : Totally Spies! The Movie",
-            "url": "https://wiki.krisyotam.com/content/wikipedia_en_all_nopic_2026-03/Totally_Spies!_The_Movie"
-          },
-          {
-            "titre": "Wikipédia (en) : Totally Spies! The Movie",
-            "url": "https://en.wikipedia.org/wiki/Totally_Spies!_The_Movie"
-          }
-        ]
-      }
-    },
-    {
-      "id": "g-diamants",
-      "nom": "Bracelet aimanté",
-      "modele": "bracelet",
-      "indice": "Ramasse 30 diamants dans la ville : un gadget apparaîtra au rond-point.",
-      "condition": "pieces:30",
-      "x": 0,
-      "y": 3.8,
-      "z": 0,
-      "couleur": "#3fb6e8",
-      "fait": {
-        "titre": "Un jeu où l’on change d’espionne",
-        "texte": "Totally Spies! Cyber Mission, développé par Balio Studio et édité par Microids, sort le 31 octobre 2024. On y passe d’une espionne à l’autre selon la situation, dans une histoire qui se déroule à Singapour.",
-        "sources": [
-          {
-            "titre": "Game Developer : Totally Spies! Cyber Mission est sorti (31 octobre 2024)",
-            "url": "https://www.gamedeveloper.com/press-release/totally-spies-cyber-mission-is-out-today"
-          }
-        ]
-      }
-    },
-    {
-      "id": "g-anecdotes",
-      "nom": "Brosse à cheveux radar",
-      "modele": "brosse",
-      "indice": "Découvre toutes les anecdotes de la ville : un gadget apparaîtra devant l’Agence.",
-      "condition": "anecdotes",
-      "x": -3,
-      "y": 1.6,
-      "z": -24,
-      "couleur": "#e22384",
-      "fait": {
-        "titre": "Une saison 8 déjà prévue",
-        "texte": "Après la saison 7, Warner Bros. Discovery confirme une saison 8, pendant qu’Amazon MGM Studios développe une adaptation en prises de vues réelles pour les jeunes adultes.",
-        "sources": [
-          {
-            "titre": "Game Developer : premier teaser de Cyber Mission (juillet 2024)",
-            "url": "https://www.gamedeveloper.com/press-release/discover-the-first-teaser-of-the-video-game-totally-spies-cyber-mission"
-          }
-        ]
-      }
-    }
-  ],
-  "contacts": [
-    {
-      "id": "nova",
-      "coiffure": "queue",
-      "nom": "Agente Nova",
-      "couleur": "#e22384",
-      "cheveux": "#2a1e3a",
-      "peau": "#c98e64",
-      "x": -2.5,
-      "z": -26.5,
-      "lunettes": true,
-      "mission": "objet",
-      "veut": "puce",
-      "donne": "code",
-      "bulle": "Un voleur a caché ma puce-mémoire au fond du couloir à lasers, à gauche de l’Agence. Ne touche surtout pas les rayons !",
-      "merci": "Ma puce ! Le voleur ne pourra plus rien en tirer. Beau travail, agent."
-    },
-    {
-      "id": "kai",
-      "coiffure": "court",
-      "nom": "Kai",
-      "couleur": "#f7e528",
-      "cheveux": "#e8c46a",
-      "peau": "#f3cfb0",
-      "x": -7.5,
-      "z": 6,
-      "mission": "tenue",
-      "veut": "lunettes",
-      "bulle": "Je dois filer un suspect au centre commercial, mais tout le monde me reconnaît. Il me faudrait des lunettes noires !",
-      "merci": "Parfait, personne ne me reconnaîtra. Merci pour le déguisement !"
-    },
-    {
-      "id": "lina",
-      "coiffure": "chignon",
-      "nom": "Dre Lina",
-      "couleur": "#55873a",
-      "cheveux": "#c9c9d6",
-      "peau": "#e9b98f",
-      "x": 10,
-      "z": -16.5,
-      "blouse": true,
-      "mission": "cameras",
-      "veut": null,
-      "bulle": "Les trois caméras de mon labo ont été piratées ! Coupe-les en arrivant par derrière, sans te faire repérer.",
-      "merci": "Les caméras sont coupées, le labo est sauvé. Merci !"
-    },
-    {
-      "id": "rio",
-      "coiffure": "pique",
-      "nom": "Rio",
-      "couleur": "#fe98c1",
-      "cheveux": "#1d1a2b",
-      "peau": "#8d5a3b",
-      "x": 10,
-      "z": 14,
-      "mission": "escorte",
-      "veut": null,
-      "bulle": "J’ai tout vu… et le voleur le sait. Tu peux m’escorter jusqu’au van de l’Agence ?",
-      "merci": "Je suis en sécurité dans le van. Merci de m’avoir protégé !"
-    },
-    {
-      "id": "chloe",
-      "coiffure": "carre",
-      "nom": "Chloé",
-      "couleur": "#c96bff",
-      "cheveux": "#3b2a4a",
-      "peau": "#f5d6c0",
-      "x": -11.5,
-      "z": 22,
-      "mission": "objet",
-      "veut": "sac",
-      "bulle": "Un pickpocket a jeté mon sac sur les toits des boutiques en s’enfuyant ! Tu peux grimper le chercher ?",
-      "merci": "Mon sac ! Il y a toutes mes affaires dedans. Merci !"
-    },
-    {
-      "id": "max",
-      "coiffure": "boucles",
-      "nom": "Max",
-      "couleur": "#3fb6e8",
-      "cheveux": "#3a2a1c",
-      "peau": "#f6d2b5",
-      "x": 6.5,
-      "z": 24,
-      "lunettes": true,
-      "mission": "code",
-      "veut": "code",
-      "aupres": "nova",
-      "bulle": "Je dois envoyer un message à l’Agence, mais il me manque le code d’accès. Agente Nova l’a, devant le bâtiment.",
-      "merci": "Le code marche, le message est parti ! Merci, collègue."
-    }
-  ],
-  "objets_ville": [
-    {
-      "id": "lunettes",
-      "nom": "Lunettes noires",
-      "prix": 8,
-      "lieu": "boutique",
-      "couleur": "#2a2233"
-    },
-    {
-      "id": "perruque",
-      "nom": "Perruque rose",
-      "prix": 6,
-      "lieu": "boutique",
-      "couleur": "#fe98c1"
-    },
-    {
-      "id": "foulard",
-      "nom": "Foulard à pois",
-      "prix": 5,
-      "lieu": "boutique",
-      "couleur": "#e22384"
-    },
-    {
-      "id": "smoothie",
-      "nom": "Smoothie fraise",
-      "prix": 3,
-      "lieu": "smoothie",
-      "couleur": "#ff6b9a"
-    },
-    {
-      "id": "mangue",
-      "nom": "Smoothie mangue",
-      "prix": 3,
-      "lieu": "smoothie",
-      "couleur": "#ffb43a"
-    },
-    {
-      "id": "code",
-      "nom": "Code d’accès de Nova",
-      "prix": 0,
-      "lieu": "nova",
-      "couleur": "#e22384"
-    },
-    {
-      "id": "puce",
-      "nom": "Puce-mémoire",
-      "prix": 0,
-      "lieu": "lasers",
-      "couleur": "#3fb6e8",
-      "x": -17,
-      "y": 1.1,
-      "z": -40.3
-    },
-    {
-      "id": "sac",
-      "nom": "Sac de Chloé",
-      "prix": 0,
-      "lieu": "toits",
-      "couleur": "#c96bff",
-      "x": -19.5,
-      "y": 7.05,
-      "z": 26.4
-    }
-  ],
-  "pouvoirs": [],
-  "univers_liste": [
-    {
-      "slug": "minecraft",
-      "nom": "Minecraft",
-      "couleur": "#5fbf3b"
-    },
-    {
-      "slug": "mario",
-      "nom": "Mario",
-      "couleur": "#e83a3a"
-    },
-    {
-      "slug": "rick-morty",
-      "nom": "Rick & Morty",
-      "couleur": "#7ee04b"
-    },
-    {
-      "slug": "backrooms",
-      "nom": "Backrooms",
-      "couleur": "#e2c85a"
-    },
-    {
-      "slug": "stranger-things",
-      "nom": "Stranger Things",
-      "couleur": "#ff7a2f"
-    },
-    {
-      "slug": "totally-spies",
-      "nom": "Totally Spies",
-      "couleur": "#e22384"
-    },
-    {
-      "slug": "tomodachi",
-      "nom": "Tomodachi Life",
-      "couleur": "#35c6d6"
-    }
-  ],
-  "liens": {
-    "minecraft": {
-      "backrooms": 0.9,
-      "stranger-things": 0.6,
-      "rick-morty": 0.55,
-      "mario": 0.5,
-      "totally-spies": 0.35
-    },
-    "mario": {
-      "minecraft": 0.9,
-      "rick-morty": 0.6,
-      "totally-spies": 0.55,
-      "stranger-things": 0.5,
-      "backrooms": 0.4
-    },
-    "backrooms": {
-      "stranger-things": 0.85,
-      "rick-morty": 0.7,
-      "minecraft": 0.6,
-      "mario": 0.35,
-      "totally-spies": 0.3
-    },
-    "stranger-things": {
-      "backrooms": 0.8,
-      "rick-morty": 0.7,
-      "minecraft": 0.55,
-      "totally-spies": 0.45,
-      "mario": 0.4
-    },
-    "rick-morty": {
-      "stranger-things": 0.75,
-      "backrooms": 0.7,
-      "minecraft": 0.65,
-      "totally-spies": 0.5,
-      "mario": 0.45
-    },
-    "totally-spies": {
-      "mario": 0.7,
-      "tomodachi": 0.7,
-      "stranger-things": 0.65,
-      "rick-morty": 0.55,
-      "minecraft": 0.5,
-      "backrooms": 0.3
-    },
-    "tomodachi": {
-      "mario": 0.8,
-      "totally-spies": 0.75,
-      "minecraft": 0.6,
-      "rick-morty": 0.5,
-      "stranger-things": 0.4,
-      "backrooms": 0.3
-    }
+  {
+   "id": "p-cinema",
+   "type": "anecdote",
+   "modele": "cinema",
+   "libelle": "Hall du Ciné Palace",
+   "texte_alt": "Affiches d’un film d’espionnes au fond du hall du cinéma : avant / après de la « fabulisation »",
+   "x": 25,
+   "z": 85.6
   },
-  "objets": {
-    "minecraft": "Un bloc d’herbe parfaitement cubique, qui n’a rien à faire ici",
-    "backrooms": "Un morceau de mur jaune qui bourdonne sous un néon",
-    "stranger-things": "Une guirlande de Noël qui clignote toute seule",
-    "rick-morty": "Un tourbillon vert qui flotte dans le vide",
-    "totally-spies": "Un poudrier rose qui cache un gadget",
-    "mario": "Une grosse pièce dorée qui tourne toute seule",
-    "tomodachi": "Un cœur rose qui bat tout seul"
+  {
+   "id": "p-agence",
+   "type": "anecdote",
+   "modele": "agence",
+   "libelle": "Agence de voyages Évasion",
+   "texte_alt": "Affiche de Singapour dans l’agence de voyages des Galeries du Soleil : quiz sur la saison 7",
+   "x": -73.4,
+   "z": 51.5
+  },
+  {
+   "id": "p-tv",
+   "type": "anecdote",
+   "modele": "ecran",
+   "libelle": "Écran géant des Galeries",
+   "texte_alt": "Grand écran sur la façade du centre commercial : anecdote sur les débuts de la série à la télévision",
+   "x": -19.4,
+   "z": 45
+  },
+  {
+   "id": "p-arcade",
+   "type": "anecdote",
+   "modele": "arcade",
+   "libelle": "Borne d’arcade de Game Zone",
+   "texte_alt": "Borne d’arcade dans la boutique de jeux vidéo des Galeries : anecdote sur un jeu en ligne",
+   "x": -52.7,
+   "z": 82.2
+  },
+  {
+   "id": "p-console",
+   "type": "anecdote",
+   "modele": "jeux",
+   "libelle": "Présentoir des consoles",
+   "texte_alt": "Présentoir de consoles portables dans la boutique Game Zone : anecdote sur les premiers jeux",
+   "x": -58,
+   "z": 77.6
+  },
+  {
+   "id": "p-antenne",
+   "type": "anecdote",
+   "modele": "camion",
+   "libelle": "Camion de la télévision",
+   "texte_alt": "Camion de télévision garé sur la place, parabole dépliée : anecdote sur les chaînes de diffusion",
+   "x": 4.4,
+   "z": 58
+  },
+  {
+   "id": "p-mall",
+   "type": "anecdote",
+   "modele": "arche",
+   "libelle": "Entrée des Galeries du Soleil",
+   "texte_alt": "Grande arche rose à l’entrée du centre commercial : anecdote sur le point de départ de la série",
+   "x": -19.6,
+   "z": 59
+  },
+  {
+   "id": "p-compoudrier",
+   "type": "anecdote",
+   "modele": "poudrier",
+   "libelle": "Poudrier géant de Beauté Pop",
+   "texte_alt": "Poudrier géant ouvert au milieu de la boutique de maquillage : anecdote sur le gadget des espionnes",
+   "x": -43,
+   "z": 78
+  },
+  {
+   "id": "p-objet",
+   "type": "portail",
+   "modele": "objet",
+   "libelle": "Objet venu d’un autre univers",
+   "texte_alt": "Vitrine des pièces à conviction du QG : un objet tombé d’un autre univers, saisi par l’agence",
+   "x": -23,
+   "z": 18
   }
+ ],
+ "anecdotes": [
+  {
+   "id": "ts-origine",
+   "point": "p-kiosque",
+   "univers_entree": null,
+   "type": "quiz",
+   "densite": "essentiel",
+   "priorite": 1,
+   "titre": "Une série née de la pop des années 2000",
+   "consigne": null,
+   "contenu": "Totally Spies! a été imaginée par deux Français, Vincent Chalvon-Demersay et David Michel, au studio parisien Marathon. Leur constat de départ : à la télévision, les séries d’action visaient presque toutes les garçons, alors que la pop culture du moment était dominée par Britney Spears et les Spice Girls. Ils ont donc inventé trois lycéennes de Beverly Hills qui sauvent le monde entre deux séances de shopping, avec un style graphique influencé par l’animation japonaise.",
+   "donnees_interaction": {
+    "question": "D’où vient l’idée de Totally Spies! ?",
+    "choix": [
+     "Du succès des girls bands et de Britney Spears",
+     "D’un manga japonais des années 1980",
+     "D’un roman d’espionnage britannique",
+     "D’une émission de télé-réalité"
+    ],
+    "bonne": 0
+   },
+   "sources": [
+    {
+     "titre": "Wikipédia (en) : liste des personnages (entretien de David Michel avec WorldScreen)",
+     "url": "https://en.wikipedia.org/wiki/List_of_Totally_Spies!_characters"
+    },
+    {
+     "titre": "Wikipédia (en) : Totally Spies!",
+     "url": "https://en.wikipedia.org/wiki/Totally_Spies!"
+    }
+   ],
+   "actif": true
+  },
+  {
+   "id": "ts-voix",
+   "point": "p-micro",
+   "univers_entree": null,
+   "type": "objet",
+   "densite": "essentiel",
+   "priorite": 2,
+   "titre": "Deux rôles pour une seule voix",
+   "consigne": "Tu as trouvé le micro de la radio du campus. Approche-toi : une histoire de voix t’attend.",
+   "contenu": "En version française, Sam est doublée par Claire Guyot, Clover par Fily Keita et Alex par Céline Mauge… qui prête aussi sa voix à Mandy, la grande rivale des trois filles au lycée. En version originale, c’est l’inverse qui se produit côté Sam : Jennifer Hale, la voix anglaise de Sam, double aussi Mandy. Quant à Jerry, le directeur de l’agence, il parle en français avec la voix de Jean-Claude Donda.",
+   "donnees_interaction": null,
+   "sources": [
+    {
+     "titre": "TVmaze : distribution de Totally Spies!",
+     "url": "https://www.tvmaze.com/shows/6459/totally-spies/cast"
+    },
+    {
+     "titre": "The Movie Database : Totally Spies! (2001)",
+     "url": "https://www.themoviedb.org/tv/2808"
+    }
+   ],
+   "actif": true
+  },
+  {
+   "id": "ts-film",
+   "point": "p-cinema",
+   "univers_entree": null,
+   "type": "avant_apres",
+   "densite": "riche",
+   "priorite": 3,
+   "titre": "Le film qui raconte le début",
+   "consigne": null,
+   "contenu": "En 2009, la série passe au cinéma : Totally Spies! Le film raconte comment Sam, Clover et Alex ont été recrutées. Avant-première au Grand Rex, à Paris, le 28 juin 2009, sortie en salles le 22 juillet : c’est le premier long métrage tiré d’une série du programme jeunesse de TF1. Dans l’histoire, des gens disparaissent après être passés dans une machine qui les « fabulise », c’est-à-dire qui les relooke de la tête aux pieds. Le film a coûté environ 5 millions d’euros et rapporté autour de 1,3 million de dollars dans le monde.",
+   "donnees_interaction": {
+    "avant": {
+     "label": "Avant la machine"
+    },
+    "apres": {
+     "label": "Après la « fabulisation »"
+    }
+   },
+   "sources": [
+    {
+     "titre": "Wikipédia (en) : Totally Spies! The Movie",
+     "url": "https://en.wikipedia.org/wiki/Totally_Spies!_The_Movie"
+    },
+    {
+     "titre": "Unifrance : Totally Spies! Le film",
+     "url": "https://www.unifrance.org/film/29727/totally-spies"
+    },
+    {
+     "titre": "Box Office Mojo : Totally Spies! The Movie",
+     "url": "https://www.boxofficemojo.com/releasegroup/gr2452181509"
+    }
+   ],
+   "actif": true
+  },
+  {
+   "id": "ts-singapour",
+   "point": "p-agence",
+   "univers_entree": null,
+   "type": "quiz",
+   "densite": "riche",
+   "priorite": 4,
+   "titre": "Onze ans d’absence, puis Singapour",
+   "consigne": null,
+   "contenu": "Après six saisons et 156 épisodes, entre 2001 et 2013, la série s’arrête… puis revient onze ans plus tard. La saison 7 commence le 12 mai 2024 sur Gulli : les trois espionnes quittent Beverly Hills pour Singapour, et la production a travaillé avec une consultante culturelle, Elaine Chiew, pour représenter la ville avec justesse. Vendue dans 220 territoires et traduite en 60 langues, elle est la série animée numéro un en France en novembre 2024, et une adaptation avec de vrais acteurs est en développement.",
+   "donnees_interaction": {
+    "question": "Dans quelle ville les espionnes s’installent-elles pour la saison 7 ?",
+    "choix": [
+     "Singapour",
+     "Tokyo",
+     "Londres",
+     "Miami"
+    ],
+    "bonne": 0
+   },
+   "sources": [
+    {
+     "titre": "AWN : la saison 7 arrive sur Cartoon Network (2024)",
+     "url": "https://awn.com/news/totally-spies-season-7-heads-cartoon-network-emea"
+    },
+    {
+     "titre": "Puremédias : tout savoir sur le retour de la série sur Gulli (2024)",
+     "url": "https://www.ozap.com/actu/-totally-spies-date-de-diffusion-nouvelle-ville-nouveau-look-tout-savoir-sur-le-retour-de-la-serie-animee-phenomene-sur-gulli/643648"
+    },
+    {
+     "titre": "Banijay : la saison 7 arrive sur ITVX et POP (2025)",
+     "url": "https://www.banijay.com/blog/2025/05/19/totally-spies-season-7-deploys-to-uks-itvx-and-pop/"
+    }
+   ],
+   "actif": true
+  },
+  {
+   "id": "ts-tf1",
+   "point": "p-tv",
+   "univers_entree": "totally-spies",
+   "type": "texte",
+   "densite": "essentiel",
+   "priorite": 0,
+   "titre": "Achetée en deux minutes",
+   "consigne": null,
+   "contenu": "Toi qui es entré par Totally Spies, voici une histoire de coulisses : d’après Vincent Chalvon-Demersay, TF1 a accepté la série « en deux minutes chrono ». Diffusée d’abord aux États-Unis, le 3 novembre 2001 sur ABC Family, elle cartonne vite en France : la semaine du 22 avril 2002, elle est numéro un chez les 4-14 ans, garçons et filles confondus. En 2026, la série fête ses 25 ans.",
+   "donnees_interaction": null,
+   "sources": [
+    {
+     "titre": "Kidscreen : Totally Spies!, lauréate 2002",
+     "url": "https://kidscreen.com/?p=10685"
+    },
+    {
+     "titre": "Wikipédia (en) : Totally Spies!",
+     "url": "https://en.wikipedia.org/wiki/Totally_Spies!"
+    },
+    {
+     "titre": "Banijay : les 25 ans de Totally Spies! (2026)",
+     "url": "https://www.banijay.com/blog/2026/03/19/banijay-kids-family-serves-up-new-totally-spies-licensing-partnerships/"
+    }
+   ],
+   "actif": true
+  },
+  {
+   "id": "ts-roblox",
+   "point": "p-arcade",
+   "univers_entree": "minecraft",
+   "type": "texte",
+   "densite": "essentiel",
+   "priorite": 0,
+   "titre": "Des espionnes dans un monde de briques",
+   "consigne": null,
+   "contenu": "Tu viens d’un monde de blocs ? Les espionnes aussi sont passées par un jeu où l’on construit tout : le 25 novembre 2024, pour le retour de la série, Cartoon Network a lancé un événement Totally Spies! dans son monde Roblox, Cartoon Network Game On!. Les joueurs y entraînaient la nouvelle promotion d’agents secrets aux trois qualités qu’il faut maîtriser : l’espionnage, l’agilité et l’intelligence, avec un objet de tenue à gagner.",
+   "donnees_interaction": null,
+   "sources": [
+    {
+     "titre": "Kidscreen : Totally Spies! débarque sur Roblox (2024)",
+     "url": "https://kidscreen.com/?p=216777"
+    },
+    {
+     "titre": "AWN : la saison 7 arrive sur Cartoon Network (2024)",
+     "url": "https://awn.com/news/totally-spies-season-7-heads-cartoon-network-emea"
+    }
+   ],
+   "actif": true
+  },
+  {
+   "id": "ts-gba",
+   "point": "p-console",
+   "univers_entree": "mario",
+   "type": "texte",
+   "densite": "essentiel",
+   "priorite": 0,
+   "titre": "Les espionnes sur console Nintendo",
+   "consigne": null,
+   "contenu": "Tu arrives du royaume de Mario ? Les Spies sont passées par les consoles Nintendo bien avant toi : leur premier jeu, édité par Atari et développé par le studio canadien Mistic Software, sort sur Game Boy Advance en novembre 2005 en Amérique du Nord, puis en février 2006 en Europe. Particularité rare : il affiche plusieurs illustrations différentes de « game over » au lieu d’un seul écran. Une suite, Totally Spies! 2 : Undercover, sort fin 2006 sur Nintendo DS et Game Boy Advance.",
+   "donnees_interaction": null,
+   "sources": [
+    {
+     "titre": "Wikipédia (en) : Totally Spies! (jeu vidéo)",
+     "url": "https://en.wikipedia.org/wiki/Totally_Spies!_(video_game)"
+    },
+    {
+     "titre": "Wikipédia (en) : Totally Spies! 2: Undercover",
+     "url": "https://en.wikipedia.org/wiki/Totally_Spies!_2:_Undercover"
+    }
+   ],
+   "actif": true
+  },
+  {
+   "id": "ts-cartoon",
+   "point": "p-antenne",
+   "univers_entree": "rick-morty",
+   "type": "texte",
+   "densite": "essentiel",
+   "priorite": 0,
+   "titre": "Voisins de chaîne",
+   "consigne": null,
+   "contenu": "Toi qui arrives de chez Rick et Morty : aux États-Unis, Totally Spies! démarre le 3 novembre 2001 sur ABC Family, puis passe sur Cartoon Network moins de deux ans plus tard. C’est sur cette même chaîne qu’Adult Swim, le bloc de programmes du soir pour les adultes, lance Rick et Morty en décembre 2013. Et c’est encore Cartoon Network qui diffuse la saison 7 des Spies en 2024, aux États-Unis comme en Europe.",
+   "donnees_interaction": null,
+   "sources": [
+    {
+     "titre": "Wikipédia (en) : Totally Spies!",
+     "url": "https://en.wikipedia.org/wiki/Totally_Spies!"
+    },
+    {
+     "titre": "Wikipédia (en) : Rick and Morty",
+     "url": "https://en.wikipedia.org/wiki/Rick_and_Morty"
+    },
+    {
+     "titre": "Cartoon Brew : la saison 7 sur Cartoon Network",
+     "url": "https://www.cartoonbrew.com/tv/totally-spies-season-seven-cartoon-network-228245.html"
+    }
+   ],
+   "actif": true
+  },
+  {
+   "id": "ts-mall",
+   "point": "p-mall",
+   "univers_entree": "backrooms",
+   "type": "texte",
+   "densite": "essentiel",
+   "priorite": 0,
+   "titre": "Tout commence dans un centre commercial",
+   "consigne": null,
+   "contenu": "Tu as erré dans les Backrooms ? Les centres commerciaux déserts sont un classique des lieux « liminaux ». Chez les Spies, le centre commercial est au contraire le cœur de la vie de Beverly Hills… et le point de départ de toute l’histoire : trois lycéennes ordinaires y déjouent sans le vouloir un crime international, et c’est ce qui fait basculer leur vie dans l’espionnage.",
+   "donnees_interaction": null,
+   "sources": [
+    {
+     "titre": "Apple TV : présentation de la série",
+     "url": "https://tv.apple.com/no/show/totally-spies/umc.cmc.3tgwbzjdxtduair62jrjvujp5"
+    },
+    {
+     "titre": "Wikipédia (en) : Totally Spies!",
+     "url": "https://en.wikipedia.org/wiki/Totally_Spies!"
+    }
+   ],
+   "actif": true
+  },
+  {
+   "id": "ts-compoudrier",
+   "point": "p-compoudrier",
+   "univers_entree": "stranger-things",
+   "type": "texte",
+   "densite": "essentiel",
+   "priorite": 0,
+   "titre": "Le poudrier qui téléphone",
+   "consigne": null,
+   "contenu": "À Hawkins, en 1983, on se parle au talkie-walkie. Les Spies, elles, ont dès 2001 un « compoudrier » : un poudrier de maquillage qui cache un communicateur, l’un de leurs gadgets fétiches. Le premier iPhone ne sera présenté qu’en janvier 2007. Quand la saison 7 a été annoncée, la presse française a d’ailleurs lancé : « Préparez vos compoudriers ».",
+   "donnees_interaction": null,
+   "sources": [
+    {
+     "titre": "Puremédias : tout savoir sur le retour de la série sur Gulli (2024)",
+     "url": "https://www.ozap.com/actu/-totally-spies-date-de-diffusion-nouvelle-ville-nouveau-look-tout-savoir-sur-le-retour-de-la-serie-animee-phenomene-sur-gulli/643648"
+    },
+    {
+     "titre": "Apple : présentation du premier iPhone (2007)",
+     "url": "https://www.apple.com/newsroom/2007/01/09Apple-Reinvents-the-Phone-with-iPhone/"
+    }
+   ],
+   "actif": true
+  }
+ ],
+ "univers_liste": [
+  {
+   "slug": "minecraft",
+   "nom": "Minecraft",
+   "couleur": "#5fbf3b"
+  },
+  {
+   "slug": "mario",
+   "nom": "Mario",
+   "couleur": "#e83a3a"
+  },
+  {
+   "slug": "rick-morty",
+   "nom": "Rick & Morty",
+   "couleur": "#7ee04b"
+  },
+  {
+   "slug": "backrooms",
+   "nom": "Backrooms",
+   "couleur": "#e2c85a"
+  },
+  {
+   "slug": "stranger-things",
+   "nom": "Stranger Things",
+   "couleur": "#ff7a2f"
+  },
+  {
+   "slug": "totally-spies",
+   "nom": "Totally Spies",
+   "couleur": "#ff5fb3"
+  }
+ ],
+ "liens": {
+  "minecraft": {
+   "backrooms": 0.9,
+   "stranger-things": 0.6,
+   "rick-morty": 0.55,
+   "mario": 0.5,
+   "totally-spies": 0.35
+  },
+  "mario": {
+   "minecraft": 0.9,
+   "rick-morty": 0.6,
+   "totally-spies": 0.55,
+   "stranger-things": 0.5,
+   "backrooms": 0.4
+  },
+  "backrooms": {
+   "stranger-things": 0.85,
+   "rick-morty": 0.7,
+   "minecraft": 0.6,
+   "mario": 0.35,
+   "totally-spies": 0.3
+  },
+  "stranger-things": {
+   "backrooms": 0.8,
+   "rick-morty": 0.7,
+   "minecraft": 0.55,
+   "totally-spies": 0.45,
+   "mario": 0.4
+  },
+  "rick-morty": {
+   "stranger-things": 0.75,
+   "backrooms": 0.7,
+   "minecraft": 0.65,
+   "totally-spies": 0.5,
+   "mario": 0.45
+  },
+  "totally-spies": {
+   "mario": 0.7,
+   "stranger-things": 0.65,
+   "rick-morty": 0.55,
+   "minecraft": 0.5,
+   "backrooms": 0.3
+  }
+ },
+ "objets": {
+  "minecraft": "Un bloc d’herbe parfaitement cubique, saisi sur la plage",
+  "mario": "Une pièce d’or qui tourne sur elle-même sans jamais tomber",
+  "backrooms": "Un morceau de mur jaune qui bourdonne sous un néon",
+  "stranger-things": "Une guirlande de Noël qui clignote toute seule",
+  "rick-morty": "Un tourbillon vert qui flotte dans le vide",
+  "hall": "Un éclat de portail qui ramène au hall"
+ }
 }
