@@ -17,7 +17,7 @@ const threeLocal = { name: 'three-local', setup(b){
   b.onResolve({ filter: /^three\/addons\// }, a => ({ path: path.join(THREE, 'examples/jsm', a.path.slice('three/addons/'.length)) }));
 } };
 const entree = path.join(SITE, `js/${DOSSIER}/main.js`);
-const nom = { 'mario': 'Mario', 'stranger-things': 'Stranger Things', 'backrooms': 'Backrooms', 'totally-spies': 'Totally Spies' }[SLUG] || SLUG;
+const nom = { 'mario': 'Mario', 'stranger-things': 'Stranger Things', 'backrooms': 'Backrooms', 'totally-spies': 'Totally Spies', 'rick-morty': 'Rick & Morty' }[SLUG] || SLUG;
 const r1 = await esbuild.build({ entryPoints: [entree], bundle: true, format: 'iife', minify: true, target: 'es2020', write: false, plugins: [donneesIntegrees, threeLocal], legalComments: 'none' });
 fs.writeFileSync(path.join(SITE, `js/${SLUG}.bundle.js`),
   `/* Multivers Escape · univers ${nom} — FICHIER GÉNÉRÉ, ne pas modifier à la main.\n   Version tout-en-un de js/${DOSSIER}/ + js/commun/ + data/${SLUG}.json + Three.js 0.170 (licence MIT), utilisée quand ${SLUG}.html est ouvert par double-clic.\n   Le code source lisible est dans js/${DOSSIER}/ et js/commun/. */\n` + r1.outputFiles[0].text);

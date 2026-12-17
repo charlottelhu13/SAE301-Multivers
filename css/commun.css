@@ -70,3 +70,49 @@ body.calme .ile .bulle{transition:none}
 .langue-start button{font-family:inherit;font-size:12px;font-weight:700;line-height:1;letter-spacing:.06em;padding:7px 9px;border-radius:999px;border:1.5px solid rgba(255,255,255,.55);background:rgba(255,255,255,.12);color:#fff;cursor:pointer}
 .langue-start button[aria-pressed="true"]{background:#fff;color:#123a6b;border-color:#fff}
 .langue-start button:focus-visible,.langue-start button.pad-sel{outline:3px solid #ffd54a;outline-offset:2px}
+
+/* page Mentions légales */
+.ml-section{margin:0 0 14px}
+.ml-section h4{margin:14px 0 6px}
+.ml-section p{margin:6px 0;font-size:14px;line-height:1.55}
+.ml-liste{margin:6px 0;padding-left:20px;display:grid;gap:4px;font-size:14px;line-height:1.5}
+
+/* carte de fin : progression finale en % */
+.rc-prog{display:flex;align-items:center;gap:10px;margin:6px 0 10px;font-weight:700}
+.rc-prog-t{font-size:14px;text-transform:uppercase;letter-spacing:.03em}
+.rc-prog .pbar-l{height:12px;min-width:120px;max-width:340px}
+.rc-prog .pbar-l i{background:#ffd23a}
+.rc-prog b{font-size:20px;min-width:52px}
+
+/* ---------- contraste élevé (Réglages, case « Contraste élevé ») ----------
+   Textes blancs sur fond noir opaque, boutons cernés de blanc, choix actif en jaune, focus jaune épais.
+   :where() garde ces règles faibles en spécificité : seules les exceptions ci-dessous (touches, pastilles…) passent devant. */
+body.contraste :where(.hud.glass,.dialog,#brand,#prog,#keys,#prompt,#toast,#guide,#objectif,#gadgets,#cockpit,#monde,#banner,#mine,#lieu,.legende,#powers li,#tools .counters > *,.win .panel,#nogl .panel,.ile .bulle){
+  background:#000!important;background-image:none!important;color:#fff!important;border:2px solid #fff!important;box-shadow:none!important;text-shadow:none!important;backdrop-filter:none!important;-webkit-backdrop-filter:none!important}
+body.contraste :where(.hud.glass,.dialog,#brand,#prog,#keys,#prompt,#toast,#guide,#objectif,#gadgets,#cockpit,#monde,#banner,#mine,#lieu,.legende,#powers li,#tools .counters > *,.win .panel,#nogl .panel) :where(h1,h2,h3,h4,h5,p,span,li,label,legend,small,b,strong,em,dt,dd,th,td,figcaption,summary,div,article,section,i:not(.pbar-l i)){
+  color:#fff!important;text-shadow:none!important;-webkit-text-stroke:0!important}
+/* pastilles de texte colorées (aide des combos, étiquettes…) : texte blanc sur le fond noir du panneau */
+body.contraste :where(.hud.glass,.dialog,#brand,#prog,#keys,#prompt,#toast,#guide,#objectif,#gadgets,#cockpit,#monde,#banner,#mine,#lieu,.legende,#powers li,#tools .counters > *,.win .panel,#nogl .panel) :where(p,span,li,div,b,strong,small,label,article,section):not(:where(.k,.pb,.badge,.an-ok,.pbar-l,.pg-sw,.pg-c,.swatch,.sk-apercu,.inv-icone,.ic,.carte,.flou-voile,[style*="background"])){
+  background-color:transparent!important;background-image:none!important}
+body.contraste :where(.small,.legal,.tag,.hint,.lead,.an-lieu,.pbar-t,.pg-liste li,.inv-lieu,.inv-orig,.inv-sous,.rc-attente,.cp-aide,.chips,.chip){opacity:1!important}
+/* boutons de texte */
+body.contraste :where(.btn,.chip,.brb,.mcb,.mode,.onglet,.rc-btn,.x,.sk-btn:not(.sk-pastille),.de-opt,.keys-tog,.ctl-choix button,.langue-start button,[data-langue]){
+  background:#000!important;background-image:none!important;color:#fff!important;border:2px solid #fff!important;box-shadow:none!important;text-shadow:none!important;opacity:1!important}
+body.contraste :where(.btn,.chip,.brb,.mcb,.mode,.onglet,.rc-btn,.x,.sk-btn,.de-opt,.ctl-choix button,.langue-start button,[data-langue],.gad):is([aria-pressed="true"],[aria-selected="true"],[aria-checked="true"],.sel,.actif),
+body.contraste :where(.btn,.chip,.brb,.mcb,.mode,.onglet,.rc-btn,.x,.de-opt,.keys-tog):hover{
+  background:#ffe600!important;color:#000!important;border-color:#ffe600!important}
+body.contraste :where(.btn,.brb,.mcb,.mode,.rc-btn,.chip,.onglet) *{color:inherit!important}
+body.contraste :where([disabled],[aria-disabled="true"]){border-style:dashed!important}
+/* touches, symboles de manette, pastilles : lisibles sur le fond noir */
+body.contraste :where(.k,kbd){background:#fff!important;color:#000!important;border:2px solid #fff!important;box-shadow:none!important}
+body.contraste :where(.pb){background:#000!important;border:2px solid #fff!important}
+body.contraste :where(.badge,.an-ok){background:#ffe600!important;color:#000!important}
+body.contraste :where(.tag){background:transparent!important;color:#fff!important}
+body.contraste :where(a){color:#ffe600!important;text-decoration:underline!important}
+/* barres de progression */
+body.contraste :where(.pbar-l){background:#000!important;box-shadow:inset 0 0 0 2px #fff!important}
+body.contraste :where(.pbar-l) i{background:#ffe600!important}
+/* fiches, focus, cases à cocher */
+body.contraste :where(.an-fiche,.inv-case,.flou-voile){background:#000!important;border:1px solid #fff}
+body.contraste :where(input[type="checkbox"],input[type="radio"],input[type="range"]){accent-color:#ffe600}
+body.contraste :focus-visible,body.contraste .pad-sel{outline:4px solid #ffe600!important;outline-offset:2px!important}
