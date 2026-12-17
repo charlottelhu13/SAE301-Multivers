@@ -16,6 +16,7 @@ multivers-escape/
 ├── build-univers.mjs           Regénère les versions tout-en-un (*.bundle.js) avec esbuild
 ├── generer-site.mjs            Regénère js/commun/site.js (univers, anecdotes, lunes) à partir de data/*.json
 ├── generer-langue.mjs          Regénère js/commun/langue-en.js (traduction anglaise) à partir de data/en/
+├── generer-sql.mjs             Regénère les données de test SQL (sql/) à partir de data/*.json, du hall et de l'inventaire
 ├── css/
 │   ├── hall.css                Interface du hall : chargement, HUD, questionnaire, réglages
 │   ├── minecraft.css           Interface Minecraft : HUD pixel, anecdotes, objet-portail, avis
@@ -110,9 +111,12 @@ multivers-escape/
 │   ├── totally-spies.json      Anecdotes, points d'intérêt, liens et objets de Totally Spies
 │   └── rick-morty.json         Anecdotes, points d'intérêt, liens et objets de Rick & Morty
 ├── audio/rick-morty/           snake-jazz.mp3 (morceau de l'autoradio, voir « Droits ») et statique-radio.mp3 (boucle de statique de 4 s)
-├── sql/
-│   ├── minecraft-donnees-test.sql   Mêmes données pour la base MySQL (deux scènes : monde en blocs et Nether)
-│   ├── mario-donnees-test.sql
+├── sql/                        Base MySQL / MariaDB (voir « Base de données »)
+│   ├── multivers-escape.sql         Tout en un : structure + données de test (un seul import dans phpMyAdmin)
+│   ├── 01-structure.sql             Les 13 tables, clés étrangères et contraintes (écrit à la main)
+│   ├── 02-donnees-communes.sql      Univers, objets à collectionner, admin de test (généré)
+│   ├── minecraft-donnees-test.sql   Scènes, points, anecdotes et liens de Minecraft (deux scènes : monde en blocs et Nether, généré)
+│   ├── mario-donnees-test.sql       Idem pour Mario, avec les 14 lunes
 │   ├── stranger-things-donnees-test.sql
 │   ├── backrooms-donnees-test.sql
 │   ├── totally-spies-donnees-test.sql
@@ -130,7 +134,7 @@ Les scripts sont des modules JavaScript (`type="module"`). Le navigateur refuse 
 
 Il faut une connexion Internet : Three.js et les polices sont chargés depuis un CDN. Mario, Stranger Things, Backrooms, Totally Spies et Rick & Morty ont en plus une version tout-en-un (`js/mario.bundle.js`, `js/stranger-things.bundle.js`, `js/backrooms.bundle.js`, `js/totally-spies.bundle.js`, `js/rick-morty.bundle.js`) qui se charge toute seule quand la page est ouverte par double-clic.
 
-Après une modification de `data/*.json` ou de `data/en/`, lancer d'abord `node generer-site.mjs` puis `node generer-langue.mjs`. Pour regénérer les versions tout-en-un après une modification du code : `npm install esbuild three@0.170.0` une fois dans le dossier, puis `node build-univers.mjs . mario mario data.js`, `node build-univers.mjs . stranger-things stranger-things donnees.js` et `node build-univers.mjs . backrooms backrooms donnees.js` et `node build-univers.mjs . totally-spies totally-spies donnees.js` et `node build-univers.mjs . rick-morty rick-morty donnees.js`.
+Après une modification de `data/*.json` ou de `data/en/`, lancer d'abord `node generer-site.mjs` puis `node generer-langue.mjs`, et `node generer-sql.mjs` pour la base. Pour regénérer les versions tout-en-un après une modification du code : `npm install esbuild three@0.170.0` une fois dans le dossier, puis `node build-univers.mjs . mario mario data.js`, `node build-univers.mjs . stranger-things stranger-things donnees.js` et `node build-univers.mjs . backrooms backrooms donnees.js` et `node build-univers.mjs . totally-spies totally-spies donnees.js` et `node build-univers.mjs . rick-morty rick-morty donnees.js`.
 
 ## Où modifier quoi
 
@@ -139,22 +143,22 @@ Après une modification de `data/*.json` ou de `data/en/`, lancer d'abord `node 
 | Ajouter la page d'un univers terminé | `pages` dans `js/hall/config.js` et dans le `config.js` de chaque univers (Minecraft, Mario, Stranger Things, Backrooms, Totally Spies) |
 | Rediriger les portails vers les pages PHP | `redirection` et `url` dans `js/hall/config.js` |
 | Brancher l'API REST du cahier des charges | `api` dans `js/hall/config.js` et dans le `config.js` de chaque univers (ex. `'/api'`) |
-| Modifier les anecdotes de Stranger Things | `data/stranger-things.json` (et `sql/stranger-things-donnees-test.sql`) |
+| Modifier les anecdotes de Stranger Things | `data/stranger-things.json`, puis `node generer-sql.mjs` pour la base |
 | Durée du Hawkins normal après une gaufre | `normal` dans `js/stranger-things/config.js` |
-| Modifier les anecdotes Minecraft | `data/minecraft.json` (et `sql/` pour la base) |
-| Modifier les anecdotes des Backrooms | `data/backrooms.json` (et `sql/backrooms-donnees-test.sql`) |
+| Modifier les anecdotes Minecraft | `data/minecraft.json`, puis `node generer-sql.mjs` pour la base |
+| Modifier les anecdotes des Backrooms | `data/backrooms.json`, puis `node generer-sql.mjs` pour la base |
 | Temps dans le noir avant les pas, coupure de courant (Backrooms) | `noir.pas` et `noir.cycle` dans `js/backrooms/config.js` |
 | Vitesse, vue et ouïe de l'entité (Backrooms) | `ENTITE` en haut de `js/backrooms/entite.js` |
 | Plan du niveau 0, zone sans lumière, murs | `creerNiveau()` et `ZONE_NOIRE` dans `js/backrooms/niveau.js` |
 | Textures des Backrooms (papier peint, moquette, plafond) | `js/backrooms/textures.js` |
-| Modifier les anecdotes de Totally Spies | `data/totally-spies.json` (et `sql/totally-spies-donnees-test.sql`) |
+| Modifier les anecdotes de Totally Spies | `data/totally-spies.json`, puis `node generer-sql.mjs` pour la base |
 | Combos, dégâts et portée des coups (Totally Spies) | `COMBOS` et `BASE` en haut de `js/totally-spies/combat.js` |
 | Gadgets : nom, description, temps de recharge | `GADGETS` dans `js/totally-spies/gadgets.js` |
 | Dialogues des personnages, sbires de la mission | `PERSOS()` et la partie « mission » de `js/totally-spies/main.js` ; positions des sbires : `sbiresSol` et `sbiresToit` dans `js/totally-spies/monde.js` |
 | Vie du joueur en mission | `mission.pv` dans `js/totally-spies/config.js` |
 | Couleurs des ombres et des trois lumières (jour, coucher, nuit) | `AMB` dans `js/totally-spies/monde.js` ; ombrage : `serie()` dans `js/totally-spies/batisseur.js` ; motifs peints : `js/totally-spies/textures.js` |
 | Ajouter un meuble ou un décor | `js/totally-spies/decor.js` ; positions des lieux, boutiques et balises : `js/totally-spies/monde.js` |
-| Modifier les anecdotes de Rick & Morty | `data/rick-morty.json` (et `sql/rick-morty-donnees-test.sql`) |
+| Modifier les anecdotes de Rick & Morty | `data/rick-morty.json`, puis `node generer-sql.mjs` pour la base |
 | Lumières du garage (atelier, secours) et de 35-C | `AMB` dans `js/rick-morty/monde.js` ; motifs peints : `js/rick-morty/textures.js` |
 | Emplacements de la soucoupe, durée du voyage | `LIEUX` dans `js/rick-morty/monde.js` ; `updateVol()` dans `js/rick-morty/main.js` |
 | Les trois molettes de la batterie | `BRANCHES` dans `js/rick-morty/main.js` |
@@ -292,6 +296,31 @@ Avec l'API (`api` dans `js/hall/config.js` et `js/minecraft/config.js`) :
 |---|---|
 | `POST /parcours/{id}/terminer` | `{ profil, stats }` : à enregistrer dans `parcours.statut`, `date_fin` et `profil_resultat` |
 | `GET /stats/entrees` | `{ total, parUnivers: { minecraft: 12, … } }` : affiche « x % des visiteurs sont entrés comme toi par … » sur la carte |
+
+## Base de données
+
+MySQL 8 ou MariaDB 10.5 et plus, InnoDB, utf8mb4. Les 13 tables du cahier des charges : `admin`, `univers`, `scene`, `point_interactif`, `anecdote`, `lien_univers`, `parcours`, `parcours_univers`, `decouverte`, `avis`, `objet`, `parcours_objet`, `lune`.
+
+**Installer** : dans phpMyAdmin, sélectionner la base (sur un hébergement, elle existe déjà), puis importer `sql/multivers-escape.sql`. Ou, fichier par fichier : `01-structure.sql`, `02-donnees-communes.sql`, puis les six `<univers>-donnees-test.sql` dans n'importe quel ordre. Attention : `01-structure.sql` supprime puis recrée les tables.
+
+**Admin de test** : identifiant `admin`, mot de passe `MultiversAdmin2026`, haché en bcrypt (`$2y$12$…`, vérifiable avec `password_verify`). À supprimer ou à changer avant la mise en ligne.
+
+**Données** : reprises du jeu actuel par `node generer-sql.mjs` (univers et couleurs de `js/hall/config.js`, objets de `js/commun/inventaire.js`, scènes, points, anecdotes, liens et lunes de `data/*.json`). Après une modification de `data/*.json`, relancer `node generer-sql.mjs` : il réécrit tout le dossier `sql/` sauf `01-structure.sql`. Les remarques en tête de chaque fichier d'univers sont gardées. La catégorie et le trait de profil de chaque univers n'existent pas dans le jeu : ce sont des valeurs de départ, réglées dans `CATEGORIE` et `TRAIT` en haut de `generer-sql.mjs`.
+
+**Règles tenues par la base elle-même** :
+
+| Règle | Comment |
+|---|---|
+| RG04 : un univers une seule fois par parcours | clé primaire (`parcours_id`, `univers_id`) de `parcours_univers` |
+| RG05 : poids admin de 0 à 1 | contrainte `ck_lien_poids` ; un lien ne peut pas pointer vers son propre univers (`ck_lien_boucle`) |
+| RG11, RG12 : statut de l'avis, 500 caractères | `ENUM` du statut, `VARCHAR(500)` ; un refus demande un motif (`ck_avis_refus`) |
+| RG13 : une note par univers et par parcours, seulement si l'univers a été visité | clé unique (`parcours_id`, `univers_id`) et clé étrangère `fk_avis_visite` vers `parcours_univers` |
+| RG15 : mot de passe haché | `ck_admin_bcrypt` refuse un mot de passe en clair |
+| RG16 : pas de suppression d'un univers visé par des liens | `ON DELETE RESTRICT` sur `lien_univers` : le back-office supprime d'abord les liens inactifs et ceux qui partent de l'univers ; s'il reste un lien actif vers lui, MySQL refuse (erreur 1451) |
+
+Supprimer un univers supprime son contenu (scènes, points, anecdotes, lunes, objets) ; supprimer un parcours supprime son historique (visites, découvertes, avis, objets). Pour garder les statistiques d'un univers, mieux vaut le désactiver (`actif = 0`, RG08).
+
+Trois colonnes s'ajoutent à la liste du cahier des charges : `parcours.date_maj` (dernière activité, pour l'expiration après 30 min, RG03), `objet.code` (identifiant de l'objet dans le jeu, comme `lune.code`) et `avis.admin_id` avec `avis.date_moderation` (l'association « Admin modère les Avis » de l'UML).
 
 ## Brancher un nouvel univers
 

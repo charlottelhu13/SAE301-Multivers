@@ -1,5 +1,5 @@
 -- Données de test : univers Rick & Morty (SAÉ 301 Multivers Escape)
--- Généré à partir de data/rick-morty.json. Les univers doivent déjà exister (slugs du hall).
+-- Généré par generer-sql.mjs à partir de data/rick-morty.json. À importer après 01-structure.sql et 02-donnees-communes.sql.
 -- Une scène, trois lieux reliés par la soucoupe : le garage flottant (autour de x = 0), la dimension 35-C (autour de x = 600) et, en mode « Beaucoup d’anecdotes », le Point privé (autour de x = -600). Garage, cockpit, 35-C et Point privé comptent pour une seule visite.
 -- pos_x = x et pos_y = z dans le monde 3D, en mètres. Les points de la batterie et de l’autoradio suivent la soucoupe : leur position est celle de l’allée.
 
@@ -8,7 +8,7 @@ SET NAMES utf8mb4;
 INSERT INTO scene (univers_id, titre, description, image_fond) SELECT id, 'Le garage suspendu et la dimension 35-C', 'Un garage de banlieue et son allée, arrachés au temps : ils flottent dans un vide étoilé où dérivent des chats. Dans le garage, un établi encombré, des écrans, un tableau blanc couvert de lignes temporelles. Sur l’allée, une soucoupe bricolée : on s’assoit au volant, on répare le circuit de la batterie et on file vers la dimension 35-C, son ciel jaune, ses falaises ocre et ses Méga-Arbres violets ; au pied de la falaise, un lanceur de portails attend sur un rocher. Avec beaucoup d’anecdotes, l’autoradio capte une drôle de musique et une fiche mène au Point privé de Rick.', NULL FROM univers WHERE slug = 'rick-morty';
 SET @scene := LAST_INSERT_ID();
 
-INSERT INTO point_interactif (scene_id, type, libelle, texte_alt, pos_x, pos_y) VALUES (@scene, 'anecdote', 'Chat flottant', 'Au bord de l’allée, un chat flotte dans le vide, hors du temps : anecdote sur les chats de Schrödinger', 7.0, 4.6);
+INSERT INTO point_interactif (scene_id, type, libelle, texte_alt, pos_x, pos_y) VALUES (@scene, 'anecdote', 'Chat flottant', 'Au bord de l’allée, un chat flotte dans le vide, hors du temps : anecdote sur les chats de Schrödinger', 7, 4.6);
 SET @p_chat := LAST_INSERT_ID();
 INSERT INTO point_interactif (scene_id, type, libelle, texte_alt, pos_x, pos_y) VALUES (@scene, 'anecdote', 'Batterie de la soucoupe', 'Jauge de batterie du tableau de bord de la soucoupe : mini-jeu des trois molettes, puis anecdote sur la batterie habitée', 8.6, 0);
 SET @p_batterie := LAST_INSERT_ID();
