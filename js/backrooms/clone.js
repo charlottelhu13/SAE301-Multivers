@@ -1,7 +1,7 @@
 /* Multivers Escape · Backrooms — le clone
-   Quand toutes les anecdotes sont trouvées, un double du joueur apparaît hors de son champ de vision et marche
+   Dès l'arrivée (quelques secondes après), un double du joueur apparaît hors de son champ de vision et marche
    dans les couloirs. Même tenue, même couleur… mais une partie de son corps est étirée (cou ou pied) et il a
-   quelque chose en trop (un bras, une jambe ou des yeux). S'il est vu de trop près, il disparaît et revient ailleurs. */
+   quelque chose en trop (un bras, une jambe ou des yeux). S'il est vu de trop près ou fixé trop longtemps, il disparaît et revient ailleurs peu après. */
 import { creerPerso } from '../commun/perso.js';
 import { C, N, W, wrapD, proche, mod } from './niveau.js';
 
@@ -73,7 +73,7 @@ export function creerClone({ THREE, D, skin, scene, nv, sons, camera, reduce }){
     const vu = visible(etat.x, etat.z, px, pz);
     // vu de près ou fixé trop longtemps : il disparaît, puis revient ailleurs
     etat.vu = vu ? etat.vu + dt : Math.max(0, etat.vu - dt * 0.5);
-    if (dJ < 4.2 || (vu && dJ < 9 && etat.vu > 2.5)) { g.visible = false; etat.absent = 7 + rnd() * 8; etat.vu = 0; return; }
+    if (dJ < 3.2 || (vu && dJ < 8 && etat.vu > 3.5)) { g.visible = false; etat.absent = 4 + rnd() * 5; etat.vu = 0; return; }
     if (etat.pause > 0) { etat.pause -= dt; }
     else {
       if (!etat.cible) { const n = prochaineCase(px, pz); if (!n) { etat.pause = 1; return; } etat.cible = centre(n[0], n[1]); etat.cx = mod(n[0], N); etat.cz = mod(n[1], N); etat.dir = [n[2], n[3]]; }

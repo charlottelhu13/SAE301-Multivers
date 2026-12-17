@@ -1,6 +1,6 @@
 /* Multivers Escape · Backrooms — sons synthétisés (Web Audio, aucun fichier audio)
    Pas de musique : seulement le bourdonnement des néons, le grésillement de celui qui clignote,
-   le clic de l'interrupteur, le silence… puis des pas au loin quand tout est éteint.
+   le clic de l'interrupteur, le silence… puis des pas au loin quand tout est éteint ; les pas et le souffle de l'entité.
    Tout passe par la sortie commune (js/commun/sons.js) : le réglage « Sons coupés » s'applique ici aussi. */
 import { Sons } from '../commun/sons.js';
 
@@ -72,6 +72,59 @@ export function creerSonsBackrooms(){
     s.connect(bp).connect(sg).connect(lp0); s.start(t + 0.01, Math.random()); s.stop(t + 0.14);
   }
 
+  /* souffle rauque de l'entité (plus fort et plus serré quand elle te poursuit) */
+  function souffle(distance = 10, angle = 0, chasse = false){
+    if (!pret()) return;
+    const t = ctx.currentTime, att = Math.min(1, 5 / Math.max(1, distance)), p = ctx.createStereoPanner(); p.pan.value = Math.max(-0.95, Math.min(0.95, Math.sin(angle)));
+    const lp = ctx.createBiquadFilter(); lp.type = 'lowpass'; lp.frequency.value = Math.max(300, 1600 - distance * 50); lp.connect(p); p.connect(bus);
+    const s = ctx.createBufferSource(); s.buffer = bruit(); s.playbackRate.value = 0.5;
+    const bp = ctx.createBiquadFilter(); bp.type = 'bandpass'; bp.frequency.value = chasse ? 520 : 380; bp.Q.value = 3.5;
+    const d = chasse ? 0.55 : 1.1, sg = ctx.createGain();
+    sg.gain.setValueAtTime(0.0001, t); sg.gain.exponentialRampToValueAtTime(0.32 * att, t + d * 0.35); sg.gain.exponentialRampToValueAtTime(0.0001, t + d);
+    s.connect(bp).connect(sg).connect(lp); s.start(t, Math.random()); s.stop(t + d + 0.05);
+    // grognement grave dessous
+    const o = ctx.createOscillator(), og = ctx.createGain(); o.type = 'sawtooth'; o.frequency.setValueAtTime(chasse ? 62 : 48, t); o.frequency.linearRampToValueAtTime(chasse ? 54 : 44, t + d);
+    const ol = ctx.createBiquadFilter(); ol.type = 'lowpass'; ol.frequency.value = 220;
+    og.gain.setValueAtTime(0.0001, t); og.gain.exponentialRampToValueAtTime(0.09 * att, t + d * 0.3); og.gain.exponentialRampToValueAtTime(0.0001, t + d);
+    o.connect(ol).connect(og).connect(lp); o.start(t); o.stop(t + d + 0.05);
+  }
+  /* parasites continus quand l'entité est proche (souffle de bande, craquements) ; v de 0 à 1 */
+  let para = null;
+  function interference(v){
+    if (!pret()) return;
+    if (!para) {
+      const n = ctx.createBufferSource(); n.buffer = bruit(); n.loop = true; n.playbackRate.value = 0.8;
+      const bp = ctx.createBiquadFilter(); bp.type = 'bandpass'; bp.frequency.value = 2300; bp.Q.value = 0.5;
+      const g = ctx.createGain(); g.gain.value = 0; n.connect(bp).connect(g).connect(bus); n.start();
+      const am = ctx.createOscillator(), ag = ctx.createGain(); am.type = 'square'; am.frequency.value = 13; ag.gain.value = 0; am.connect(ag).connect(g.gain); am.start();
+      para = { g, ag, niveau: -1 };
+    }
+    const c = Math.max(0, Math.min(1, v)) * 0.05; if (Math.abs(c - para.niveau) < 0.001) return; para.niveau = c;
+    const t = ctx.currentTime; para.g.gain.setTargetAtTime(c, t, 0.2); para.ag.gain.setTargetAtTime(c * 0.6, t, 0.2);
+  }
+  /* l'entité t'a repéré : nappe dissonante qui monte */
+  function alerte(){
+    if (!pret()) return;
+    const t = ctx.currentTime, g = ctx.createGain(); g.gain.setValueAtTime(0.0001, t); g.gain.exponentialRampToValueAtTime(0.13, t + 0.35); g.gain.exponentialRampToValueAtTime(0.0001, t + 1.6); g.connect(bus);
+    for (const [f, type] of [[73, 'sawtooth'], [77.8, 'sawtooth'], [146, 'square'], [207, 'triangle']]) {
+      const o = ctx.createOscillator(), lp = ctx.createBiquadFilter(); o.type = type; o.frequency.setValueAtTime(f, t); o.frequency.exponentialRampToValueAtTime(f * 1.12, t + 1.5);
+      lp.type = 'lowpass'; lp.frequency.setValueAtTime(300, t); lp.frequency.exponentialRampToValueAtTime(1800, t + 1.2); o.connect(lp).connect(g); o.start(t); o.stop(t + 1.65);
+    }
+  }
+  /* capture : cri saturé et souffle de bande */
+  function cri(){
+    if (!pret()) return;
+    const t = ctx.currentTime, g = ctx.createGain(); g.gain.setValueAtTime(0.0001, t); g.gain.exponentialRampToValueAtTime(0.22, t + 0.04); g.gain.exponentialRampToValueAtTime(0.0001, t + 1.1); g.connect(bus);
+    const s = ctx.createBufferSource(); s.buffer = bruit(); const bp = ctx.createBiquadFilter(); bp.type = 'bandpass'; bp.frequency.value = 1400; bp.Q.value = 0.6; s.connect(bp).connect(g); s.start(t); s.stop(t + 1.15);
+    for (const f of [220, 233, 311]) { const o = ctx.createOscillator(); o.type = 'sawtooth'; o.frequency.setValueAtTime(f, t); o.frequency.exponentialRampToValueAtTime(f * 0.45, t + 1); o.connect(g); o.start(t); o.stop(t + 1.1); }
+  }
+  /* bouton de la lampe torche */
+  function declic(){
+    if (!pret()) return;
+    const t = ctx.currentTime, o = ctx.createOscillator(), g = ctx.createGain(); o.type = 'square'; o.frequency.value = 1800;
+    g.gain.setValueAtTime(0.05, t); g.gain.exponentialRampToValueAtTime(0.0001, t + 0.03); o.connect(g).connect(bus); o.start(t); o.stop(t + 0.04);
+  }
+
   /* bourdonnement de démonstration pour l'anecdote (100 Hz ou 120 Hz, avec harmoniques pour les petits haut-parleurs) */
   let demo = null;
   function ton(hz, duree = 2.2){
@@ -83,5 +136,5 @@ export function creerSonsBackrooms(){
   }
   function arreterTon(){ if (!demo) return; for (const o of demo.osc) try { o.stop(); } catch (e) {} demo = null; }
 
-  return { demarrerBourdon, bourdonNiveau, gresille, clic, rallumage, pas, ton, arreterTon, pret };
+  return { demarrerBourdon, bourdonNiveau, gresille, clic, rallumage, pas, souffle, interference, alerte, cri, declic, ton, arreterTon, pret };
 }

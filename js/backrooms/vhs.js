@@ -1,13 +1,15 @@
 /* Multivers Escape · Backrooms — effet caméscope VHS (passe de post-traitement)
    Bavure des couleurs (la chroma VHS est floue horizontalement), décalage rouge/bleu, lignes de balayage,
    grain, bande de « tracking » qui défile, petites secousses de ligne, vignettage et couleurs délavées.
+   uPeur (0 à 1) : parasites quand l'entité approche (lignes déchirées, neige, bandes noires) ; la page active aussi
+   cette passe hors du caméscope, juste pour les parasites.
    Option « réduire les animations » : image stable (pas de secousses ni de bande qui défile, grain figé). */
 
 export const VHSShader = {
-  uniforms: { tDiffuse: { value: null }, uTemps: { value: 0 }, uRes: { value: null }, uForce: { value: 1 }, uCalme: { value: 0 } },
+  uniforms: { tDiffuse: { value: null }, uTemps: { value: 0 }, uRes: { value: null }, uForce: { value: 1 }, uCalme: { value: 0 }, uPeur: { value: 0 } },
   vertexShader: /* glsl */`varying vec2 vUv; void main(){ vUv = uv; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }`,
   fragmentShader: /* glsl */`
-    uniform sampler2D tDiffuse; uniform float uTemps; uniform vec2 uRes; uniform float uForce; uniform float uCalme;
+    uniform sampler2D tDiffuse; uniform float uTemps; uniform vec2 uRes; uniform float uForce; uniform float uCalme; uniform float uPeur;
     varying vec2 vUv;
     float h1(float n){ return fract(sin(n) * 43758.5453); }
     float h2(vec2 p){ return fract(sin(dot(p, vec2(12.9898, 78.233))) * 43758.5453); }
@@ -22,6 +24,11 @@ export const VHSShader = {
       float dansBande = smoothstep(0.035, 0.0, abs(uv.y - (1.0 - bande))) * (1.0 - uCalme);
       float jit = (h1(ligne + floor(t * 30.0)) - 0.5) * 0.0016 * (1.0 - uCalme) + dansBande * (h1(ligne * 1.7 + t) - 0.5) * 0.02;
       uv.x += jit * uForce;
+      // parasites de l'entité : blocs de lignes arrachés sur le côté, tremblement fin
+      float pe = uPeur * (1.0 - 0.6 * uCalme);
+      float bloc = floor(uv.y * 22.0 + floor(t * 11.0) * 5.0);
+      uv.x += step(1.0 - pe * 0.28, h1(bloc + floor(t * 13.0))) * (h1(bloc * 3.1 + floor(t * 9.0)) - 0.5) * 0.11 * pe;
+      uv.x += (h1(ligne + floor(t * 60.0)) - 0.5) * 0.008 * pe;
       // luminance un peu floue, chrominance très floue et décalée vers la droite (bavure)
       vec2 px = vec2(1.0 / uRes.x, 0.0);
       vec3 cy = vec3(0.0); float wy = 0.0;
@@ -44,7 +51,10 @@ export const VHSShader = {
       col *= 0.93 + 0.07 * sin(vUv.y * uRes.y * 3.14159);
       // grain et neige dans la bande de tracking
       float g = h2(vUv * uRes + vec2(floor(t * 24.0) * 13.1, 0.0));
-      col += (g - 0.5) * 0.07;
+      col += (g - 0.5) * (0.07 + 0.3 * pe);
+      // bandes noires qui sautent, image qui se délave
+      col *= 1.0 - pe * 0.75 * step(0.93, h2(vec2(floor(vUv.y * 70.0), floor(t * 15.0))));
+      col = mix(col, vec3(dot(col, vec3(0.299, 0.587, 0.114))), pe * 0.45);
       col = mix(col, vec3(g * 0.9), dansBande * 0.35 * step(0.55, h2(vec2(ligne, floor(t * 20.0)))));
       // vignettage
       vec2 d = vUv - 0.5; col *= 1.0 - dot(d, d) * 0.9;

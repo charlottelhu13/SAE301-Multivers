@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Backrooms · Multivers Escape</title>
-<meta name="description" content="Univers Backrooms de Multivers Escape : le niveau 0, des pièces jaunes vides qui se répètent à l’infini, avec des anecdotes sourcées, un interrupteur qui éteint tout et un caméscope VHS.">
+<meta name="description" content="Univers Backrooms de Multivers Escape : le niveau 0, des pièces jaunes vides qui se répètent à l’infini, avec des anecdotes sourcées, un interrupteur qui éteint tout, une entité qui te poursuit, une lampe torche et un caméscope VHS.">
 <link rel="icon" href="data:,">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -37,6 +37,7 @@
   <div class="carte"><div class="carte-btns"><button class="brb oeil" id="btnVue" aria-pressed="false" title="Vue épurée (V)"></button><button class="brb skin-btn" id="btnSkin" aria-haspopup="dialog" aria-label="Mon personnage : changer de skin" title="Mon personnage (→ sur la manette)"></button></div>
   <canvas id="map" width="128" height="128" aria-label="Carte des pièces déjà explorées, vue de dessus : ta position et les anecdotes repérées" role="img"></canvas></div>
   <button class="brb vhs-btn" id="btnVhs" aria-pressed="false" title="Caméscope VHS en vue subjective (touche C · L2 sur la manette)"><svg viewBox="0 0 40 28" aria-hidden="true"><rect x="1.5" y="1.5" width="37" height="25" rx="2.5"/><rect class="fen" x="9" y="7" width="22" height="9" rx="1.5"/><circle class="bob" cx="14.5" cy="11.5" r="3"/><circle class="bob" cx="25.5" cy="11.5" r="3"/><text x="20" y="24.5">VHS</text></svg><span class="sr">Caméscope VHS en vue subjective</span></button>
+  <button class="brb lampe-btn" id="btnLampe" aria-pressed="false" hidden title="Lampe torche, seulement dans le noir (touche F · carré sur la manette)"><svg viewBox="0 0 40 28" aria-hidden="true"><path class="faisceau" d="M27 9 L39 3 L39 25 L27 19 Z"/><rect x="3" y="10.5" width="14" height="7" rx="1.5"/><path d="M17 9.5 h6 l4 -1.5 v12 l-4 -1.5 h-6 z"/><rect class="bouton" x="8" y="8.6" width="4" height="2"/></svg><span class="sr">Lampe torche</span></button>
   <div class="row">
     <button class="brb" id="btnAvis">Noter l’univers</button>
     <button class="brb" id="btnInv" aria-haspopup="dialog" title="Inventaire (touche I)">Inventaire <span class="badge" id="invBadge">0/6</span></button>
@@ -51,13 +52,19 @@
   <div class="keys-list" id="keysList">
   <div data-liste="clavier"><span class="k">ZQSD</span><span class="k">↑↓←→</span> marcher · <span class="k">Maj</span> courir · <span class="k">Espace</span> sauter<br>
   <span class="k">Clic + glisser</span> caméra · <span class="k">E</span> interagir · <span class="k">I</span> inventaire<br>
-  <span class="k">C</span> caméscope VHS · <span class="k">V</span> vue épurée · <span class="k">H</span> réduire</div>
+  <span class="k">C</span> caméscope VHS · <span class="k">F</span> lampe torche (dans le noir)<br>
+  <span class="k">V</span> vue épurée · <span class="k">H</span> réduire</div>
   <div data-liste="manette" hidden><span class="k">Stick gauche</span> marcher · <span class="k">R2</span> courir · <span class="k">Stick droit</span> caméra<br>
   <span class="pb pb-croix">✕</span> agir ou sauter · <span class="pb pb-tri">△</span> inventaire · <span class="k">Options</span> réglages<br>
-  <span class="k">L2</span> caméscope VHS · <span class="k">R3</span> vue épurée · <span class="k">↑</span><span class="k">↓</span> zoom<br>
+  <span class="k">L2</span> caméscope VHS · <span class="pb pb-carre">□</span> lampe torche (dans le noir)<br>
+  <span class="k">R3</span> vue épurée · <span class="k">↑</span><span class="k">↓</span> zoom<br>
   <span class="k">←</span> néons · <span class="k">→</span> personnage · Menus : <span class="k">croix</span> choisir · <span class="pb pb-croix">✕</span> valider · <span class="pb pb-rond">○</span> retour</div>
   </div>
 </div>
+
+<!-- poursuite par l'entité : bords de l'écran rougis, puis noir quand elle t'attrape -->
+<div id="danger" aria-hidden="true"></div>
+<div id="attrape" aria-hidden="true"></div>
 
 <!-- surimpression du caméscope (vue subjective) -->
 <div id="vhs" aria-hidden="true">

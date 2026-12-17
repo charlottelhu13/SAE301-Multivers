@@ -23,12 +23,14 @@ import { creerMonde } from './monde.js';
 import { creerSonsBackrooms } from './sons.js';
 import { VHSShader } from './vhs.js';
 import { creerClone } from './clone.js';
+import { creerEntite } from './entite.js';
 
 /* =====================================================================
    Multivers Escape · univers Backrooms (Thomas)
    Le niveau 0 : pièces jaunes vides qui se répètent à l'infini, moquette humide, néons qui bourdonnent.
-   Interrupteur qui éteint tout (puis des pas au loin et des empreintes), caméscope VHS en vue subjective,
-   clone déformé quand toutes les anecdotes sont trouvées, pistolet à portail dans la zone sans lumière.
+   Interrupteur qui éteint tout (puis des pas au loin et des empreintes), coupure de courant toutes les minutes,
+   lampe torche dans le noir, caméscope VHS en vue subjective, clone déformé et entité qui te poursuit dès l'arrivée,
+   pistolet à portail dans la zone sans lumière (présent dès le début).
    Configuration : config.js · données : donnees.js (data/backrooms.json) · styles : css/backrooms.css
    ===================================================================== */
 const SLUG = 'backrooms';
@@ -126,6 +128,8 @@ scene.fog = new THREE.FogExp2(FOG[ambKey], 0.05);
 const camera = new THREE.PerspectiveCamera(68, innerWidth / innerHeight, 0.05, 52);
 const clock = new THREE.Clock();
 const hemi = new THREE.HemisphereLight('#fff3d6', '#4a3b20', 0.32); scene.add(hemi);
+// lampe torche : toujours dans la scène, intensité 0 quand elle est éteinte (pas de recompilation des matières)
+const lampe = new THREE.SpotLight('#fff1d8', 0, 26, 0.52, 0.62, 1.5); scene.add(lampe, lampe.target);
 // rendu en plusieurs passes : scène, halo des néons (Qualité), sortie (couleurs), caméscope VHS
 const composer = new EffectComposer(renderer);
 composer.addPass(new RenderPass(scene, camera));
@@ -196,8 +200,8 @@ function buildPlayerTextures(){
 }
 
 /* ---------- monde ---------- */
-let T, nv, monde, player, blob, sonsBR, clone = null;
-const P = { pos: new V3(SPAWN.x, 0, SPAWN.z), vy: 0, vel: new V3(), onGround: true, facing: Math.PI, walk: 0, squash: 0 };
+let T, nv, monde, player, blob, sonsBR, clone = null, entite = null;
+const P = { pos: new V3(SPAWN.x, 0, SPAWN.z), vy: 0, vel: new V3(), onGround: true, facing: Math.PI, walk: 0, squash: 0, court: false, bouge: false };
 const PR = 0.3, PH = 1.62;
 
 /* ---------- points interactifs ---------- */
@@ -242,7 +246,7 @@ function updateChips(){
   document.querySelectorAll('[data-amb]').forEach(b => b.setAttribute('aria-pressed', String(b.dataset.amb === ambKey)));
   $('#optReduce').checked = reduceMotion; $('#optInvert').checked = invertY; $('#optVhs').checked = vhs;
 }
-let hintGiven = false, hintNoir = false, cloneDemande = false;
+let hintGiven = false, hintNoir = false;
 function updateProgress(){
   const list = points.filter(p => !p.portal), n = list.filter(p => p.done).length;
   $('#progTxt').textContent = `ANECDOTES ${n}/${list.length}` + (objet && objet.found ? ' · OBJET TROUVÉ' : '');
@@ -253,9 +257,9 @@ function updateProgress(){
 }
 function giveHint(){
   hintGiven = true;
-  toast('Toutes les anecdotes sont trouvées. Tu n’es plus seul ici… Le pistolet à portail t’attend dans la zone sans lumière, au nord-ouest.', 8000);
-  announce('Toutes les anecdotes sont trouvées. Quelqu’un qui te ressemble marche dans les couloirs. Le pistolet à portail est dans la zone sans lumière, au nord-ouest.');
-  if (!cloneDemande) { cloneDemande = true; setTimeout(lancerClone, 2500); }
+  if (objet && objet.found) return;
+  toast('Toutes les anecdotes sont trouvées ! Le pistolet à portail t’attend dans la zone sans lumière, au nord-ouest (point vert sur la carte).', 8000);
+  announce('Toutes les anecdotes sont trouvées. Le pistolet à portail est dans la zone sans lumière, au nord-ouest.');
 }
 // fenêtres
 let openWin = null, lastFocus = null;
@@ -439,7 +443,7 @@ function ouvrirInventaire(){ rendreInventaire($('#invBody')); openW('#wInv'); }
 function majBadgeInv(){ const c = compte(); $('#invBadge').textContent = c.n + '/' + c.total; }
 
 /* ---------- lumière : néons allumés ou coupés à l'interrupteur ---------- */
-let allume = true, noirT = 0, noirDebut = 0, pasT = 0, pasEntendus = false, pasSrc = { a: 0 };
+let allume = true, noirT = 0, noirDebut = 0, pasT = 0, pasEntendus = false, pasSrc = { a: 0 }, cycleT = 0, coupures = 0;
 function appliquerLumiere(){
   const f = monde.lumiere(allume, ambKey);
   const c = allume ? FOG[ambKey] : '#000000';
@@ -447,19 +451,48 @@ function appliquerLumiere(){
   hemi.intensity = 0.32 * f; hemi.color.set(ambKey === 'aurore' ? '#ffdca8' : '#fff3d6');
   if (monde.neon) monde.neon.light.color.copy(monde.U.uCol.value);
 }
-function basculerLumiere(){
-  allume = !allume; sonsBR.clic(allume);
+function basculerLumiere(auto = false){
+  allume = !allume; sonsBR.clic(allume); cycleT = 0;
+  $('#btnLampe').hidden = allume;
+  if (allume && lampeOn) basculerLampe(false, true);
   const it = monde.D.interrupteur; it.levier.rotation.x = allume ? -0.25 : 0.25; it.halo.intensity = allume ? 0 : 0.35;
   appliquerLumiere(); monde.majFeux(P.pos.x, P.pos.z, allume ? monde.U.uLum.value : 0);
   if (!allume) {
     noirT = 0; noirDebut = performance.now(); pasT = 0; pasEntendus = false; pasSrc = { a: Math.random() * Math.PI * 2 };
     sonsBR.bourdonNiveau(0, true);
-    announce('La lumière s’éteint. Plus aucun bruit.');
+    const k = controle === 'manette' ? 'carré' : 'F';
+    if (auto) { coupures++; toast(coupures === 1 ? `Coupure de courant ! La lumière revient dans une minute, ou rallume-la à l’interrupteur de la pièce de départ. Touche ${k} : lampe torche.` : `Coupure de courant… Touche ${k} : lampe torche.`, coupures === 1 ? 8000 : 4000); }
+    announce((auto ? 'Coupure de courant. ' : 'La lumière s’éteint. ') + 'Plus aucun bruit. Touche ' + k + ' pour la lampe torche.');
   } else {
     sonsBR.rallumage(); setTimeout(() => majBourdon(true), 380);
     if (pasEntendus) revelerEmpreintes();
+    else if (auto) toast('Le courant revient.', 2600);
     announce('La lumière revient.');
   }
+}
+// toutes les minutes, le courant saute ; il revient tout seul au bout d'une minute (ou à l'interrupteur)
+function updateCycle(dt){
+  if (state !== 'play') return;           // le temps ne compte pas pendant la lecture d'une anecdote
+  cycleT += dt;
+  if (cycleT >= CONFIG.noir.cycle) basculerLumiere(true);
+}
+/* ---------- lampe torche : seulement quand la lumière est coupée (touche F, carré sur la manette) ---------- */
+let lampeOn = false;
+function basculerLampe(v, muet){
+  const on = v ?? !lampeOn;
+  if (on && allume) { if (!muet) toast('La lampe torche ne sert que dans le noir.', 2600); return; }
+  lampeOn = on; if (!muet) sonsBR.declic();
+  $('#btnLampe').setAttribute('aria-pressed', String(lampeOn));
+  if (!muet) announce(lampeOn ? 'Lampe torche allumée.' : 'Lampe torche éteinte.');
+}
+const lampeDir = new V3();
+function updateLampe(t){
+  if (!lampeOn) { lampe.intensity = 0; return; }
+  const tremble = reduceMotion ? 1 : (Math.sin(t * 13) > 0.995 ? 0.55 : 1);
+  lampe.intensity = 36 * tremble;
+  if (vhs) { const cp = Math.cos(fpPitch); lampeDir.set(-Math.sin(camYaw) * cp, Math.sin(fpPitch), -Math.cos(camYaw) * cp); lampe.position.copy(camera.position).addScaledVector(lampeDir, 0.2); lampe.position.y -= 0.15; }
+  else { lampeDir.set(-Math.sin(camYaw), -0.1, -Math.cos(camYaw)); lampe.position.set(P.pos.x - Math.sin(camYaw) * 0.45 + Math.cos(camYaw) * 0.25, P.pos.y + 1.3, P.pos.z - Math.cos(camYaw) * 0.45 - Math.sin(camYaw) * 0.25); }
+  lampe.target.position.copy(lampe.position).addScaledVector(lampeDir, 8);
 }
 function revelerEmpreintes(){
   const g = monde.D.empreintes.g; if (g.visible) return;
@@ -506,7 +539,38 @@ function crepite(){
   if (d > 16) return; sonsBR.gresille(Math.max(0.15, 1 - d / 16), Math.sin(Math.atan2(dx, dz) - (vhs ? camYaw : P.facing)) * -1);
 }
 
-/* ---------- le clone ---------- */
+/* ---------- l'entité : rôde dès l'arrivée, te poursuit, et te ramène au centre si elle t'attrape ---------- */
+let capture = null, traque = false, peurSonT = 0;
+function updateEntite(dt, t){
+  if (!entite) return;
+  const ev = entite.update(dt, t, { x: P.pos.x, z: P.pos.z, y: P.pos.y, cap: vhs ? camYaw + Math.PI : P.facing, actif: state === 'play',
+    court: P.court, bouge: P.bouge, allume, lampe: lampeOn });
+  if (ev === 'repere') { if (!traque) { sonsBR.alerte(); announce('Quelque chose te poursuit ! Cours !'); } traque = true; }
+  else if (ev === 'perdu') { traque = false; announce('Plus rien ne te suit.'); }
+  else if (ev === 'attrape') attrape();
+  document.body.classList.toggle('traque', traque && entite.etat.mode === 'traque');
+  // parasites : image (passe VHS, même hors caméscope) et son, selon la proximité de l'entité
+  const pe = state === 'capture' ? 1 : entite.etat.peur;
+  vhsPass.uniforms.uPeur.value = pe; vhsPass.uniforms.uForce.value = vhs ? 1 : Math.min(1, pe * 1.3);
+  vhsPass.enabled = vhs || pe > 0.03;
+  peurSonT -= dt; if (peurSonT <= 0) { peurSonT = 0.25; sonsBR.interference(pe > 0.08 ? pe : 0); }
+}
+function attrape(){
+  state = 'capture'; capture = { t: 0, tp: false }; keys.clear(); traque = false;
+  sonsBR.cri(); $('#attrape').classList.add('on'); document.body.classList.remove('traque');
+  announce('L’entité t’a attrapé.');
+}
+function updateCapture(dt){
+  capture.t += dt;
+  if (!capture.tp && capture.t > 0.9) { // retour au centre du niveau, l'entité repart loin
+    capture.tp = true; spawn(); entite.eloigner(P.pos.x, P.pos.z); entite.etat.repit = 8;
+    monde.suivre(P.pos.x, P.pos.z); monde.majImages(P.pos.x, P.pos.z, true); monde.majFeux(P.pos.x, P.pos.z, allume ? monde.U.uLum.value : 0);
+  }
+  if (capture.t > 1.5) $('#attrape').classList.remove('on');
+  if (capture.t > 2.1) { state = 'play'; capture = null; toast('L’entité t’a attrapé… Tu te réveilles dans la pièce de départ, au centre du niveau.', 5500); announce('Retour à la pièce de départ.'); }
+}
+
+/* ---------- le clone : là dès le début, il marche dans les couloirs ---------- */
 function lancerClone(){
   if (clone) return;
   clone = creerClone({ THREE, D: persoD(), skin: lireSkin(), scene, nv, sons: sonsBR, camera, reduce: () => reduceMotion });
@@ -576,7 +640,11 @@ function updateCarte(dt){
     const [sx, sz] = ecran(m.x0, m.z0); x.fillRect(sx, sz, Math.max(1.2, (m.x1 - m.x0) * ech), Math.max(1.2, (m.z1 - m.z0) * ech));
   }
   const dot = (wx, wz, col, s = 5) => { const [sx, sz] = ecran(wx, wz); if (sx < -4 || sz < -4 || sx > S + 4 || sz > S + 4) return; if (!explore[mod(Math.floor(wz / C), N) * N + mod(Math.floor(wx / C), N)]) return; x.fillStyle = '#000'; x.fillRect(sx - s / 2 - 1, sz - s / 2 - 1, s + 2, s + 2); x.fillStyle = col; x.fillRect(sx - s / 2, sz - s / 2, s, s); };
-  for (const p of points) { if (p.cache) continue; if (p.portal) { if (hintGiven || p.found) dot(p.at.x, p.at.z, '#7dff4a', 6); continue; } dot(p.at.x, p.at.z, p.done ? '#8fe38f' : '#fff3a8'); }
+  for (const p of points) { if (p.cache || p.portal) continue; dot(p.at.x, p.at.z, p.done ? '#8fe38f' : '#fff3a8'); }
+  if (objet) { // le pistolet à portail : toujours indiqué, au bord de la carte s'il est loin
+    let [sx, sz] = ecran(objet.at.x, objet.at.z); const m = 5; sx = clamp(sx, m, S - m); sz = clamp(sz, m, S - m);
+    x.fillStyle = '#000'; x.fillRect(sx - 4, sz - 4, 8, 8); x.fillStyle = '#7dff4a'; x.fillRect(sx - 3, sz - 3, 6, 6);
+  }
   if (interrupteur) dot(interrupteur.x, interrupteur.z, allume ? '#ffffff' : '#ff8a2a', 4);
   const cap = vhs ? camYaw + Math.PI : P.facing;
   x.save(); x.translate(o, o); x.rotate(-cap + Math.PI); x.fillStyle = '#fff'; x.strokeStyle = '#000'; x.lineWidth = 1.5; x.beginPath(); x.moveTo(0, -6); x.lineTo(4.5, 5); x.lineTo(-4.5, 5); x.closePath(); x.fill(); x.stroke(); x.restore();
@@ -597,6 +665,7 @@ addEventListener('keydown', e => {
   if (e.code === 'KeyH' && !e.repeat) { reduireTouches(); return; }
   if (e.code === 'KeyV' && !e.repeat) { epure.basculer(); return; }
   if (e.code === 'KeyC' && !e.repeat) { basculerVhs(); return; }
+  if (e.code === 'KeyF' && !e.repeat) { basculerLampe(); return; }
   if (e.code === 'Space' && !e.repeat) jumpQ = true;
   keys.add(e.code);
 });
@@ -710,10 +779,11 @@ function updatePlayer(dt, t, menuPad){
     if (vhs) fpPitch = clamp(fpPitch - manette.axe(3) * 1.8 * dt * (invertY ? -1 : 1), -1.25, 1.25); else camPitch = clamp(camPitch + manette.axe(3) * 1.8 * dt * (invertY ? -1 : 1), -0.25, 1.15);
     if (manette.tenu(BTN.L3) || manette.tenu(BTN.R2) || manette.tenu(BTN.R1)) run = true;
     if (manette.appui(BTN.CROIX)) { if (near) interact(near); else jumpQ = true; }
-    if (manette.appui(BTN.CARRE) && near) interact(near);
+    if (manette.appui(BTN.CARRE)) { if (!allume) basculerLampe(); else if (near) interact(near); }
   }
   const fx = -Math.sin(camYaw), fz = -Math.cos(camYaw), rx = Math.cos(camYaw), rz = -Math.sin(camYaw);
   let mx = fx * iy + rx * ix, mz = fz * iy + rz * ix; const len = Math.hypot(mx, mz); if (len > 1) { mx /= len; mz /= len; }
+  P.bouge = len > 0.1; P.court = run && P.bouge;
   const spd = run ? 6.2 : 3.9, k = 1 - Math.exp(-(P.onGround ? 12 : 3) * dt);
   P.vel.x += (mx * spd - P.vel.x) * k; P.vel.z += (mz * spd - P.vel.z) * k;
   const ox = P.pos.x, oz = P.pos.z;
@@ -815,6 +885,7 @@ async function build(){
   if (parcours.decouvertes.includes('br-kane')) monde.D.empreintes.g.visible = true;   // empreintes déjà découvertes lors d'une visite précédente
   await buildPoints(); preparerCollect();
   sonsBR = creerSonsBackrooms();
+  entite = creerEntite({ THREE, scene, nv, sons: sonsBR, reduce: () => reduceMotion }); entite.eloigner(SPAWN.x, SPAWN.z, 34, 50);
   setLoad('Dernières finitions…', 94); await tick();
   spawn(); appliquerLumiere(); monde.suivre(P.pos.x, P.pos.z); monde.majImages(P.pos.x, P.pos.z, true); monde.majFeux(P.pos.x, P.pos.z, monde.U.uLum.value);
   updateChips(); updateProgress(); setControle(controle); majHorloge(1);
@@ -831,10 +902,11 @@ async function demarrer(){
     if (rep && Date.now() - rep.t < 60000) { P.pos.set(rep.x, rep.y, rep.z); P.vy = 0; P.facing = rep.f; camYaw = rep.yaw; toast('Mode ' + QNOM[quality] + ' activé.'); }
     else {
       const n = points.filter(p => !p.portal).length;
-      toast(`Bienvenue au niveau 0. ${n} anecdotes se cachent dans ces pièces, puis un objet venu d’ailleurs. Touche C : le caméscope.`, 7000);
-      announce(`Arrivée dans les Backrooms, niveau 0 : des pièces jaunes vides, une moquette humide et le bourdonnement des néons. ${n} anecdotes à découvrir, puis l’objet-portail. Un interrupteur se trouve sur le mur derrière toi.`);
+      toast(`Bienvenue au niveau 0. ${n} anecdotes se cachent dans ces pièces, et un pistolet à portail traîne dans la zone sans lumière (point vert sur la carte). Tu n’es pas seul : si quelque chose te poursuit, cours. Touche C : le caméscope.`, 9000);
+      announce(`Arrivée dans les Backrooms, niveau 0 : des pièces jaunes vides, une moquette humide et le bourdonnement des néons. ${n} anecdotes à découvrir et un pistolet à portail dans la zone sans lumière, au nord-ouest. Une entité rôde : si elle te poursuit, cours. Un interrupteur se trouve sur le mur derrière toi.`);
     }
-    if (points.filter(p => !p.portal).every(p => p.done)) { hintGiven = true; cloneDemande = true; setTimeout(lancerClone, 6000); }
+    if (points.filter(p => !p.portal).every(p => p.done)) hintGiven = true;
+    setTimeout(lancerClone, 4000);
     frame();
   } catch (err) { console.error(err); showNoGL(); }
 }
@@ -842,12 +914,13 @@ demarrer();
 
 function frame(){
   requestAnimationFrame(frame);
-  const dt = Math.min(0.05, clock.getDelta()); tm += dt;
+  const rdt = Math.min(1, clock.getDelta()), dt = Math.min(0.05, rdt); tm += dt;   // rdt : vraie durée (minuteries), dt : pas du jeu
   const menuPad = manette.lire() ? gererManette(dt) : false;
   let sp = 0;
   if (state === 'play') { const ax = P.pos.x, az = P.pos.z; sp = updatePlayer(dt, tm, menuPad); const d = Math.hypot(wrapD(P.pos.x - ax), wrapD(P.pos.z - az)); if (d < 2) ajouterStat('distance', d); }
   else if (state === 'warp') updateWarp(dt);
-  updateCamera(dt, tm, sp); updateWorld(dt, tm); updateNeon(dt, tm); updateNoir(dt);
+  else if (state === 'capture') updateCapture(rdt);
+  updateCamera(dt, tm, sp); updateWorld(dt, tm); updateNeon(dt, tm); updateNoir(dt); updateCycle(rdt); updateEntite(dt, tm); updateLampe(tm);
   feuxT -= dt; if (feuxT <= 0) { feuxT = 0.2; monde.majFeux(P.pos.x, P.pos.z, allume ? monde.U.uLum.value : 0); }
   bourdonT -= dt; if (bourdonT <= 0) { bourdonT = 0.3; majBourdon(); }
   if (clone) clone.update(dt, tm, P.pos.x, P.pos.z, vhs ? camYaw + Math.PI : P.facing);
