@@ -134,12 +134,19 @@ export function piloterMenu(m, menu, dt, modeManette){
   // curseur (barre à faire glisser, ex. « avant / après ») : gauche / droite (croix ou stick) le déplace,
   // en continu tant qu'on garde appuyé ; haut / bas passent à l'élément suivant
   const a = document.activeElement, curseur = a && a.matches && a.matches('input[type="range"]') && menu.el.contains(a) ? a : null;
-  if (curseur) {
+  // curseur à crans (attribut data-crans, ex. l'autoradio) : un cran par appui, répété si l'on garde appuyé
+  const crans = curseur && curseur.dataset.crans !== undefined;
+  if (crans) {
+    const sens = d === 'droite' || m.appui(BTN.R1) ? 1 : d === 'gauche' || m.appui(BTN.L1) ? -1 : 0;
+    if (sens) { const min = +(curseur.min || 0), max = +(curseur.max || 100), pas = +(curseur.step) || 1, v = Math.max(min, Math.min(max, +curseur.value + sens * pas));
+      if (v !== +curseur.value) { curseur.value = String(v); curseur.dispatchEvent(new Event('input', { bubbles: true })); curseur.dispatchEvent(new Event('change', { bubbles: true })); } }
+    if (d === 'haut' || d === 'bas') naviguer(menu.el, d);
+  } else if (curseur) {
     const v = (m.tenu(BTN.DROITE) ? 1 : 0) - (m.tenu(BTN.GAUCHE) ? 1 : 0) + m.axe(0) + (m.tenu(BTN.R1) ? 1 : 0) - (m.tenu(BTN.L1) ? 1 : 0);
     if (Math.abs(v) > 0.05) glisser(curseur, Math.max(-1, Math.min(1, v)) * dt);
     else curseur._acc = null;
     if (d === 'haut' || d === 'bas') naviguer(menu.el, d);
   } else if (d) naviguer(menu.el, d);
-  if (m.appui(BTN.CROIX)) { if (curseur) glisser(curseur, (+curseur.value >= +(curseur.max || 100) ? -1 : 1) * 10); else activer(menu.el); }
+  if (m.appui(BTN.CROIX)) { if (crans) naviguer(menu.el, 'bas'); else if (curseur) glisser(curseur, (+curseur.value >= +(curseur.max || 100) ? -1 : 1) * 10); else activer(menu.el); }
   if (m.appui(BTN.ROND) && menu.fermer) menu.fermer();
 }

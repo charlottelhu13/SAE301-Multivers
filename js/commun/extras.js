@@ -57,6 +57,7 @@ export function elements(slug, p = parcoursStocke()){
   if (slug === 'rick-morty') {
     const rm = p.rm && p.rm.parcours === p.id ? p.rm : {};
     add('Soucoupe', 'Rétablir le circuit de la batterie', rm.batterie); add('Soucoupe', 'Voyager jusqu’à la dimension 35-C', rm.vu35); add('Dimension 35-C', 'Enfiler les bottes', rm.bottes);
+    if (p.densite === 'riche') { add('Point privé', 'Trouver les coordonnées du Point privé', rm.coords); add('Point privé', 'Voyager jusqu’au Point privé', rm.vuPrive); }
   }
   return L;
 }
