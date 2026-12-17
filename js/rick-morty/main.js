@@ -17,17 +17,19 @@ import { ajouterStat, nouveauParcours } from '../commun/stats.js';
 import { lireSkin, rendreSkins, iconeSkin } from '../commun/skins.js';
 import { creerVueEpuree } from '../commun/epure.js';
 import { creerTexturesRM } from './textures.js';
-import { creerMonde, LIEUX, PLATEAU } from './monde.js';
+import { creerMonde, LIEUX, PLATEAU, zoneDe as zoneMonde } from './monde.js';
+import { creerAutoradio } from './autoradio.js';
 import { creerSonsRM } from './sons.js';
 import { installerExtras } from '../commun/extras.js';
 
 /* =====================================================================
    Multivers Escape · univers Rick & Morty (Gérald)
    Un garage de banlieue et son allée, arrachés au temps, flottent dans un vide étoilé où dérivent des chats.
-   Dans le garage : établi encombré, écrans, tableau blanc de lignes temporelles, et sur l'étagère une guirlande
-   qui clignote toute seule (l'objet-portail). Sur l'allée, une soucoupe bricolée : on s'assoit au volant (vue à la
+   Dans le garage : établi encombré, écrans, tableau blanc de lignes temporelles, guirlande sur l'étagère (décor). Sur l'allée, une soucoupe bricolée : on s'assoit au volant (vue à la
    première personne), on rétablit le circuit de la batterie (trois molettes) et on file vers la dimension 35-C :
    ciel jaune, plateau ocre, bottes pour descendre la falaise, bosquet de Méga-Arbres et Méga-Fruit.
+   En mode « Beaucoup d'anecdotes » : l'autoradio du cockpit (autoradio.js, fiche « Le jazz des serpents ») et le Point
+   privé (fiche aimantée sur le tableau blanc → coordonnées → console Destinations → clairière des toilettes, prive.js).
    Garage, cockpit et 35-C comptent pour UNE seule visite. L'état propre à l'univers (lieu de la soucoupe, bottes,
    molettes) est rangé dans le parcours (parcours.rm) : il est repris au rechargement et remis à zéro avec un nouveau parcours.
    Rien n'est repris de la série : ni logo, ni personnage, ni image, ni musique. Polices libres (Fredoka, Kalam, Space Mono).
@@ -197,12 +199,14 @@ function buildPlayerTextures(){
 let T, monde, D, player, sons, blob;
 const P = { pos: new V3(0, 0, 0), vy: 0, vel: new V3(), onGround: true, facing: 0, walk: 0, squash: 0 };
 const PR = 0.32, PH = 1.62;
-const zoneDe = x => x > 300 ? 'c35' : 'garage';
+const zoneDe = zoneMonde;     // 'garage', 'c35' ou 'prive'
+const riche = () => parcours.densite === 'riche';
+const NOM_LIEU = { garage: 'Garage · allée suspendue', c35: 'Dimension 35-C', prive: 'Point privé · clairière' };
 
 /* ---------- points interactifs (anecdotes et objet-portail) ---------- */
 let points = [], anecs = [], objet = null, suivants = [];
 const reperes = {};
-const positionPoint = p => p.modele === 'batterie' ? D.vaisseau.position.clone().add(new V3(0, 3.0, 0)) : (monde.at[p.modele] || new V3(p.x, 1, p.z)).clone();
+const positionPoint = p => p.modele === 'batterie' || p.modele === 'radio' ? D.vaisseau.position.clone().add(new V3(0, 3.0, 0)) : (monde.at[p.modele] || new V3(p.x, 1, p.z)).clone();
 async function buildPoints(){
   const sc = await Api.scene();
   anecs = sc.anecdotes; const actifs = new Set(anecs.map(a => a.point));
@@ -214,10 +218,11 @@ async function buildPoints(){
     if (!portal && !actifs.has(p.id)) continue;
     const at = positionPoint(p);
     let marker;
-    if (!portal) { const dedans = p.modele === 'guirlande'; marker = reperes[p.id] || (reperes[p.id] = monde.repere(at.x, at.y + (p.modele === 'batterie' ? 0 : 1.2), at.z, { colonne: !dedans && p.modele !== 'batterie', taille: p.modele === 'batterie' ? 0.75 : 1.1 })); marker.visible = true; marker.userData.faisceau.visible = marker.userData.colonne; }
+    if (!portal && p.modele === 'radio') marker = null;
+    else if (!portal) { const dedans = false; marker = reperes[p.id] || (reperes[p.id] = monde.repere(at.x, at.y + (p.modele === 'batterie' ? 0 : 1.2), at.z, { colonne: !dedans && p.modele !== 'batterie', taille: p.modele === 'batterie' ? 0.75 : 1.1 })); marker.visible = true; marker.userData.faisceau.visible = marker.userData.colonne; }
     else marker = reperes[p.id] || (reperes[p.id] = monde.balise('portail', at.x + 0.25, at.y + 0.85, at.z, '#97CE4C', { colonne: false, taille: 0.8 }));
     const pt = { ...p, at, marker, portal, anec: portal ? null : anecs.find(a => a.point === p.id), done: false };
-    if (pt.anec && parcours.decouvertes.includes(pt.anec.id)) { pt.done = true; monde.marquer(marker, true); }
+    if (pt.anec && parcours.decouvertes.includes(pt.anec.id)) { pt.done = true; if (marker) monde.marquer(marker, true); }
     points.push(pt); if (portal) objet = pt;
   }
 }
@@ -241,13 +246,13 @@ function updateProgress(){
   const list = points.filter(p => !p.portal), n = list.filter(p => p.done).length;
   $('#progTxt').textContent = `Anecdotes ${n}/${list.length}` + (objet && objet.found ? ' · objet trouvé' : '');
   $('#gems').innerHTML = list.map(p => `<i class="gem${p.done ? ' on' : ''}"></i>`).join('');
-  if (n === list.length && list.length && !hintGiven) { hintGiven = true; if (!(objet && objet.found)) toast('Toutes les anecdotes sont trouvées ! Dans le garage, la guirlande de l’étagère clignote de plus en plus fort…', 7500); }
+  if (n === list.length && list.length && !hintGiven) { hintGiven = true; if (!(objet && objet.found)) toast('Toutes les anecdotes sont trouvées ! Dans la dimension 35-C, au pied de la falaise, une lueur verte brille sur un rocher…', 7500); }
 }
 // fenêtres
 let openWin = null, lastFocus = null, etatAvantFenetre = 'play';
 function openW(id){ closeW(true); lastFocus = document.activeElement; openWin = $(id); openWin.hidden = false; $('#prompt').classList.remove('on'); promptCle = '';
   if (state === 'play' || state === 'cockpit') { etatAvantFenetre = state; state = 'dialog'; } keys.clear(); const h = openWin.querySelector('h2'); h && h.focus(); }
-function closeW(silent){ if (!openWin) return; const id = openWin.id; openWin.hidden = true; openWin = null; if (state === 'dialog') state = etatAvantFenetre; if (id === 'wBatt') finBatterie();
+function closeW(silent){ if (!openWin) return; const id = openWin.id; openWin.hidden = true; openWin = null; if (state === 'dialog') state = etatAvantFenetre; if (id === 'wBatt') finBatterie(); if (id === 'wRadio') radio?.fermer();
   if (!silent && lastFocus && document.contains(lastFocus) && lastFocus !== document.body) lastFocus.focus(); else renderer.domElement.focus(); majCockpitBar(); }
 document.querySelectorAll('.win').forEach(w => {
   w.addEventListener('click', e => { if (w.id === 'wRecap') return; if (e.target === w || e.target.closest('[data-close]')) closeW(); });
@@ -255,8 +260,9 @@ document.querySelectorAll('.win').forEach(w => {
 });
 const TYPES = { texte: 'Anecdote', quiz: 'Quiz', son: 'Son', avant_apres: 'Avant / après', objet: 'Objet à trouver' };
 let curAnec = null;
-function openAnecdote(p){
+function openAnecdote(p, o = {}){
   const a = p.anec; curAnec = a;
+  $('#anRetourP').hidden = !o.radio;
   $('#anTags').innerHTML = `<span class="tag">${TYPES[a.type] || 'Anecdote'}</span>` + (a.univers_entree ? `<span class="tag cond">Parce que tu es entré par ${esc(uni(a.univers_entree).nom)}</span>` : '');
   $('#anT').textContent = a.titre;
   const d = a.donnees_interaction || {};
@@ -280,24 +286,25 @@ document.querySelectorAll('#wAnec [data-r]').forEach(b => b.addEventListener('cl
   if (!curAnec) return; parcours.reactions[curAnec.id] = b.dataset.r; saveParcours(); Api.reaction(curAnec.id, b.dataset.r);
   document.querySelectorAll('#wAnec [data-r]').forEach(x => x.setAttribute('aria-pressed', String(x === b)));
 }));
+$('#anRetour').addEventListener('click', () => { closeW(true); ouvrirRadio(); });
 function markDone(p){
   if (p.done) return; p.done = true; if (p.marker) monde.marquer(p.marker, true);
   if (!parcours.decouvertes.includes(p.anec.id)) parcours.decouvertes.push(p.anec.id); saveParcours(); updateProgress();
 }
-// objet-portail (la guirlande) : aiguillage commun, guidé (1 univers) ou exploration (2 au choix) ; ne téléporte qu'à l'interaction
+// objet-portail (le lanceur de portails, au pied de la falaise de 35-C) : aiguillage commun, guidé (1 univers) ou exploration (2 au choix) ; ne téléporte qu'à l'interaction
 function openPortal(){
   objet.found = true; updateProgress(); sons.objet();
   const body = $('#poBody'), ex = parcours.mode === 'exploration', noted = !!parcours.avis[SLUG];
   const obj = s => DATA.objets[s] || 'Un objet tombé d’une autre dimension';
   if (!suivants.length) body.innerHTML = `<p>${esc(DATA.objets.hall)}. Tu as déjà visité tous les univers de ce parcours.</p><button class="brb big" data-go="hall">Retourner au hall</button>`;
-  else if (ex) body.innerHTML = `<p>Les ampoules de la guirlande clignotent en rythme : elles captent deux autres univers. Choisis ta destination :</p>
+  else if (ex) body.innerHTML = `<p>Le cadran du lanceur de portails hésite entre deux autres univers et la fiole verte bouillonne. Choisis ta destination :</p>
       <div class="dest">${suivants.map(s => `<button class="brb" data-go="${s.slug}"><span class="sw" style="background:${s.couleur}"></span><span><strong>${esc(s.nom)}</strong><br><small>${esc(obj(s.slug))}</small></span></button>`).join('')}</div>`;
-  else { const s = suivants[0]; body.innerHTML = `<p>Les ampoules clignotent toutes seules, sans prise ni pile : la guirlande capte un autre univers. Le multivers a choisi <strong>${esc(s.nom)}</strong> pour toi, d’après les visiteurs entrés comme toi par ${esc(uni(parcours.entree).nom)}.</p>
+  else { const s = suivants[0]; body.innerHTML = `<p>Le cadran du lanceur de portails s’est réglé tout seul et la fiole verte bouillonne. Le multivers a choisi <strong>${esc(s.nom)}</strong> pour toi, d’après les visiteurs entrés comme toi par ${esc(uni(parcours.entree).nom)}.</p>
       <div class="dest"><button class="brb big" data-go="${s.slug}"><span class="sw" style="background:${s.couleur}"></span><span><strong>${esc(s.nom)}</strong><br><small>${esc(obj(s.slug))}</small></span></button></div>`; }
-  body.insertAdjacentHTML('beforeend', `<p class="small">${!suivants.length || CONFIG.pages[suivants[0]?.slug] ? '' : 'Cet univers est encore en construction : la guirlande te ramène au hall des portails.'}</p>` + (noted ? '' : `<p class="small">Avant de partir : <button class="brb" id="poAvis">Noter Rick &amp; Morty</button></p>`) + `<p class="small"><button class="brb" data-close>Rester ici</button></p>`);
+  body.insertAdjacentHTML('beforeend', `<p class="small">${!suivants.length || CONFIG.pages[suivants[0]?.slug] ? '' : 'Cet univers est encore en construction : le lanceur te ramène au hall des portails.'}</p>` + (noted ? '' : `<p class="small">Avant de partir : <button class="brb" id="poAvis">Noter Rick &amp; Morty</button></p>`) + `<p class="small"><button class="brb" data-close>Rester ici</button></p>`);
   body.querySelectorAll('[data-go]').forEach(b => b.addEventListener('click', () => partir(b.dataset.go)));
   $('#poAvis')?.addEventListener('click', () => { closeW(true); openAvis(); });
-  openW('#wPortal'); announce('Objet-portail trouvé : la guirlande de l’étagère.');
+  openW('#wPortal'); announce('Objet-portail trouvé : le lanceur de portails, au pied de la falaise.');
 }
 let warp = null;
 function partir(slug){
@@ -375,8 +382,8 @@ addEventListener('multivers:inventaire', () => { majBadgeInv(); const b = $('#bt
 majBadgeInv();
 document.querySelectorAll('[data-amb]').forEach(b => b.addEventListener('click', () => { ambKey = b.dataset.amb; store.ambRm = ambKey; saveStore(); monde?.ambiance(ambKey); updateChips(); }));
 document.querySelectorAll('[data-mode]').forEach(b => b.addEventListener('click', async () => { parcours.mode = b.dataset.mode; store.mode = parcours.mode; saveStore(); saveParcours(); suivants = await Api.suivant(); updateChips(); toast(MODES[parcours.mode] + ' activé.'); }));
-document.querySelectorAll('[data-dens]').forEach(b => b.addEventListener('click', async () => { if (parcours.densite === b.dataset.dens) return; parcours.densite = b.dataset.dens; store.densite = parcours.densite; saveStore(); saveParcours(); await buildPoints(); updateProgress(); updateChips(); toast(parcours.densite === 'riche' ? 'Beaucoup d’anecdotes : cette scène en compte 3, toutes déjà présentes.' : 'Peu d’anecdotes : 3 dans cette scène.'); }));
-document.querySelectorAll('[data-snd]').forEach(b => b.addEventListener('click', () => { Sons.setActif(b.dataset.snd === 'on'); store.sons = Sons.actif; saveStore(); updateChips(); }));
+document.querySelectorAll('[data-dens]').forEach(b => b.addEventListener('click', async () => { if (parcours.densite === b.dataset.dens) return; parcours.densite = b.dataset.dens; store.densite = parcours.densite; saveStore(); saveParcours(); await buildPoints(); updateProgress(); updateChips(); majRiche(); toast(parcours.densite === 'riche' ? 'Beaucoup d’anecdotes : 5 fiches ici, dont l’autoradio de la soucoupe et le Point privé (fiche du tableau blanc).' : 'Peu d’anecdotes : 3 dans cette scène.'); }));
+document.querySelectorAll('[data-snd]').forEach(b => b.addEventListener('click', () => { Sons.setActif(b.dataset.snd === 'on'); store.sons = Sons.actif; saveStore(); updateChips(); radio?.majSon(); }));
 document.querySelectorAll('[data-sa]').forEach(b => b.addEventListener('click', () => { sonsAmb = b.dataset.sa === 'on'; store.sonsAmb = sonsAmb; saveStore(); sons?.setAmbiance(sonsAmb); updateChips(); }));
 document.querySelectorAll('[data-q]').forEach(b => b.addEventListener('click', () => {
   const q = b.dataset.q; if (q === quality || !QNOM[q]) return;
@@ -400,7 +407,9 @@ function annoncerLieu(txt){ const el = $('#lieu'); el.textContent = txt; el.clas
    ===================================================================== */
 let yawC = 0, pitchC = -0.18, cockpitT = 0, voyantsT = 0;
 const ray = new THREE.Raycaster(), souris = new THREE.Vector2();
-const NOMS_ZONES = { volant: () => RM.lieu === 'garage' ? 'Piloter vers 35-C' : 'Rentrer au garage', batterie: () => RM.batterie ? 'Relire : une batterie habitée' : 'Inspecter la batterie', voyants: () => 'Tester les voyants' };
+const destPrive = () => riche() && RM.coords && RM.prochain === 'prive' && RM.lieu === 'garage';
+const NOMS_ZONES = { volant: () => RM.lieu === 'garage' ? (destPrive() ? 'Piloter vers le Point privé' : 'Piloter vers 35-C') : 'Rentrer au garage', batterie: () => RM.batterie ? 'Relire : une batterie habitée' : 'Inspecter la batterie', voyants: () => 'Tester les voyants',
+  radio: () => 'Régler l’autoradio', destinations: () => 'Choisir une destination' };
 function monterSoucoupe(){
   if (state !== 'play') return;
   state = 'transit'; sons.porte();
@@ -415,7 +424,7 @@ function descendre(){
   fondu('#05090c', () => { const s = monde.sortieSoucoupe[RM.lieu]; P.pos.copy(s); P.vy = 0; P.vel.set(0, 0, 0); P.onGround = true;
     const v = D.vaisseau.position; P.facing = Math.atan2(s.x - v.x, s.z - v.z); meilleureVue();
     player.g.visible = true; $('#cockpit').hidden = true; document.body.classList.remove('cockpit'); state = 'play'; dernierSur.copy(P.pos); sauverPos(); majPilule();
-    annoncerLieu(RM.lieu === 'garage' ? 'Garage · allée suspendue' : 'Dimension 35-C · plateau'); renderer.domElement.focus(); }, 0.25);
+    annoncerLieu(RM.lieu === 'c35' ? 'Dimension 35-C · plateau' : NOM_LIEU[RM.lieu]); renderer.domElement.focus(); }, 0.25);
 }
 function majCockpitBar(){
   if (!D) return;
@@ -423,16 +432,22 @@ function majCockpitBar(){
   $('#cpBatt').innerHTML = `${controle === 'manette' ? G.carre : '<span class="k">E</span>'} ${RM.batterie ? 'Relire la batterie' : 'Inspecter la batterie'}`;
   $('#cpVoy').innerHTML = `${controle === 'manette' ? '<span class="k">R1</span>' : '<span class="k">T</span>'} Voyants`;
   $('#cpSortir').innerHTML = `${controle === 'manette' ? G.rond : '<span class="k">X</span>'} Descendre`;
+  $('#cpRadio').innerHTML = `${controle === 'manette' ? '<span class="k">L1</span>' : '<span class="k">R</span>'} Autoradio`;
+  $('#cpDest').innerHTML = `${controle === 'manette' ? '<span class="k">L2</span>' : '<span class="k">N</span>'} Destinations`;
+  $('#cpRadio').hidden = $('#cpDest').hidden = !riche();
+  if (RM.lieu === 'garage') D.majNav(destPrive() ? '04-02-17' : '35-C', destPrive() ? 'point privé' : 'trajet habituel', destPrive()); else D.majNav('GARAGE', 'retour', false);
   const enVol = state === 'vol'; for (const b of $('#cockpit').querySelectorAll('button')) b.disabled = enVol;
 }
 $('#cpVolant').addEventListener('click', () => { voyager(); renderer.domElement.focus(); });
 $('#cpBatt').addEventListener('click', () => ouvrirBatterie());
 $('#cpVoy').addEventListener('click', () => { testerVoyants(); renderer.domElement.focus(); });
 $('#cpSortir').addEventListener('click', () => descendre());
-function actionZone(nom){ if (nom === 'volant') voyager(); else if (nom === 'batterie') ouvrirBatterie(); else if (nom === 'voyants') testerVoyants(); }
+$('#cpRadio').addEventListener('click', () => ouvrirRadio());
+$('#cpDest').addEventListener('click', () => ouvrirDestinations());
+function actionZone(nom){ if (nom === 'volant') voyager(); else if (nom === 'batterie') ouvrirBatterie(); else if (nom === 'voyants') testerVoyants(); else if (nom === 'radio') ouvrirRadio(); else if (nom === 'destinations') ouvrirDestinations(); }
 function zoneSous(e){
   const r = renderer.domElement.getBoundingClientRect(); souris.set((e.clientX - r.left) / r.width * 2 - 1, -(e.clientY - r.top) / r.height * 2 + 1);
-  ray.setFromCamera(souris, camera); const h = ray.intersectObjects(D.zonesCockpit, false)[0]; return h ? h.object.userData.zone : null;
+  ray.setFromCamera(souris, camera); const h = ray.intersectObjects(D.zonesCockpit.filter(z => riche() || !['radio', 'destinations'].includes(z.userData.zone)), false)[0]; return h ? h.object.userData.zone : null;
 }
 function testerVoyants(){ if (state !== 'cockpit') return; voyantsT = 2.2; sons.voyants(); toast(RM.batterie ? 'Autotest des voyants : moteur, gravité, portail, batterie, ceinture… tout est au vert.' : 'Autotest des voyants : le voyant BATT reste rouge. Le circuit de la batterie est ouvert.', 4200); }
 // animation du tableau de bord : aiguilles, barre de batterie, molettes, voyants, volant
@@ -453,18 +468,23 @@ let vol = null;
 const _f = new V3();
 function voyager(){
   if (state !== 'cockpit' || vol) return;     // une seule activation pendant la transition
-  const de = RM.lieu, vers = de === 'garage' ? 'c35' : 'garage';
-  vol = { t: 0, de, vers, bascule: false, flash: false, pos0: D.vaisseau.position.clone(), yaw0: D.vaisseau.rotation.y };
+  // depuis le garage : 35-C (trajet habituel) ou le Point privé s'il a été sélectionné (pour ce départ seulement)
+  const de = RM.lieu, vers = de === 'garage' ? (destPrive() ? 'prive' : 'c35') : 'garage';
+  if (RM.prochain) { RM.prochain = null; saveParcours(); }
+  const pret = vers === 'prive' ? monde.construirePrive() : null;
+  vol = { t: 0, de, vers, bascule: false, flash: false, pos0: D.vaisseau.position.clone(), yaw0: D.vaisseau.rotation.y, pret: !pret };
+  if (pret) pret.then(() => { if (vol) vol.pret = true; }).catch(e => { console.error(e); if (vol) { vol.pret = true; vol.vers = 'c35'; } });
   state = 'vol'; majCockpitBar(); sons.decollage(); ajouterStat('voyages');
-  announce(vers === 'c35' ? 'Décollage. Un portail vert s’ouvre : direction la dimension 35-C.' : 'Décollage. Un portail vert s’ouvre : retour au garage.');
-  if (reduceMotion) { vol.calme = true; fondu('#B4F53B', () => { basculerLieu(vol.vers); monde.placerVaisseau(vol.vers); vol.t = 99; }, 0.45); }
+  announce(vers === 'c35' ? 'Décollage. Un portail vert s’ouvre : direction la dimension 35-C.' : vers === 'prive' ? 'Décollage. Un portail vert s’ouvre : direction le Point privé, coordonnées 04-02-17.' : 'Décollage. Un portail vert s’ouvre : retour au garage.');
+  if (reduceMotion) { vol.calme = true; const go = () => fondu('#B4F53B', () => { basculerLieu(vol.vers); monde.placerVaisseau(vol.vers); vol.t = 99; }, 0.45); if (pret) pret.then(go, go); else go(); }
 }
-function basculerLieu(vers){ RM.lieu = vers; RM.pos = null; if (vers === 'c35') RM.vu35 = true; saveParcours(); majCockpitBar(); annoncerLieu(vers === 'c35' ? 'Dimension 35-C' : 'Garage · allée suspendue'); }
-const L_ARR = { garage: new V3(13, 5.5, 0), c35: new V3(-13, 6.5, 0) };
+function basculerLieu(vers){ RM.lieu = vers; RM.pos = null; if (vers === 'c35') RM.vu35 = true; if (vers === 'prive') RM.vuPrive = true; saveParcours(); majCockpitBar(); annoncerLieu(NOM_LIEU[vers]); }
+const L_ARR = { garage: new V3(13, 5.5, 0), c35: new V3(-13, 6.5, 0), prive: new V3(-14, 9, 0) };
 const angleVers = (a, b, k) => { let d = b - a; d = Math.atan2(Math.sin(d), Math.cos(d)); return a + d * k; };
 function updateVol(dt){
   const v = vol, V = D.vaisseau; v.t += dt;
   if (v.calme) { if (v.t > 50) finVol(); return; }
+  if (!v.pret && v.t > 2.6) v.t = 2.6;        // on attend que la clairière soit construite avant de traverser
   const t = v.t, portail = D.portail, U = D.portailU;
   const avant = yaw => _f.set(Math.cos(yaw), 0, -Math.sin(yaw));
   if (t < 2.7) {
@@ -496,9 +516,48 @@ function finVol(){
   monde.placerVaisseau(RM.lieu); D.portail.visible = false; $('#flash').classList.remove('on');
   vol = null; state = 'cockpit'; sons.moteur(0.12); majCockpitBar(); saveParcours();
   const n = pointDe('batterie');
-  if (RM.lieu === 'c35') { toast(RM.bottes ? 'Posé sur le plateau de 35-C. Le bosquet des Méga-Arbres est en bas de la falaise.' : 'Posé sur le plateau de la dimension 35-C ! Descends (X) : des bottes attendent près du bord de la falaise.', 6500); announce('Arrivée sur le plateau de la dimension 35-C : ciel jaune, falaise, et en bas, les Méga-Arbres.'); }
+  if (RM.lieu === 'prive') { toast('Posé dans la clairière du Point privé. Descends (X) : les toilettes sont au bord du ruisseau. Le volant te ramènera au garage.', 6500); announce('Arrivée au Point privé : une clairière de nuit, un ruisseau, des cristaux et des aurores. Les toilettes sont sur une dalle basse, au bord de l’eau.'); }
+  else if (RM.lieu === 'c35') { toast(RM.bottes ? 'Posé sur le plateau de 35-C. Le bosquet des Méga-Arbres est en bas de la falaise.' : 'Posé sur le plateau de la dimension 35-C ! Descends (X) : des bottes attendent près du bord de la falaise.', 6500); announce('Arrivée sur le plateau de la dimension 35-C : ciel jaune, falaise, et en bas, les Méga-Arbres.'); }
   else { toast('De retour sur l’allée du garage.', 3500); announce('Retour sur l’allée du garage, au milieu du vide.'); }
   if (n && n.marker) n.marker.position.copy(positionPoint(n));
+}
+
+/* ---------- mode « Beaucoup d'anecdotes » : autoradio, console de navigation, fiche du Point privé ---------- */
+let radio = null;
+function majRiche(){
+  const r = riche(); if (!D) return;
+  D.radio.visible = D.nav.visible = r; D.fiche.visible = r;
+  document.querySelectorAll('#keys .riche').forEach(e => { e.hidden = !r; });
+  majCockpitBar();
+}
+function ouvrirRadio(){
+  if (!riche() || !radio) return;
+  if (state !== 'cockpit' && !(state === 'dialog' && etatAvantFenetre === 'cockpit')) return;
+  radio.ouvrir();
+}
+function ouvrirDestinations(){
+  if (!riche()) return;
+  if (state !== 'cockpit' && !(state === 'dialog' && etatAvantFenetre === 'cockpit')) return;
+  const L = $('#deListe'), garage = RM.lieu === 'garage';
+  if (!garage) {
+    L.innerHTML = `<button type="button" class="de-opt" role="radio" aria-checked="true"><span>Retour au garage</span><small>trajet du volant</small></button>`;
+    $('#deAide').textContent = 'Depuis ici, le volant ramène au garage.';
+  } else {
+    const prive = RM.prochain === 'prive';
+    L.innerHTML = `<button type="button" class="de-opt" role="radio" data-d="c35" aria-checked="${!prive}"><span>Trajet habituel · Garage et 35-C</span><small>${prive ? '' : 'Sélectionné'}</small></button>`
+      + `<button type="button" class="de-opt" role="radio" data-d="prive" aria-checked="${prive}" aria-disabled="${!RM.coords}"><span>Point privé</span><small>${!RM.coords ? 'Coordonnées requises' : prive ? '04-02-17 · Sélectionné' : '04-02-17 · Prêt à sélectionner'}</small></button>`;
+    $('#deAide').textContent = RM.coords ? 'Le volant lance le trajet sélectionné. Le Point privé ne vaut que pour le prochain départ.' : 'Une fiche dans le garage peut débloquer cette destination.';
+    L.querySelectorAll('.de-opt').forEach(b => b.addEventListener('click', () => {
+      if (b.dataset.d === 'prive' && !RM.coords) { sons.erreur(); announce('Point privé verrouillé : coordonnées requises. Une fiche dans le garage peut débloquer cette destination.'); return; }
+      RM.prochain = b.dataset.d === 'prive' ? 'prive' : null; saveParcours(); majCockpitBar();
+      announce(RM.prochain ? 'Point privé sélectionné, coordonnées 04-02-17. Le volant lance le trajet.' : 'Trajet habituel sélectionné : garage et 35-C.');
+      ouvrirDestinations(); $('#deListe .de-opt[aria-checked=true]')?.focus(); }));
+  }
+  if (!openWin || openWin.id !== 'wDest') openW('#wDest');
+}
+function ouvrirFichePrive(){
+  if (!RM.coords) { RM.coords = true; saveParcours(); majCockpitBar(); sons.objet(); announce('Coordonnées 04-02-17 enregistrées. Ouvre les destinations du cockpit pour sélectionner le Point privé.'); }
+  openW('#wPrive');
 }
 
 /* ---------- mini-jeu : « Rétablis le circuit » (trois molettes à deux positions) ---------- */
@@ -588,7 +647,8 @@ function updateParoi(dt, t){
 let carteT = 0;
 function updateCarte(dt){
   carteT -= dt; if (carteT > 0) return; carteT = 0.1;
-  const cv = $('#map'), x = cv.getContext('2d'), S = cv.width, z = zoneDe(P.pos.x), C = monde.carte(z), vue = z === 'garage' ? 30 : 64, ech = S / vue;
+  const cv = $('#map'), x = cv.getContext('2d'), S = cv.width, z = zoneDe(P.pos.x), C = monde.carte(z), vue = z === 'garage' ? 30 : z === 'prive' ? 40 : 64, ech = S / vue;
+  if (!C) return;
   x.fillStyle = C.fond; x.fillRect(0, 0, S, S);
   const sx = (P.pos.x - vue / 2 - C.x0) * C.ech, sz = (P.pos.z - vue / 2 - C.z0) * C.ech;
   x.imageSmoothingEnabled = true; x.drawImage(C.canvas, sx, sz, vue * C.ech, vue * C.ech, 0, 0, S, S);
@@ -617,9 +677,16 @@ function majGuide(){
   if (z === 'garage') {
     if (!fait('chat')) { cible = monde.at.chat; nom = 'Anecdote : le chat flottant, au bord de l’allée'; }
     else if (!fait('batterie') || !fait('fruit')) { cible = soucoupe; nom = !fait('batterie') ? 'Monte dans la soucoupe : batterie' : 'Monte dans la soucoupe : cap sur 35-C'; }
-    else if (objet && !objet.found) { cible = objet.at; nom = 'Objet-portail : la guirlande de l’étagère'; }
+    else if (riche() && !RM.coords && monde.at.fiche) { cible = monde.at.fiche; nom = 'Une fiche sur le tableau blanc'; }
+    else if (!fait('radio')) { cible = soucoupe; nom = 'Monte dans la soucoupe : l’autoradio'; }
+    else if (!fait('toilettes')) { cible = soucoupe; nom = 'Soucoupe : destinations, puis le Point privé'; }
+    else if (objet && !objet.found) { cible = soucoupe; nom = 'Soucoupe : l’objet-portail est dans la dimension 35-C'; }
+  } else if (z === 'prive') {
+    if (!fait('toilettes')) { cible = monde.at.toilettes || pointDe('toilettes')?.at; nom = 'Anecdote : les toilettes, au bord du ruisseau'; }
+    else { cible = soucoupe; nom = 'Soucoupe : retour au garage'; }
   } else {
     if (!fait('fruit')) { if (bas) { cible = monde.at.fruit; nom = 'Anecdote : le Méga-Fruit'; } else if (!RM.bottes) { cible = D.bottesSol.position; nom = 'Les bottes, sur le rocher plat'; } else { cible = D2.haut; nom = 'Descends la falaise par le chemin vert'; } }
+    else if (objet && !objet.found && (bas || RM.bottes)) { cible = bas ? objet.at : D2.haut; nom = bas ? 'Objet-portail : le rocher au pied de la falaise' : 'Objet-portail : descends la falaise'; }
     else if (bas) { cible = D2.bas; nom = 'Remonte la falaise'; }
     else { cible = soucoupe; nom = !fait('batterie') ? 'Soucoupe : batterie, puis retour au garage' : 'Soucoupe : retour au garage'; }
   }
@@ -649,6 +716,8 @@ addEventListener('keydown', e => {
     if (e.key === 'Enter') { voyager(); e.preventDefault(); return; }
     if (e.code === 'KeyE') { ouvrirBatterie(); return; }
     if (e.code === 'KeyT') { testerVoyants(); return; }
+    if (e.code === 'KeyR') { ouvrirRadio(); return; }
+    if (e.code === 'KeyN') { ouvrirDestinations(); return; }
     if (e.code === 'KeyX' || e.key === 'Backspace') { descendre(); e.preventDefault(); return; }
     if (e.code === 'KeyI') { ouvrirInventaire(); return; }
     if (e.code === 'KeyV') { epure.basculer(); return; }
@@ -700,7 +769,7 @@ function setControle(c, auto){
 function changerAmbiance(){ ambKey = ambKey === 'atelier' ? 'secours' : 'atelier'; store.ambRm = ambKey; saveStore(); monde.ambiance(ambKey); toast(AMBS[ambKey]); }
 function gererManette(dt){
   const recapOuvert = openWin && openWin.id === 'wRecap';
-  const menu = openWin ? { el: openWin.querySelector('.panel') || openWin, fermer: recapOuvert ? null : () => closeW(), premier: openWin.id === 'wFin' ? '#finNon' : openWin.id === 'wBatt' ? '.molette' : recapOuvert ? '.rc-dl' : null } : null;
+  const menu = openWin ? { el: openWin.querySelector('.panel') || openWin, fermer: recapOuvert ? null : () => closeW(), premier: openWin.id === 'wFin' ? '#finNon' : openWin.id === 'wBatt' ? '.molette' : openWin.id === 'wRadio' ? '#raCurseur' : openWin.id === 'wDest' ? '.de-opt[aria-checked=true]' : recapOuvert ? '.rc-dl' : null } : null;
   piloterMenu(manette, menu, dt, controle === 'manette');
   if ((state === 'play' || state === 'dialog' || state === 'cockpit') && !recapOuvert) {
     if (manette.appui(BTN.TRIANGLE)) { if (openWin && openWin.id === 'wInv') closeW(); else ouvrirInventaire(); }
@@ -709,6 +778,7 @@ function gererManette(dt){
   if (menu) return true;
   if (state === 'cockpit') {
     if (manette.appui(BTN.CROIX)) voyager(); if (manette.appui(BTN.CARRE)) ouvrirBatterie(); if (manette.appui(BTN.R1)) testerVoyants(); if (manette.appui(BTN.ROND)) descendre();
+    if (manette.appui(BTN.L1)) ouvrirRadio(); if (manette.appui(BTN.L2)) ouvrirDestinations();
     yawC = clamp(yawC - manette.axe(2) * 1.8 * dt, -1.25, 1.25); pitchC = clamp(pitchC - manette.axe(3) * 1.4 * dt * (invertY ? -1 : 1), -0.75, 0.55);
     return false;
   }
@@ -772,8 +842,9 @@ function placerJoueur(dt, t, sp){
 // tout ce avec quoi on peut interagir (E, ✕ ou Agir)
 function cibles(){
   const l = [], z = zoneDe(P.pos.x);
-  for (const p of points) if (!p.portal && p.modele !== 'batterie' && zoneDe(p.at.x) === z) l.push({ at: p.at, verbe: (p.done ? 'relire : ' : '') + (p.modele === 'chat' ? 'observer le chat flottant' : p.modele === 'fruit' ? 'examiner le Méga-Fruit' : 'lire l’anecdote'), action: () => { if (p.modele === 'chat') sons.miaou(); if (p.modele === 'fruit') sons.fruit(); openAnecdote(p); } });
-  if (objet && z === 'garage') l.push({ at: objet.at, r: 2.0, verbe: 'examiner la guirlande (objet-portail)', action: openPortal });
+  for (const p of points) if (!p.portal && p.modele !== 'batterie' && p.modele !== 'radio' && zoneDe(p.at.x) === z) l.push({ at: p.at, r: p.modele === 'toilettes' ? 2.6 : undefined, verbe: (p.done ? 'relire : ' : '') + (p.modele === 'chat' ? 'observer le chat flottant' : p.modele === 'fruit' ? 'examiner le Méga-Fruit' : p.modele === 'toilettes' ? 'examiner les toilettes' : 'lire l’anecdote'), action: () => { if (p.modele === 'chat') sons.miaou(); if (p.modele === 'fruit') sons.fruit(); openAnecdote(p); } });
+  if (objet && zoneDe(objet.at.x) === z && P.pos.y < objet.at.y + 3) l.push({ at: objet.at, r: 2.0, verbe: 'ramasser le lanceur de portails (objet-portail)', action: openPortal });
+  if (z === 'garage' && riche() && monde.at.fiche) l.push({ at: monde.at.fiche, r: 2.7, verbe: RM.coords ? 'relire la fiche du tableau blanc' : 'examiner la fiche du tableau blanc', action: ouvrirFichePrive });
   const v = D.vaisseau.position; if (zoneDe(v.x) === z) l.push({ at: v.clone().add(new V3(0, 1, 0)), r: 3.4, verbe: 'monter dans la soucoupe', action: monterSoucoupe });
   if (z === 'c35') {
     if (!RM.bottes) l.push({ at: D.bottesSol.position.clone().add(new V3(0, 0.4, 0)), r: 2.2, verbe: 'enfiler les bottes', action: prendreBottes });
@@ -807,8 +878,8 @@ function updateCamera(dt){
   if (vue === 'paroi' && paroi) { camT.copy(P.pos).add(new V3(0.6, 0.6, 0)); camW.copy(camT).add(new V3(5.5, 1.4, 4.2)); camera.position.lerp(camW, Math.min(1, dt * 4)); camera.lookAt(camT); return; }
   camT.set(P.pos.x, P.pos.y + 1.45, P.pos.z);
   const z = zoneDe(P.pos.x), bas = z === 'c35' && P.pos.y < PLATEAU - 4;
-  if (z !== zoneAvant || bas !== basAvant) { if (zoneAvant !== null && state === 'play') annoncerLieu(z === 'garage' ? 'Garage · allée suspendue' : bas ? 'Bosquet des Méga-Arbres' : 'Dimension 35-C · plateau'); zoneAvant = z; basAvant = bas; majPilule();
-    $('#brandSous').textContent = z === 'garage' ? 'Garage · allée suspendue · suis les étoiles jaunes (anecdotes) et la flèche du guide.' : 'Dimension 35-C · ciel jaune, falaise et Méga-Arbres · la soucoupe attend sur le plateau.'; }
+  if (z !== zoneAvant || bas !== basAvant) { if (zoneAvant !== null && state === 'play') annoncerLieu(z === 'garage' ? 'Garage · allée suspendue' : z === 'prive' ? NOM_LIEU.prive : bas ? 'Bosquet des Méga-Arbres' : 'Dimension 35-C · plateau'); zoneAvant = z; basAvant = bas; majPilule();
+    $('#brandSous').textContent = z === 'garage' ? 'Garage · allée suspendue · suis les étoiles jaunes (anecdotes) et la flèche du guide.' : z === 'prive' ? 'Point privé · clairière de nuit · les toilettes sont au bord du ruisseau, la soucoupe ramène au garage.' : 'Dimension 35-C · ciel jaune, falaise et Méga-Arbres · la soucoupe attend sur le plateau.'; }
   const dedans = monde.dansGarage(P.pos.x, P.pos.y, P.pos.z);
   const dist = dedans ? Math.min(camDist, 3.3) : camDist;
   const cp = Math.cos(camPitch), dir = new V3(Math.sin(camYaw) * cp, Math.sin(camPitch), Math.cos(camYaw) * cp);
@@ -848,6 +919,7 @@ async function build(){
   blob = new THREE.Mesh(new THREE.CircleGeometry(0.42, 20).rotateX(-Math.PI / 2), new THREE.MeshBasicMaterial({ color: '#16242C', transparent: true, opacity: 0.3, depthWrite: false })); scene.add(blob);
   sons = creerSonsRM(); sons.setAmbiance(sonsAmb);
   setLoad('Les chats se mettent à flotter…', 86); await tick();
+  if (RM.lieu === 'prive') { setLoad('Retour au Point privé…', 88); await monde.construirePrive(); }
   monde.placerVaisseau(RM.lieu);
   D.bottesSol.visible = !RM.bottes; poserBottes();
   await buildPoints();
@@ -855,9 +927,13 @@ async function build(){
   const rp = RM.pos && zoneDe(RM.pos.x) === zoneDe(LIEUX[RM.lieu].x) ? RM.pos : null;
   if (rp) { P.pos.set(rp.x, rp.y, rp.z); P.facing = rp.f; }
   else if (RM.lieu === 'c35') { P.pos.set(monde.spawn35.x, PLATEAU, monde.spawn35.z); P.facing = monde.spawn35.yaw; }
+  else if (RM.lieu === 'prive') { const s = monde.sortieSoucoupe.prive; P.pos.set(s.x, 0, s.z); P.facing = 2.3; }
   else { P.pos.set(monde.spawn.x, 0, monde.spawn.z); P.facing = monde.spawn.yaw; }
   P.pos.y = monde.hauteurSol(P.pos.x, P.pos.z, P.pos.y + 0.5); dernierSur.copy(P.pos);
   meilleureVue();
+  radio = creerAutoradio({ RM, sauver: saveParcours, sonActif: () => Sons.actif, reduire: () => reduceMotion, config: CONFIG.radio || {}, ouvrirFenetre: () => openW('#wRadio'),
+    decouvrir: () => { const p = pointDe('radio'); if (!p || !p.anec) return; closeW(true); openAnecdote(p, { radio: true }); }, dejaLu: () => { const p = pointDe('radio'); return !!(p && p.done); }, annoncer: announce, ecran: (f, ok) => D.majRadio(f, ok) });
+  majRiche();
   updateChips(); updateProgress(); setControle(controle);
   Api.entrer();
 }
@@ -867,11 +943,11 @@ async function demarrer(){
     document.body.classList.add('ready'); state = 'play'; renderer.domElement.focus();
     const rep = store.repriseRm; if (rep) { delete store.repriseRm; saveStore(); }
     if (rep && Date.now() - rep.t < 60000) { P.pos.set(rep.x, rep.y, rep.z); P.facing = rep.f; camYaw = rep.yaw; toast('Mode ' + QNOM[quality] + ' activé.'); if (rep.cockpit) { state = 'play'; monterSoucoupe(); } }
-    else if (RM.pos || RM.lieu !== 'garage') { toast(RM.lieu === 'c35' ? 'Reprise du parcours : tu es dans la dimension 35-C, la soucoupe t’attend sur le plateau.' : 'Reprise du parcours : retour au garage.', 5000); annoncerLieu(RM.lieu === 'c35' ? 'Dimension 35-C' : 'Garage · allée suspendue'); }
+    else if (RM.pos || RM.lieu !== 'garage') { toast(RM.lieu === 'c35' ? 'Reprise du parcours : tu es dans la dimension 35-C, la soucoupe t’attend sur le plateau.' : RM.lieu === 'prive' ? 'Reprise du parcours : tu es au Point privé, la soucoupe t’attend dans la clairière.' : 'Reprise du parcours : retour au garage.', 5000); annoncerLieu(NOM_LIEU[RM.lieu]); }
     else {
       const n = points.filter(p => !p.portal).length;
       toast(`Bienvenue dans le garage ! ${n} anecdotes t’attendent. Derrière la grande porte, il n’y a plus de rue : seulement le vide… et un chat qui flotte.`, 8000);
-      announce(`Arrivée dans le garage, près de la porte de la maison. Le garage et son allée flottent dans un vide étoilé. ${n} anecdotes à découvrir ; la soucoupe attend sur l’allée et une guirlande clignote sur l’étagère.`);
+      announce(`Arrivée dans le garage, près de la porte de la maison. Le garage et son allée flottent dans un vide étoilé. ${n} anecdotes à découvrir ; la soucoupe attend sur l’allée.`);
       annoncerLieu('Garage · allée suspendue');
     }
     frame();
@@ -894,12 +970,14 @@ function frame(){
   seriePass.uniforms.uT.value = reduceMotion ? 0 : Math.floor(tm * 12);
   for (const p of points) if (p.marker && p.marker.visible) { if (p.modele === 'batterie') p.marker.position.copy(positionPoint(p)).add(new V3(0, reduceMotion ? 0 : Math.sin(tm * 2) * 0.1, 0)); else p.marker.position.y = p.marker.userData.y0 + (reduceMotion ? 0 : Math.sin(tm * 2 + p.at.x) * 0.1); }
   for (const p of points) if (p.modele === 'batterie' && p.marker) p.marker.visible = state !== 'cockpit' && state !== 'vol' && !(state === 'dialog' && etatAvantFenetre === 'cockpit');
-  majTableau(dt, tm); majGuide();
+  majTableau(dt, tm); majGuide(); radio?.tick(rdt);
+  // repère de l'objet-portail : seulement à portée (au pied de la falaise, une fois descendu)
+  if (objet && objet.marker) objet.marker.visible = state === 'play' && zoneDe(P.pos.x) === zoneDe(objet.at.x) && P.pos.y < objet.at.y + 3 && Math.hypot(P.pos.x - objet.at.x, P.pos.z - objet.at.z) < 4;
   monde.update(dt, tm, P.pos.x, P.pos.y, P.pos.z, { reduce: reduceMotion, regard: P.pos });
   updateCamera(dt);
   updateCarte(dt);
   ambT -= dt; if (ambT <= 0) { ambT = 0.5; const z = zoneDe(P.pos.x), dedans = monde.dansGarage(P.pos.x, P.pos.y, P.pos.z), assis = state === 'cockpit' || etatAvantFenetre === 'cockpit';
-    if (z === 'garage') { sons.garage(dedans ? 1 : 0.35, dedans ? 0.4 : 1); sons.vent(0); } else { sons.garage(0, 0); sons.vent(P.pos.y < PLATEAU - 4 ? 0.6 : 1); }
+    if (z === 'garage') { sons.garage(dedans ? 1 : 0.35, dedans ? 0.4 : 1); sons.vent(0); } else if (z === 'prive') { sons.garage(0, 0); sons.vent(0.4); } else { sons.garage(0, 0); sons.vent(P.pos.y < PLATEAU - 4 ? 0.6 : 1); }
     if (state !== 'vol') sons.moteur(assis ? 0.12 : 0);
     miaouT -= 0.5; if (miaouT <= 0 && z === 'garage' && !dedans && state === 'play') { miaouT = 8 + Math.random() * 10; sons.miaou(); } }
   composer.render();
