@@ -33,15 +33,16 @@ export function creerMonde({ THREE, scene, Q, T }){
   const actions = [];                 // petites activités (cabine d'essayage, glaces, juke-box…)
   const eaux = [];                    // piscines (on peut nager dedans)
   const matCel = c => serie(THREE, new THREE.MeshLambertMaterial({ color: c }), T);
-  const sol = (x0, x1, z0, z1, c, y = 0, h = 0.05, o = {}) => boite((x0 + x1) / 2, y, (z0 + z1) / 2, x1 - x0, h, z1 - z0, c, { contour: false, motif: MO.dallage, ...o });
+  // dalle de sol (sable, trottoir, route, allée, parquet…) : solide, pour qu'on marche dessus et pas 3 à 12 cm dedans
+  const sol = (x0, x1, z0, z1, c, y = 0, h = 0.05, o = {}) => boite((x0 + x1) / 2, y, (z0 + z1) / 2, x1 - x0, h, z1 - z0, c, { contour: false, motif: MO.dallage, solide: true, ...o });
   const ancre = (x, y, z) => { ancres.push(new V3(x, y, z)); tore(x, y + 0.08, z, 0.55, 0.09, '#ff4fb4', { rx: PI / 2, kind: 'lum', contour: false, seg: 20 }); };
   const ASPH = '#6f6a9a', TROT = '#fbe6f2', BL = '#ffffff';
   function interieur(id, x0, x1, z0, z1, y0, y1, camMax = 4.6){ const z = { id, x0, x1, z0, z1, y0, y1, camMax, groupe: null, cols: [] }; interieurs.push(z); return z; }
   // toit ou plafond plat d'un intérieur (lot à part : caché quand on est dedans)
   function plafond(id, x0, x1, z0, z1, y, c = BL, ep = 0.3, bord = null){
     B.lot('toit-' + id);
-    boite((x0 + x1) / 2, y, (z0 + z1) / 2, x1 - x0, ep, z1 - z0, c, { solide: true, tag: id, contour: !!bord });
-    if (bord) boite((x0 + x1) / 2, y + ep, (z0 + z1) / 2, x1 - x0 + 0.3, 0.35, z1 - z0 + 0.3, bord, {});
+    boite((x0 + x1) / 2, y, (z0 + z1) / 2, x1 - x0 - 0.02, ep, z1 - z0 - 0.02, c, { solide: true, tag: id, contour: !!bord });   // 1 cm en retrait : ses bords ne touchent plus les faces des murs
+    if (bord) boite((x0 + x1) / 2, y + ep, (z0 + z1) / 2, x1 - x0 + 0.3, 0.35, z1 - z0 + 0.3, bord, { solide: true, tag: id });
     B.lot('ville');
   }
   // piscine : bassin creusé (fond à -1,2), marches à une extrémité, eau transparente
@@ -64,7 +65,7 @@ export function creerMonde({ THREE, scene, Q, T }){
     eaux.push({ x0, x1, z0, z1 });
     boite((x0 + x1) / 2, -1.4, (z0 + z1) / 2, x1 - x0, 0.3, z1 - z0, '#7fdcff', { contour: false, solide: true, motif: MO.mosaique, arr: 0 });
     for (const [a, b, c, d] of [[x0, x1, z0 - 0.15, z0], [x0, x1, z1, z1 + 0.15], [x0 - 0.15, x0, z0, z1], [x1, x1 + 0.15, z0, z1]]) boite((a + b) / 2, -1.2, (c + d) / 2, b - a, 1.24, d - c, '#9fe8ff', { contour: false, motif: MO.mosaique, arr: 0 });
-    for (const [a, b, c, d] of [[x0 - 0.45, x1 + 0.45, z0 - 0.45, z0], [x0 - 0.45, x1 + 0.45, z1, z1 + 0.45], [x0 - 0.45, x0, z0, z1], [x1, x1 + 0.45, z0, z1]]) boite((a + b) / 2, -0.02, (c + d) / 2, b - a, 0.16, d - c, '#ffffff', { contour: false, arr: 0.07, motif: MO.pierre });
+    for (const [a, b, c, d] of [[x0 - 0.45, x1 + 0.45, z0 - 0.45, z0 + 0.01], [x0 - 0.45, x1 + 0.45, z1 - 0.01, z1 + 0.45], [x0 - 0.45, x0 + 0.01, z0, z1], [x1 - 0.01, x1 + 0.45, z0, z1]]) boite((a + b) / 2, -0.02, (c + d) / 2, b - a, 0.16, d - c, '#ffffff', { contour: false, arr: 0.07, motif: MO.pierre, solide: true });   // margelle 1 cm au-dessus de l'eau (son bord ne se confond plus avec le carrelage et la terrasse)
     const xs = marches === 'e' ? [x1 - 1.5, x1 - 1, x1 - 0.5] : [x0, x0, x0], tops = [-0.8, -0.45, -0.1];
     for (let i = 0; i < 3; i++) { const a = marches === 'e' ? xs[i] : x0, b = marches === 'e' ? x1 : x0 + 1.5 - i * 0.5; boite((a + b) / 2, -1.2, (z0 + z1) / 2, b - a, tops[i] + 1.2, Math.min(2.4, z1 - z0), '#ffffff', { contour: false, solide: true, arr: 0.04 }); }
     for (const s2 of [-1, 1]) { const x = marches === 'e' ? x1 - 0.2 : x0 + 0.2, z = (z0 + z1) / 2 + s2 * 1.4; tore(x, 0.5, z, 0.35, 0.04, '#e9e2f0', { arc: PI, ry: PI / 2, seg: 10, contour: false }); cyl(x - 0.35 * (marches === 'e' ? 1 : -1), -0.9, z, 0.04, 0.04, 1.4, '#e9e2f0', { seg: 6, contour: false }); }
@@ -103,8 +104,14 @@ export function creerMonde({ THREE, scene, Q, T }){
   reflets.position.set(0, -0.36, -803); scene.add(reflets);
   // collines vertes à l'horizon (au sud, à l'est et à l'ouest), avec quelques maisons
   for (let i = 0; i < 16; i++) { const a = -0.25 + i / 15 * (PI + 0.5), r = 230 + (i % 3) * 40; sphere(10 + Math.cos(a) * r * 1.1, -20, 40 + Math.sin(a) * r, 55 + (i % 4) * 14, i % 2 ? '#6fd05a' : '#58bf4c', { sy: 0.55, seg: 16, contour: false }); }
-  // limites (murs invisibles), la mer reste ouverte au nord
-  solide(-95, -92, -1, 30, -52, 108); solide(112, 115, -1, 30, -52, 108); solide(-95, 115, -1, 30, 106, 109);
+  // campagne autour de la ville jusqu'aux collines (avant : la ville flottait au-dessus du vide et on voyait le ciel rose
+  // tout autour, surtout de haut) ; prairie à l'est, à l'ouest et au sud, plage qui continue à l'est et à l'ouest
+  { const G = 1300, plan = (x0, x1, z0, z1, y, c, o) => { const g = new THREE.PlaneGeometry(x1 - x0, z1 - z0).rotateX(-PI / 2); g.translate((x0 + x1) / 2, y, (z0 + z1) / 2); B.forme(g, c, o); };
+    plan(-G, -92, -36, G, 0, '#5ccb3f', { motif: MO.herbe }); plan(112, G, -36, G, 0, '#5ccb3f', { motif: MO.herbe }); plan(-92, 112, 106, G, 0, '#5ccb3f', { motif: MO.herbe });
+    plan(-G, -92, -52, -36, 0.03, '#ffd98a', { motif: MO.sable }); plan(112, G, -52, -36, 0.03, '#ffd98a', { motif: MO.sable });
+    plan(-G, -92, -52.8, -52, 0.05, '#ffffff', { kind: 'lum' }); plan(112, G, -52.8, -52, 0.05, '#ffffff', { kind: 'lum' }); }
+  // limites (murs invisibles, plus hauts que le plafond du vol), la mer reste ouverte au nord
+  solide(-95, -92, -1, 70, -52, 108); solide(112, 115, -1, 70, -52, 108); solide(-95, 115, -1, 70, 106, 109);
 
   /* ================= routes et trottoirs ================= */
   const route = (x0, x1, z0, z1) => sol(x0, x1, z0, z1, ASPH, 0, 0.05, { motif: MO.asphalte });
@@ -138,9 +145,10 @@ export function creerMonde({ THREE, scene, Q, T }){
   [['#ff4fb4', 80], ['#7fdcff', 85], ['#ffe05a', 90], ['#8ff0c8', 95]].forEach(([c, x]) => { boite(x, 0, -40, 3, 2.6, 2.4, c, { solide: true }); for (let k = 0; k < 3; k++) boite(x - 1 + k, 0.02, -38.79, 0.4, 2.5, 0.02, BL, { contour: false }); DC.toitDeuxPentes(x - 1.6, x + 1.6, -41.3, -38.7, 2.6, 0.8, BL, c); });
   // camion de glaces de Lina sur la promenade
   { const X = -12, Z = -34;
-    boite(X, 0.4, Z, 6, 2.4, 2.4, '#8ff0c8', { solide: true }); boite(X + 2.3, 0.4, Z, 1.4, 1.5, 2.3, '#ff9ad5', {});
+    // cabine 3 cm en avant de la caisse (même face avant : elle scintillait) ; roues posées sur la promenade (elles flottaient)
+    boite(X, 0.4, Z, 6, 2.4, 2.4, '#8ff0c8', { solide: true }); boite(X + 2.33, 0.4, Z, 1.4, 1.5, 2.3, '#ff9ad5', {});
     boite(X - 0.5, 1.3, Z + 1.22, 3, 1, 0.05, '#2a1638', { contour: false }); boite(X - 0.5, 2.3, Z + 1.45, 3.4, 0.12, 0.6, '#ff4fb4', { rx: -0.4 });
-    for (const [a, b] of [[-2, -1.1], [2, -1.1], [-2, 1.1], [2, 1.1]]) cyl(X + a, 0.4, Z + b, 0.42, 0.42, 0.3, '#2a1638', { rz: PI / 2, seg: 12 });
+    for (const [a, b] of [[-2, -1.1], [2, -1.1], [-2, 1.1], [2, 1.1]]) cyl(X + a, 0.06 + 0.42 - 0.15, Z + b, 0.42, 0.42, 0.3, '#2a1638', { rz: PI / 2, seg: 12 });
     cyl(X - 1, 2.8, Z, 0.55, 0.05, 1.6, '#e8a860', { rx: PI, seg: 12 }); sphere(X - 1, 3.6, Z, 0.62, '#ff9ad5', { seg: 12 }); sphere(X - 1, 4.15, Z, 0.45, '#fff2dc', { seg: 12 }); sphere(X - 1, 4.6, Z, 0.12, '#ff2f5a', { seg: 8 });
     panneau('b-glaces', X - 0.5, 2.65, Z + 1.24, 2.6, 0.65, 0);
     actions.push({ id: 'glace', at: new V3(X - 0.5, 1.2, Z + 2.2), r: 2.4, verbe: 'acheter une glace fraise-paillettes' }); }
@@ -220,7 +228,8 @@ export function creerMonde({ THREE, scene, Q, T }){
   DC.mur('z', LY.z0, LY.z1, LY.x0 - 0.5, LY.x0, 0, LY.h, LY.c, [{ c: -14, w: 3, h: 3.2, bas: 0.9, vitre: true }, { c: -5, w: 3, h: 3.2, bas: 0.9, vitre: true }]);
   DC.mur('z', LY.z0, LY.z1, LY.x1, LY.x1 + 0.5, 0, LY.h, LY.c, [{ c: -16, w: 2.6, h: 3.2, bas: 0.9, vitre: true }, { c: -10, w: 3, h: 3.4 }, { c: -4, w: 2.6, h: 3.2, bas: 0.9, vitre: true }]);
   for (const [x, z, ry] of [[-57, -20.5, PI], [-47, -20.5, PI]]) DC.fenetreArrondie(x, 4.2, z, 1.8, 2.4, ry);
-  boite((LY.x0 + LY.x1) / 2, 6.3, LY.z1 + 0.3, LY.x1 - LY.x0 + 1, 0.3, 0.4, BL, {}); boite(LY.x1 + 0.3, 6.3, (LY.z0 + LY.z1) / 2, 0.4, 0.3, LY.z1 - LY.z0 + 1, BL, {});
+  // bandeaux blancs 4 cm en saillie (avant : à fleur du mur, ils scintillaient avec le lilas)
+  boite((LY.x0 + LY.x1) / 2, 6.3, LY.z1 + 0.34, LY.x1 - LY.x0 + 1.08, 0.3, 0.4, BL, {}); boite(LY.x1 + 0.34, 6.3, (LY.z0 + LY.z1) / 2, 0.4, 0.3, LY.z1 - LY.z0 + 1.08, BL, {});
   DC.moulures(LY.x0 - 0.5, LY.x1 + 0.5, LY.z0 - 0.5, LY.z1 + 0.5, LY.h, '#9a7ee0', { bandeau: 3.7 });
   for (const x of [LY.x0 - 0.5, -57, -47, LY.x1 + 0.5]) for (const z of [LY.z0 - 0.62, LY.z1 + 0.62]) boite(x, 0, z, 0.7, LY.h - 0.3, 0.26, '#d6c2ff', { contour: false, arr: 0.08 });
   boite(-52, 3.6, 1.9, 5.4, 0.3, 3.4, '#ffffff', { arr: 0.1 }); for (const x of [-54.3, -49.7]) DC.colonne(x, 0, 3.2, 3.6, 0.24);
@@ -229,14 +238,14 @@ export function creerMonde({ THREE, scene, Q, T }){
   const zLycee = interieur('lycee', LY.x0, LY.x1, LY.z0, LY.z1, 0, LY.h);
   B.lot('toit-lycee');
   boite((LY.x0 + LY.x1) / 2, LY.h, (LY.z0 + LY.z1) / 2, LY.x1 - LY.x0 + 1.2, 0.35, LY.z1 - LY.z0 + 1.2, '#58c45a', { solide: true, tag: 'lycee' });
-  boite((LY.x0 + LY.x1) / 2, LY.h + 0.35, (LY.z0 + LY.z1) / 2, LY.x1 - LY.x0 + 1.4, 0.3, LY.z1 - LY.z0 + 1.4, '#ffffff', { contour: false });
+  boite((LY.x0 + LY.x1) / 2, LY.h + 0.35, (LY.z0 + LY.z1) / 2, LY.x1 - LY.x0 + 1.4, 0.3, LY.z1 - LY.z0 + 1.4, '#ffffff', { contour: false, solide: true, tag: 'lycee' });
   cyl(-52, LY.h + 0.35, -10, 4.7, 4.7, 1.6, '#3f7fe8', { seg: 8, solide: true, tag: 'lycee' });
   for (let i = 0; i < 8; i++) { const a = i / 8 * PI * 2 + PI / 8; DC.hublot(-52 + Math.cos(a) * 4.75, LY.h + 1.15, -10 + Math.sin(a) * 4.75, 0.4, PI / 2 - a); }
   sphere(-52, LY.h + 1.95, -10, 4.6, '#4f8ff0', { haut: true, seg: 8, sy: 0.95 });
-  phys.cylindre(-52, -10, 3.4, LY.h + 1.9, LY.h + 4.6, { tag: 'lycee' }); phys.cylindre(-52, -10, 2, LY.h + 4.6, LY.h + 6.1, { tag: 'lycee' });
+  phys.dome(-52, -10, 4.6 * 0.96, LY.h + 1.95, LY.h + 1.95 + 4.6 * 0.95, { tag: 'lycee' });   // avant : deux cylindres, on s'enfonçait jusqu'à 2,5 m dans la coupole
   cyl(-52, LY.h + 6.0, -10, 1.7, 1.9, 0.4, '#ffffff', { seg: 8, solide: true, tag: 'lycee' });
   for (let i = 0; i < 4; i++) { const a = i / 4 * PI * 2 + PI / 4; cyl(-52 + Math.cos(a) * 1.35, LY.h + 6.4, -10 + Math.sin(a) * 1.35, 0.08, 0.08, 1.7, BL, { seg: 6 }); }
-  cyl(-52, LY.h + 8.1, -10, 0, 1.8, 1.2, '#3f7fe8', { seg: 8 }); sphere(-52, LY.h + 9.4, -10, 0.22, '#ffe05a', { seg: 8 });
+  cyl(-52, LY.h + 8.1, -10, 0, 1.8, 1.2, '#3f7fe8', { seg: 8 }); sphere(-52, LY.h + 9.4, -10, 0.22, '#ffe05a', { seg: 8 }); phys.dome(-52, -10, 1.8, LY.h + 8.1, LY.h + 9.3, { cone: true, tag: 'lycee' });
   B.lot('ville');
   ancre(-43, LY.h + 0.35, -1); ancre(-50.9, LY.h + 6.4, -10);
   D.piece = { at: new V3(-52.6, LY.h + 7.4, -10) };
@@ -296,13 +305,13 @@ export function creerMonde({ THREE, scene, Q, T }){
   const MC = { x0: -76, x1: -22, z0: 32, z1: 86, h: 9 };
   sol(MC.x0, MC.x1, MC.z0, MC.z1, '#fff3fa', -0.2, 0.3, { solide: true });
   sol(-64, -22, 44, 74, '#ffe1f0', 0.1, 0.02);
-  for (let x = -62; x < -22; x += 4) for (let z = 46; z < 74; z += 4) if (((x + z) / 4) % 2 === 0) sol(x, x + 2, z, z + 2, '#ffd0e8', 0.11, 0.01);
+  for (let x = -62; x < -22; x += 4) for (let z = 46; z < 74; z += 4) if (((x + z) / 4) % 2 === 0) sol(x, x + 2, z, z + 2, '#ffd0e8', 0.11, 0.015);   // 5 mm au-dessus du sol rose (avant : même niveau, ça scintillait)
   const ROSE = '#ff9fcf', ROSEC = '#ffd1ea';
   DC.mur('x', MC.x0 - 0.5, MC.x1 + 0.5, MC.z0 - 0.5, MC.z0, 0, MC.h, ROSE);
   DC.mur('x', MC.x0 - 0.5, MC.x1 + 0.5, MC.z1, MC.z1 + 0.5, 0, MC.h, ROSE);
   DC.mur('z', MC.z0, MC.z1, MC.x0 - 0.5, MC.x0, 0, MC.h, ROSE);
   DC.mur('z', MC.z0, MC.z1, MC.x1, MC.x1 + 0.5, 0, MC.h, ROSE, [{ c: 59, w: 6, h: 4.5 }, { c: 50, w: 4, h: 3.6, bas: 0.6, vitre: true }, { c: 68, w: 4, h: 3.6, bas: 0.6, vitre: true }]);
-  for (const [a, b, c, d] of [[MC.x0 - 0.6, MC.x1 + 0.6, MC.z0 - 0.6, MC.z0 - 0.4], [MC.x0 - 0.6, MC.x1 + 0.6, MC.z1 + 0.4, MC.z1 + 0.6], [MC.x0 - 0.6, MC.x0 - 0.4, MC.z0, MC.z1], [MC.x1 + 0.4, MC.x1 + 0.6, MC.z0, MC.z1]]) { boite((a + b) / 2, 4.4, (c + d) / 2, b - a, 0.4, d - c, ROSEC, { contour: false }); boite((a + b) / 2, 8.6, (c + d) / 2, b - a + 0.3, 0.5, d - c + 0.3, BL, {}); }
+  for (const [a, b, c, d] of [[MC.x0 - 0.6, MC.x1 + 0.6, MC.z0 - 0.6, MC.z0 - 0.4], [MC.x0 - 0.6, MC.x1 + 0.6, MC.z1 + 0.4, MC.z1 + 0.6], [MC.x0 - 0.6, MC.x0 - 0.4, MC.z0, MC.z1], [MC.x1 + 0.4, MC.x1 + 0.6, MC.z0, MC.z1]]) { boite((a + b) / 2, 4.4, (c + d) / 2, b - a, 0.4, d - c, ROSEC, { contour: false }); boite((a + b) / 2, 8.6, (c + d) / 2, b - a + 0.3, 0.5, d - c + 0.3, BL, { solide: true }); }
   for (let z = MC.z0; z <= MC.z1; z += 6) { boite(MC.x1 + 0.5, 0, z, 0.5, MC.h - 0.4, 0.9, '#ffd1ea', { contour: false, arr: 0.1 }); boite(MC.x0 - 0.5, 0, z, 0.5, MC.h - 0.4, 0.9, '#ffd1ea', { contour: false, arr: 0.1 }); }
   for (let x = MC.x0; x <= MC.x1; x += 6) { boite(x, 0, MC.z0 - 0.5, 0.9, MC.h - 0.4, 0.5, '#ffd1ea', { contour: false, arr: 0.1 }); boite(x, 0, MC.z1 + 0.5, 0.9, MC.h - 0.4, 0.5, '#ffd1ea', { contour: false, arr: 0.1 }); }
   for (const z of [50, 68]) { for (let k = 0; k < 6; k++) boite(-21.3 + 0.0, 4.1, z - 2.5 + k * 0.85, 1.4, 0.1, 0.85, k % 2 ? '#ff4fb4' : '#ffffff', { rz: -0.35, contour: false, arr: 0 }); }
@@ -349,8 +358,8 @@ export function creerMonde({ THREE, scene, Q, T }){
   }
   // cloisons entre boutiques et bandeau au-dessus des vitrines (jusqu'à la verrière)
   for (const x of [-64, -50, -36]) { DC.mur('z', 32, 44, x - 0.2, x + 0.2, 0, HB, '#ffffff'); DC.mur('z', 74, 86, x - 0.2, x + 0.2, 0, HB, '#ffffff'); }
-  for (const z of [44, 54, 64, 74]) DC.mur('x', -76, -64, z - 0.2, z + 0.2, 0, HB, '#ffffff');
-  boite(-43, HB, 44.2, 42, MC.h - HB, 0.4, ROSEC, {}); boite(-43, HB, 73.8, 42, MC.h - HB, 0.4, ROSEC, {}); boite(-64.2, HB, 59, 0.4, MC.h - HB, 30, ROSEC, {});
+  for (const z of [44, 54, 64, 74]) DC.mur('x', -76, -64.4, z - 0.2, z + 0.2, 0, HB, '#ffffff');   // s'arrêtent dans la vitrine (avant : leur bout scintillait côté atrium)
+  boite(-43, HB, 44.2, 42, MC.h - HB, 0.4, ROSEC, { solide: true }); boite(-43, HB, 73.8, 42, MC.h - HB, 0.4, ROSEC, { solide: true }); boite(-64.2, HB, 59, 0.4, MC.h - HB, 30, ROSEC, { solide: true });
   for (const [x, z, ry] of [[-43, 44.45, 0], [-43, 73.55, PI]]) boite(x, HB + 0.05, z, 42, 0.18, 0.15, '#ff4fb4', { ry, kind: 'lum', contour: false });
   const zAtrium = interieur('atrium', -64, -22, 44, 74, 0, MC.h, 99); void zAtrium;
   // atrium : fontaine, bancs, palmiers en bac, aire de restauration, plan, bannières
@@ -369,7 +378,7 @@ export function creerMonde({ THREE, scene, Q, T }){
   // Paillettes (mode) : portants, mannequins en vitrine, cabine d'essayage, comptoir
   DC.portant(-60, Y0, 36.5, 0, 3); DC.portant(-55, Y0, 36.5, 0, 3); DC.portant(-60, Y0, 40, 0, 2.4, ['#ffffff', '#ff4fb4', '#3fe0b0']);
   for (const [x, c, j] of [[-62.5, '#ff4fb4', true], [-51.5, '#7fdcff', false]]) DC.mannequin(x, Y0, 42.6, 0, c, j);
-  boite(-62.3, Y0, 33.6, 2.6, 2.4, 0.15, '#ffffff', {}); boite(-63.6, Y0, 34.6, 0.1, 2.4, 2.2, '#ffffff', {}); boite(-62.3, Y0 + 0.1, 35.7, 2.4, 2.2, 0.06, '#ff4fb4', { motif: MO.tissu }); cyl(-62.3, Y0 + 2.4, 35.7, 0.03, 0.03, 2.6, '#ffd24a', { rz: PI / 2, seg: 6 });
+  boite(-62.3, Y0, 33.6, 2.6, 2.4, 0.15, '#ffffff', {}); boite(-63.6, Y0, 34.6, 0.1, 2.4, 2.2, '#ffffff', {}); boite(-62.3, Y0 + 0.1, 35.7, 2.4, 2.2, 0.06, '#ff4fb4', { motif: MO.tissu }); cyl(-62.3, Y0 + 2.4 - 1.3, 35.7, 0.03, 0.03, 2.6, '#ffd24a', { rz: PI / 2, seg: 6 });   // tringle du rideau (flottait 1,3 m trop haut)
   phys.boite(-63.7, -61, Y0, Y0 + 2.4, 33.5, 35.8);
   actions.push({ id: 'essayage', at: new V3(-62.3, 1.2, 36.6), r: 1.8, verbe: 'entrer dans la cabine d’essayage (changer de look)' });
   DC.miroir(-50.6, Y0, 34.2, -PI / 2); DC.comptoir(-52.6, Y0, 39.5, -PI / 2, 2.6, '#ff4fb4'); DC.caisse(-52.6, Y0 + 1.1, 39.2, -PI / 2);
@@ -420,12 +429,17 @@ export function creerMonde({ THREE, scene, Q, T }){
   sol(-14, 46, 30, 90, '#ffe3f0', 0, 0.05); sol(-14, 46, 27.5, 30, '#fff1d6', 0, 0.05);
   for (let x = -12; x < 44; x += 6) sol(x, x + 3, 30, 90, '#ffd2e8', 0.05, 0.01);
   // kiosque à journaux de Noah
-  { const X = -2, Z = 39; cyl(X, 0.05, Z, 2.2, 2.2, 2.6, '#7fdcff', { seg: 6, solide: true }); cyl(X, 2.65, Z, 0.2, 3, 1.4, '#ff4fb4', { seg: 6 }); sphere(X, 4.1, Z, 0.25, '#ffe05a', { seg: 8 });
+  { const X = -2, Z = 39; cyl(X, 0.05, Z, 2.2, 2.2, 2.6, '#7fdcff', { seg: 6, solide: true }); cyl(X, 2.65, Z, 0.2, 3, 1.4, '#ff4fb4', { seg: 6 }); phys.dome(X, Z, 2.9, 2.65, 4.05, { cone: true }); sphere(X, 4.1, Z, 0.25, '#ffe05a', { seg: 8 });
     panneau('magazines', X, 1.4, Z - 2.0, 2.2, 1.1, PI); panneau('magazines', X - 1.75, 1.4, Z - 1.0, 2.2, 1.1, PI + PI / 3);
     at.kiosque = new V3(X, 1.3, Z - 3.2); }
   // camion de la télévision
   { const X = 2, Z = 58; DC.voitureGaree(X, Z, 0, '#ffffff', 'suv'); boite(X, 1.9, Z - 0.6, 1.2, 0.3, 1.2, '#2a7fd6', {}); cyl(X, 2.2, Z - 0.6, 0.06, 0.06, 0.8, '#ffffff', { seg: 6 });
     sphere(X, 3.1, Z - 0.6, 0.9, '#ffffff', { haut: true, rx: PI / 2 + 0.5, seg: 14 }); panneau('camion', X + 0.97, 1.3, Z, 3.2, 0.8, PI / 2);
+    // creux de l'antenne : une demi-sphère retournée (vue de face, on voyait le contour noir à travers la coque ouverte)
+    { const g = new THREE.SphereGeometry(0.88, 14, 7, 0, PI * 2, 0, PI / 2).toNonIndexed(), p = g.attributes.position, n = g.attributes.normal;
+      for (let i = 0; i < p.count; i += 3) for (const a of [p, n]) { const t = [a.getX(i + 1), a.getY(i + 1), a.getZ(i + 1)]; a.setXYZ(i + 1, a.getX(i + 2), a.getY(i + 2), a.getZ(i + 2)); a.setXYZ(i + 2, ...t); }
+      for (let i = 0; i < n.count; i++) n.setXYZ(i, -n.getX(i), -n.getY(i), -n.getZ(i));
+      B.placer(g, X, 3.1, Z - 0.6, PI / 2 + 0.5, 0, 0); B.forme(g, '#e9e2f0'); }
     at.camion = new V3(X + 2.4, 1.4, Z); }
   // café Azur (on y entre) et sa terrasse
   { const X0 = 20, X1 = 34, Z0 = 30, Z1 = 42, H = 4.6, C = '#7fdcff';
@@ -454,7 +468,7 @@ export function creerMonde({ THREE, scene, Q, T }){
     boite(X0 - 1.3, 8.6, 74, 1.4, 4.4, 2, '#ff4fb4', {}); for (const z of [62.5, 85.5]) DC.tableau('affiche-film', X0 - 0.55, 2.6, z, 1.8, 2.7, -PI / 2);
     DC.moulures(X0 - 0.5, X1 + 0.5, Z0 - 0.5, Z1 + 0.5, H, '#4a2a8a', { corniche: '#ffd24a', bandeau: 6.6 }); for (const z of [70.5, 77.5]) DC.colonne(X0 - 1.6, 0.05, z, 4.2, 0.25, '#ffd24a');
     interieur('cinema', X0, XH, Z0, Z1, 0, H, 5);
-    B.lot('toit-cinema'); boite((X0 + X1) / 2, H, (Z0 + Z1) / 2, X1 - X0 + 1, 0.4, Z1 - Z0 + 1, '#4a2a8a', { solide: true, tag: 'cinema' }); boite((X0 + X1) / 2, H + 0.4, (Z0 + Z1) / 2, X1 - X0 + 1.3, 0.3, Z1 - Z0 + 1.3, '#ffd24a', { contour: false }); B.lot('ville');
+    B.lot('toit-cinema'); boite((X0 + X1) / 2, H, (Z0 + Z1) / 2, X1 - X0 + 1, 0.4, Z1 - Z0 + 1, '#4a2a8a', { solide: true, tag: 'cinema' }); boite((X0 + X1) / 2, H + 0.4, (Z0 + Z1) / 2, X1 - X0 + 1.3, 0.3, Z1 - Z0 + 1.3, '#ffd24a', { contour: false, solide: true, tag: 'cinema' }); B.lot('ville');
     ancre(43, H + 0.4, 61);
     const y = 0.13; DC.comptoir(26, y, 61.6, 0, 8, '#ff2f5a', '#ffe05a'); boite(29, y + 1.1, 61.4, 1.2, 1.2, 0.8, '#bff4ff', { kind: 'verre' }); for (let i = 0; i < 10; i++) sphere(28.6 + (i % 3) * 0.35, y + 1.4 + Math.floor(i / 3) * 0.2, 61.4, 0.12, '#fff2a0', { seg: 6, contour: false });
     panneau('popcorn', 25, 3.6, 60.08, 4, 1.25, 0); DC.tableau('seances', 31.4, 2.8, 69, 2.2, 1.5, -PI / 2);
@@ -475,7 +489,8 @@ export function creerMonde({ THREE, scene, Q, T }){
   { const X0 = 58, X1 = 86, Z0 = -26, Z1 = -8, H = 5.5, C = '#b9a2ee', Y = 0.4, PX0 = 62, PX1 = 71, PZ0 = -21, PZ1 = -13;
     for (const [a, b, c, d] of [[X0, X1, Z0, PZ0], [X0, X1, PZ1, Z1], [X0, PX0, PZ0, PZ1], [PX1, X1, PZ0, PZ1]]) sol(a, b, c, d, '#ff6a3a', -0.2, Y + 0.2, { solide: true, contour: false });
     sol(PX0, PX1, PZ0, PZ1, '#b9a7f0', 0, 0.03, { motif: MO.tissu });
-    for (const [a, b, c, d] of [[PX0, PX1, PZ0 - 0.12, PZ0], [PX0, PX1, PZ1, PZ1 + 0.12], [PX0 - 0.12, PX0, PZ0, PZ1], [PX1, PX1 + 0.12, PZ0, PZ1]]) boite((a + b) / 2, 0, (c + d) / 2, b - a, Y, d - c, '#ffe05a', { contour: false });
+    // liseré jaune du salon enfoncé : 2 cm devant les bords du parquet et 2 cm plus haut (avant, mêmes faces : ça scintillait)
+    for (const [a, b, c, d] of [[PX0, PX1, PZ0 - 0.12, PZ0 + 0.02], [PX0, PX1, PZ1 - 0.02, PZ1 + 0.12], [PX0 - 0.12, PX0 + 0.02, PZ0, PZ1], [PX1 - 0.02, PX1 + 0.12, PZ0, PZ1]]) boite((a + b) / 2, 0, (c + d) / 2, b - a, Y + 0.02, d - c, '#ffe05a', { contour: false });
     DC.mur('x', X0 - 0.5, X1 + 0.5, Z1, Z1 + 0.5, 0, H, C, [{ c: 64.5, w: 9, h: 4.6, bas: 0.5, vitre: true }, { c: 72, w: 3, h: 3.6 }, { c: 79.5, w: 9, h: 4.6, bas: 0.5, vitre: true }]);
     DC.mur('x', X0 - 0.5, X1 + 0.5, Z0 - 0.5, Z0, 0, H, C, [{ c: 80, w: 6, h: 5, bas: 3.6, vitre: true }]);
     DC.mur('z', Z0, Z1, X0 - 0.5, X0, 0, H, C, [{ c: -17, w: 6, h: 4, bas: 1, vitre: true }]);
@@ -484,12 +499,14 @@ export function creerMonde({ THREE, scene, Q, T }){
     DC.moulures(X0 - 0.5, X1 + 0.5, Z0 - 0.5, Z1 + 0.5, H + 0.2, '#8f78d8', {});
     for (const x of [X0 - 0.5, 69.5, 75, X1 + 0.5]) boite(x, 0, Z1 + 0.62, 0.6, H, 0.26, '#cbb8ff', { contour: false, arr: 0.08 });
     // la verrière : deux pans de verre turquoise, chevrons blancs, pignons vitrés
+    // chevrons et losanges répartis exactement sur la largeur du vitrage (avant, le dernier losange dépassait de 2,6 m dans le vide)
+    const VX0 = X0 - 0.5, VX1 = X1 + 0.5, nC = Math.round((VX1 - VX0) / 3.5), pas = (VX1 - VX0) / nC;
     const yF = 11.5, zF = -17, pan = (za, zb) => { const L = Math.hypot(zb - za, yF - H), a = Math.atan2(yF - H, zb - za); boite((X0 + X1) / 2, (H + yF) / 2 - 0.05, (za + zb) / 2, X1 - X0 + 1, 0.06, L, '#8ff0ff', { rx: -a, kind: 'verre', contour: false });
-      for (let x = X0 - 0.4; x <= X1 + 0.5; x += 3.5) boite(x, (H + yF) / 2 - 0.1, (za + zb) / 2, 0.18, 0.2, L, BL, { rx: -a, contour: false });
+      for (let i = 0; i <= nC; i++) boite(Math.min(VX1 - 0.09, Math.max(VX0 + 0.09, VX0 + i * pas)), (H + yF) / 2 - 0.1, (za + zb) / 2, 0.18, 0.2, L, BL, { rx: -a, contour: false });
       // montants en diagonale (losanges), comme la grande verrière de la série
-      const sz = Math.sign(zb - za), ca = Math.cos(a), sa = Math.sin(a);
-      for (let x = X0 - 0.4; x < X1; x += 3.5) for (const dir of [-1, 1]) { const Ld = Math.hypot(3.5, L); const g = new THREE.BoxGeometry(0.1, 0.12, Ld); g.rotateY(dir * Math.atan2(3.5, L)); g.rotateX(-a); g.translate(x + 1.75, (H + yF) / 2 - 0.08, (za + zb) / 2); B.forme(g, BL); void sz; void ca; void sa; } };
+      for (let i = 0; i < nC; i++) for (const dir of [-1, 1]) { const Ld = Math.hypot(pas, L); const g = new THREE.BoxGeometry(0.1, 0.12, Ld); g.rotateY(dir * Math.atan2(pas, L)); g.rotateX(-a); g.translate(VX0 + (i + 0.5) * pas, (H + yF) / 2 - 0.08, (za + zb) / 2); B.forme(g, BL); } };
     pan(Z1 + 0.4, zF); pan(Z0 - 0.4, zF); boite((X0 + X1) / 2, yF - 0.15, zF, X1 - X0 + 1.2, 0.3, 0.3, BL, {});
+    phys.toit((X0 + X1) / 2, zF, (X1 - X0 + 1) / 2, zF - (Z0 - 0.4), H + 0.05, yF + 0.05, { ax: 0, cam: false });   // on se pose sur la verrière au lieu de passer à travers
     for (const x of [X0 - 0.3, X1 + 0.3]) { const sh = new THREE.Shape([new THREE.Vector2(Z0 - 0.4, 0), new THREE.Vector2(Z1 + 0.4, 0), new THREE.Vector2(zF, yF - H)]); const g = new THREE.ExtrudeGeometry(sh, { depth: 0.06, bevelEnabled: false }); B.placer(g, x, H, 0, 0, -PI / 2, 0); B.forme(g, '#8ff0ff', { kind: 'verre' }); }
     interieur('villa', X0, X1, Z0, Z1, 0, 9, 5.5);
     // salon enfoncé : canapé rond, table en verre ; un coussin rose cache un bouton…
@@ -524,7 +541,7 @@ export function creerMonde({ THREE, scene, Q, T }){
     for (const x of [70.6, 73.4]) DC.plante(x, 0.2, -6.4, 0.8, '#ff4fb4');
     sol(70, 74, 8, 9, '#ffb3d9', 0, 0.06);
     // allée et abri de la deuxième voiture (le coupé sport jaune)
-    sol(88, 95, 0, 15.5, ASPH, 0, 0.05, { motif: MO.asphalte }); for (const x of [88.4, 94.6]) for (const z of [1, 9]) DC.colonne(x, 0.05, z, 3.2, 0.14);
+    sol(88, 95, 0, 15.5, ASPH, 0, 0.06, { motif: MO.asphalte });   // 1 cm au-dessus de l'allée rose qu'elle croise (même niveau : ça scintillait) for (const x of [88.4, 94.6]) for (const z of [1, 9]) DC.colonne(x, 0.05, z, 3.2, 0.14);
     boite(91.5, 3.25, 5, 7.6, 0.25, 10, '#b9a2ee', { arr: 0.1, solide: true }); D.voiture2Spawn = { x: 91.5, z: 5, yaw: 0 }; }
   // ---- villa méditerranéenne (tuiles, arcades, cheminée) et sa piscine ----
   { const X0 = 26, X1 = 48, Z0 = -26, Z1 = -12, C = '#ffe8c2';
@@ -536,7 +553,7 @@ export function creerMonde({ THREE, scene, Q, T }){
     for (const [x, z] of [[X0 + 1, Z1 + 3.4], [X1 - 1, Z1 + 3.4]]) DC.plante(x, 0.06, z, 1.1, '#d9643a');
     for (const x of [X0 - 1.5, X1 + 1.5]) DC.buisson(x, (Z0 + Z1) / 2, 1.2, '#2f9e47', 0, '#ff4fb4');
     DC.toitQuatrePentes(X0, X1, Z0, Z1, 5, 3.2, '#e0603a', 0.8);
-    boite(X0 + 4, 5, Z0 + 4, 1.2, 4.6, 1.2, C, {}); boite(X0 + 4, 9.6, Z0 + 4, 1.4, 0.3, 1.4, '#e0603a', {});
+    boite(X0 + 4, 5, Z0 + 4, 1.2, 4.6, 1.2, C, { solide: true }); boite(X0 + 4, 9.6, Z0 + 4, 1.4, 0.3, 1.4, '#e0603a', { solide: true });
     for (const [a, b, c, d] of [[X0, X1, -12, -8], [X0, X1, -2, 4], [X0, 30, -8, -2], [42, X1, -8, -2]]) sol(a, b, c, d, '#ffe9c8', 0, 0.06); piscine(30, 42, -8, -2, { marches: 'e' }); DC.parasol(45, -5, '#ff4fb4', '#ffffff', 0.06); DC.transat(44, -1, PI, '#7fdcff', 0.06);
     DC.palmier(24, -10, 7, 0.25, PI); DC.palmier(50, 0, 7, 0.25, 0); DC.arbre(52, -20, 1, '#3f9e3a'); }
   // ---- maison aux fenêtres arrondies (comme dans la série : murs crème, toits framboise, hublots) ----
@@ -546,21 +563,21 @@ export function creerMonde({ THREE, scene, Q, T }){
     DC.toitQuatrePentes(X0, X0 + 7, Z0, Z1, 3.8, 2.2, '#d63f6e', 0.6); DC.toitQuatrePentes(X0 + 7, X1, Z0, Z1, 3.8, 2.2, '#d63f6e', 0.6);
     boite(102, 3.8, -20, 7, 2.8, 7, '#f6e7a6', { solide: true }); for (let i = 0; i < 3; i++) DC.fenetre(99.8 + i * 2.2, 5.9, -16.5, 1.6, 1.3, 0, '#3a2257'); DC.toitQuatrePentes(98.5, 105.5, -23.5, -16.5, 6.6, 1.8, '#d63f6e', 0.5);
     for (const x of [94.5, 104]) DC.fenetreArrondie(x, 0.7, Z1, 2.6, 2.6, 0); DC.hublot(97.6, 2.2, Z1, 0.6, 0);
-    DC.porte(100.4, 0, Z1, 1.3, 2.4, 0, '#ff7a3a', true); boite(100.4, 0, Z1 + 0.4, 2.2, 0.15, 1, '#ffd1ec', {});
-    boite(108.5, 0, Z1 - 0.05, 2.8, 2.6, 0.2, '#a99be8', {}); cyl(108.5, 2.6, Z1 - 0.05, 1.4, 1.4, 0.2, '#a99be8', { rx: PI / 2, seg: 16, debut: -PI / 2, ang: PI });
+    DC.porte(100.4, 0, Z1, 1.3, 2.4, 0, '#ff7a3a', true); boite(100.4, 0, Z1 + 0.4, 2.2, 0.15, 1, '#ffd1ec', { solide: true });
+    boite(108.5, 0, Z1 - 0.05, 2.8, 2.6, 0.2, '#a99be8', {}); cyl(108.5, 2.6 - 0.1, Z1 - 0.05, 1.4, 1.4, 0.2, '#a99be8', { rx: PI / 2, seg: 16, debut: -PI / 2, ang: PI });
     sol(106, 111, -10, 15.5, '#c9c3dc', 0, 0.05); DC.arbre(97, -4, 1.1, '#2f8e3a'); DC.buisson(93, -8, 0.8, '#2f9e47', 0, '#ff4fb4'); DC.buisson(104, -8, 0.7);
     DC.moulures(X0, X1, Z0, Z1, 3.8, '#a99be8', {});
     cyl(X0 + 6.8, 0, Z1 - 1.2, 1.4, 1.4, 3.8, '#f6e7a6', { seg: 20, debut: 0, ang: PI, ry: -PI / 2 }); DC.fenetreArrondie(X0 + 6.8, 0.8, Z1 + 0.2, 1.3, 2.2, 0);
-    boite(X0 + 2, 5, Z0 + 3, 1, 2.4, 1, '#e86a8e', {}); boite(X0 + 2, 7.4, Z0 + 3, 1.2, 0.2, 1.2, '#a99be8', {});
+    boite(X0 + 2, 5, Z0 + 3, 1, 2.4, 1, '#e86a8e', { solide: true }); boite(X0 + 2, 7.4, Z0 + 3, 1.2, 0.2, 1.2, '#a99be8', { solide: true });
     cyl(99, 0, -7.5, 0.06, 0.06, 1, '#ffffff', { seg: 6 }); boite(99, 1, -7.5, 0.45, 0.3, 0.6, '#ff4fb4', { arr: 0.1 });
     DC.fleurs(X0 + 0.5, X0 + 5, Z1 + 0.2, Z1 + 1.2); DC.fleurs(X1 - 5.5, X1 - 3.4, Z1 + 0.2, Z1 + 1.2);
     sol(99.6, 101.2, -10, 9, '#fff1d6', 0, 0.05); }
   // ---- villa rose au dôme et son jardin au jacuzzi en cœur ----
   { const C = '#ff8cc6';
     boite(76, 0, 45, 12, 8, 22, C, { solide: true }); cyl(76, 8, 45, 5.2, 5.2, 1.2, '#ffd1ea', { seg: 16 }); sphere(76, 9.2, 45, 5, '#ff6fb0', { haut: true, seg: 16 }); cyl(76, 14, 45, 0.6, 0.8, 1, BL, { seg: 10 }); sphere(76, 15.2, 45, 0.3, '#ffe05a', { seg: 8 });
-    phys.cylindre(76, 45, 4.6, 8, 11.6); phys.cylindre(76, 45, 2.6, 11.6, 14.2); ancre(76, 14.2, 47.2);
+    phys.cylindre(76, 45, 5.2, 8, 9.2); phys.dome(76, 45, 5, 9.2, 14.2); phys.cylindre(76, 45, 0.8, 14, 15); ancre(76, 14.2, 47.2);   // avant : deux cylindres, on s'enfonçait dans la coupole
     for (const [x0, x1] of [[60, 70], [82, 92]]) { boite((x0 + x1) / 2, 0, 46, x1 - x0, 6, 20, C, { solide: true }); DC.toitQuatrePentes(x0, x1, 36, 56, 6, 2.6, '#e0553a', 0.7); for (let i = 0; i < 3; i++) { DC.fenetreArrondie(x0 + 1.8 + i * 3.2, 1, 36, 1.6, 2.4, PI); DC.fenetre(x0 + 1.8 + i * 3.2, 5, 36, 1.4, 1.4, PI); } }
-    for (let i = 0; i < 5; i++) DC.colonne(71.6 + i * 2.2, 0.2, 32.8, 5.8, 0.3); boite(76, 6, 33.4, 11, 0.6, 2.6, BL, { arr: 0.1 }); boite(76, 0, 33.5, 10.4, 0.2, 2.8, '#ffffff', { motif: MO.marbre });
+    for (let i = 0; i < 5; i++) DC.colonne(71.6 + i * 2.2, 0.2, 32.8, 5.8, 0.3); boite(76, 6, 33.4, 11, 0.6, 2.6, BL, { arr: 0.1 }); boite(76, 0, 33.5, 10.4, 0.2, 2.8, '#ffffff', { motif: MO.marbre, solide: true });
     DC.balustrade(70.6, 32.2, 81.4, 32.2, 6.6); DC.balustrade(70.6, 32.2, 70.6, 34.4, 6.6); DC.balustrade(81.4, 32.2, 81.4, 34.4, 6.6);
     DC.moulures(70, 82, 34, 56, 8, '#e86aa8', { bandeau: 4 }); DC.moulures(60, 70, 36, 56, 6, '#e86aa8', {}); DC.moulures(82, 92, 36, 56, 6, '#e86aa8', {});
     for (const x of [64, 88]) for (const z of [31, 33]) DC.buisson(x + (z - 32) * 1.5, z, 0.8, '#2f9e47', 0, '#ffe05a');
@@ -582,13 +599,16 @@ export function creerMonde({ THREE, scene, Q, T }){
   for (const [x, z] of [[48, 88], [60, 88], [90, 88]]) DC.buisson(x, z, 1.1);
 
   // pièce fermée (sol, plafond, quatre murs, ouvertures) : portes = [{ cote: 'n'|'s'|'e'|'o', c, w, h }]
-  function salle(x0, x1, z0, z1, y0, h, { mur = '#2a7fd6', solC = '#cfeeff', plafC = '#0e2a55', ep = 0.5, portes = [], plafond = true, bas = null, solMotif = MO.carrelage } = {}){
-    boite((x0 + x1) / 2, y0 - 0.5, (z0 + z1) / 2, x1 - x0 + ep * 2, 0.5, z1 - z0 + ep * 2, solC, { solide: true, contour: false, motif: solMotif });
+  // couloir : petit passage entre deux salles ; son sol est 5 mm plus haut et ses murs latéraux s'arrêtent aux murs des salles
+  // (avant, sols et embrasures des portes étaient dans le même plan que ceux des salles voisines : ils scintillaient)
+  function salle(x0, x1, z0, z1, y0, h, { mur = '#2a7fd6', solC = '#cfeeff', plafC = '#0e2a55', ep = 0.5, portes = [], plafond = true, bas = null, solMotif = MO.carrelage, couloir = false } = {}){
+    boite((x0 + x1) / 2, y0 - 0.5 + (couloir ? 0.005 : 0), (z0 + z1) / 2, x1 - x0 + ep * 2, 0.5, z1 - z0 + ep * 2, solC, { solide: true, contour: false, motif: solMotif });
     if (plafond) boite((x0 + x1) / 2, y0 + h, (z0 + z1) / 2, x1 - x0 + ep * 2, 0.5, z1 - z0 + ep * 2, plafC, { solide: true, sol: false, contour: false });
     const murs = { n: [x0 - ep, x1 + ep, z0 - ep, z0, 'x'], s: [x0 - ep, x1 + ep, z1, z1 + ep, 'x'], o: [x0 - ep, x0, z0, z1, 'z'], e: [x1, x1 + ep, z0, z1, 'z'] };
     for (const [cote, [a0, a1, b0, b1, axe]] of Object.entries(murs)) {
       const ouv = portes.filter(p => p.cote === cote).sort((a, b) => a.c - b.c);
-      let debut = axe === 'x' ? a0 : b0; const fin = axe === 'x' ? a1 : b1;
+      let debut = axe === 'x' ? a0 : b0, fin = axe === 'x' ? a1 : b1;
+      if (couloir && !ouv.length) { debut = (axe === 'x' ? x0 : z0) + ep; fin = (axe === 'x' ? x1 : z1) - ep; }
       const piece = (u0, u1, ya, yb) => { if (u1 - u0 < 0.01) return; if (axe === 'x') boite((u0 + u1) / 2, ya, (b0 + b1) / 2, u1 - u0, yb - ya, b1 - b0, mur, { solide: true }); else boite((a0 + a1) / 2, ya, (u0 + u1) / 2, a1 - a0, yb - ya, u1 - u0, mur, { solide: true }); };
       for (const p of ouv) { piece(debut, p.c - p.w / 2, y0, y0 + h); piece(p.c - p.w / 2, p.c + p.w / 2, y0 + (p.h || 3), y0 + h); debut = p.c + p.w / 2; }
       piece(debut, fin, y0, y0 + h);
@@ -604,7 +624,7 @@ export function creerMonde({ THREE, scene, Q, T }){
   cyl(-23, Y, 0, 2.2, 2.4, 0.5, '#ff9ad5', { seg: 20, solide: true }); tore(-23, Y + 0.5, 0, 2.2, 0.14, '#ffffff', { rx: PI / 2, seg: 32 });
   D.arrivee = { x: -23, y: Y + 0.5, z: 0, yaw: -PI / 2 };
   // couloir vers le centre de commandement
-  salle(-16, -14, -2, 2, Y, 3.4, { mur: BLF, solC: '#cfeeff', portes: [{ cote: 'o', c: 0, w: 4, h: 3.4 }, { cote: 'e', c: 0, w: 4, h: 3.4 }] });
+  salle(-16, -14, -2, 2, Y, 3.4, { mur: BLF, solC: '#cfeeff', couloir: true, portes: [{ cote: 'o', c: 0, w: 4, h: 3.4 }, { cote: 'e', c: 0, w: 4, h: 3.4 }] });
   // centre de commandement : écrans géants inclinés, console en arc, plateau rond lumineux, ascenseur
   salle(-14, 24, -16, 16, Y, 12, { mur: BLEU, solC: '#d8f2ff', plafC: '#0e2a55', portes: [{ cote: 'o', c: 0, w: 4, h: 3.4 }, { cote: 'e', c: 0, w: 4, h: 3.4 }, { cote: 's', c: 5, w: 3.4, h: 3.6 }], bas: BLF });
   for (let i = 0; i < 9; i++) boite(-13.4, Y + 4 + (i % 3) * 2.4, -12 + Math.floor(i / 3) * 5.5 + (i % 2) * 0.8, 0.2, 1.8, 3.2, '#9fe8ff', { kind: 'lum', ry: 0.25 * (i % 2 ? 1 : -1), rz: 0.15, ep: 0.04 });
@@ -620,7 +640,7 @@ export function creerMonde({ THREE, scene, Q, T }){
   panneau('qg', 5, Y + 7.6, 15.62, 4, 4, PI);
   D.ascenseurQG = new V3(5, Y + 1.1, 15.6);
   // labo des gadgets
-  salle(24, 26, -2, 2, Y, 3.4, { mur: BLF, solC: '#cfeeff', portes: [{ cote: 'o', c: 0, w: 4, h: 3.4 }, { cote: 'e', c: 0, w: 4, h: 3.4 }] });
+  salle(24, 26, -2, 2, Y, 3.4, { mur: BLF, solC: '#cfeeff', couloir: true, portes: [{ cote: 'o', c: 0, w: 4, h: 3.4 }, { cote: 'e', c: 0, w: 4, h: 3.4 }] });
   salle(26, 44, -12, 12, Y, 8, { mur: '#2f8fe0', solC: '#e8f6ff', plafC: '#0e2a55', portes: [{ cote: 'o', c: 0, w: 4, h: 3.4 }], bas: BLF });
   panneau('labo', 23.6, Y + 4.4, 0, 6, 1.1, -PI / 2);
   const presentoirs = [];
@@ -630,11 +650,11 @@ export function creerMonde({ THREE, scene, Q, T }){
   D.cibles = [0, 1, 2].map(i => new V3(43.3, Y + 1.5 + i * 1.7, -4 + i * 4));
   D.mannequins = [28.5, 34, 39.5].map(x => new V3(x, Y, 6));
   // salle des pièces à conviction, derrière la porte « haute sécurité »
-  salle(-25, -21, 8, 12, Y, 4, { mur: BLF, solC: '#cfeeff', portes: [{ cote: 'n', c: -23, w: 4, h: 3.4 }, { cote: 's', c: -23, w: 4, h: 3.4 }] });
+  salle(-25, -21, 8, 12, Y, 4, { mur: BLF, solC: '#cfeeff', couloir: true, portes: [{ cote: 'n', c: -23, w: 4, h: 3.4 }, { cote: 's', c: -23, w: 4, h: 3.4 }] });
   salle(-30, -16, 12, 24, Y, 6, { mur: '#245fae', solC: '#d8f2ff', plafC: '#0e2a55', portes: [{ cote: 'n', c: -23, w: 4, h: 3.4 }], bas: BLF });
   // cadre octogonal à bandes, panneau « HAUTE SÉCURITÉ », boîtier à code
-  for (let i = 0; i < 8; i++) { const zc = 11.7; boite(-25.6 - 0.05, Y + i * 0.5, zc, 0.6, 0.5, 0.4, i % 2 ? '#ffd24a' : '#0e2a55', { contour: false }); boite(-20.4 + 0.05, Y + i * 0.5, zc, 0.6, 0.5, 0.4, i % 2 ? '#ffd24a' : '#0e2a55', { contour: false }); }
-  boite(-23, Y + 3.4, 11.7, 5.8, 0.6, 0.4, '#0e2a55', {}); panneau('securite', -23, Y + 4.05, 11.45, 5.4, 0.74, PI);
+  for (let i = 0; i < 8; i++) { const zc = 11.68; boite(-25.6 - 0.05, Y + i * 0.5, zc, 0.6, 0.5, 0.4, i % 2 ? '#ffd24a' : '#0e2a55', { contour: false }); boite(-20.4 + 0.05, Y + i * 0.5, zc, 0.6, 0.5, 0.4, i % 2 ? '#ffd24a' : '#0e2a55', { contour: false }); }
+  boite(-23, Y + 3.4, 11.68, 5.8, 0.6, 0.4, '#0e2a55', {}); panneau('securite', -23, Y + 4.05, 11.43, 5.4, 0.74, PI);   // cadre 2 cm devant le mur (même face avant : ça scintillait)
   boite(-26.2, Y + 1.3, 11.4, 0.5, 0.7, 0.2, '#0e2a55', {}); boite(-26.2, Y + 1.55, 11.28, 0.25, 0.18, 0.04, '#3fe0b0', { kind: 'lum', contour: false });
   const porte = new THREE.Group(); scene.add(porte);
   const battant = s => { const g = new THREE.Group(); const m = new THREE.Mesh(new THREE.BoxGeometry(2, 3.4, 0.2), matCel('#2f6fb8')); m.position.set(s * 1, 1.7, 0); g.add(m);
@@ -825,7 +845,7 @@ export function creerMonde({ THREE, scene, Q, T }){
     ambiance, update, repere, marquer, balise, objetPortail, soleil, hemi,
     setEcran: e => { etatEcran = e; },
     spawn: { x: -30, z: -34.5, yaw: 0 },
-    boucle: [new V3(-84.5, 0, 21.5), new V3(104.5, 0, 21.5), new V3(104.5, 0, 97.5), new V3(-84.5, 0, 97.5)],
+    boucle: [new V3(-84.5, 0.05, 21.5), new V3(104.5, 0.05, 21.5), new V3(104.5, 0.05, 97.5), new V3(-84.5, 0.05, 97.5)],   // sur le bitume (5 cm), pas dedans
     trottoirs: [
       [new V3(-84, 0.06, -33.5), new V3(104, 0.06, -33.5)],
       [new V3(-30, 0.05, -26), new V3(-30, 0.05, 13)],

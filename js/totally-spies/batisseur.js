@@ -2,7 +2,7 @@
    Style dessin animé : chaque pièce est colorée (couleurs par sommet), éclairée en aplats à ombres colorées (voir serie())
    et entourée d'un contour sombre (une copie un peu plus grande, vue de l'intérieur).
    Toutes les pièces d'une zone sont fusionnées en quelques maillages : très peu d'appels de rendu.
-   Collisions : boîtes alignées, cylindres et anneaux (rambardes rondes), rangés dans une grille de 8 m. */
+   Collisions : boîtes alignées, cylindres, anneaux (rambardes rondes), toits en pente et dômes, rangés dans une grille de 8 m. */
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { RoundedBoxGeometry } from 'three/addons/geometries/RoundedBoxGeometry.js';
 
@@ -19,6 +19,16 @@ export function creerPhysique(){
   const cylindre = (cx, cz, r, y0, y1, o = {}) => ranger({ t: 'c', cx, cz, r, y0, y1, sol: o.sol !== false, off: false, tag: o.tag || null }, cx - r, cx + r, cz - r, cz + r);
   // anneau : on reste à l'intérieur (rambarde ronde), sauf dans l'ouverture (angle a ± l/2, angle = atan2(z, x))
   const anneau = (cx, cz, r, y0, y1, ouverture = null) => ranger({ t: 'a', cx, cz, r, y0, y1, ouverture, off: false }, cx - r, cx + r, cz - r, cz + r);
+  // toits en pente (on marche dessus, à la hauteur de la pente) : pyramide (ax = az = 1) ou deux pans (faîtage le long de x : ax = 0)
+  const toit = (cx, cz, hw, hd, y0, y1, o = {}) => ranger({ t: 'p', cx, cz, hw, hd, y0, y1, ax: o.ax ?? 1, az: o.az ?? 1, cam: o.cam !== false, sol: true, off: false, tag: o.tag || null }, cx - hw, cx + hw, cz - hd, cz + hd);
+  // dôme (demi-sphère, éventuellement aplatie) ou cône : rayon r au sol y0, sommet y1
+  const dome = (cx, cz, r, y0, y1, o = {}) => ranger({ t: 'd', cx, cz, r, y0, y1, cone: !!o.cone, cam: o.cam !== false, sol: true, off: false, tag: o.tag || null }, cx - r, cx + r, cz - r, cz + r);
+  // hauteur de la surface d'un toit ou d'un dôme en (x, z), ou null si on n'est pas dessus
+  function surface(o, x, z){
+    if (o.t === 'p') { const u = Math.abs(x - o.cx) / o.hw, v = Math.abs(z - o.cz) / o.hd; if (u > 1 || v > 1) return null; return o.y0 + (o.y1 - o.y0) * (1 - Math.max(o.ax * u, o.az * v)); }
+    const r2 = ((x - o.cx) ** 2 + (z - o.cz) ** 2) / (o.r * o.r); if (r2 > 1) return null;
+    return o.y0 + (o.y1 - o.y0) * (o.cone ? 1 - Math.sqrt(r2) : Math.sqrt(1 - r2));
+  }
   const vide = [];
   const autour = (x, z) => grille.get(cle(Math.floor(x / C), Math.floor(z / C))) || vide;
 
@@ -26,7 +36,9 @@ export function creerPhysique(){
   function hauteurSol(x, z, y, terrain){
     let h = terrain(x, z, y);
     for (const o of autour(x, z)) {
-      if (o.off || !o.sol || o.t === 'a' || o.y1 > y + 0.46) continue;
+      if (o.off || !o.sol || o.t === 'a') continue;
+      if (o.t === 'p' || o.t === 'd') { const s = surface(o, x, z); if (s !== null && s <= y + 0.46 && s > h) h = s; continue; }
+      if (o.y1 > y + 0.46) continue;
       if (o.t === 'b' ? (x >= o.x0 && x <= o.x1 && z >= o.z0 && z <= o.z1) : ((x - o.cx) ** 2 + (z - o.cz) ** 2 <= o.r * o.r)) if (o.y1 > h) h = o.y1;
     }
     return h;
@@ -34,7 +46,7 @@ export function creerPhysique(){
   // repousse un cylindre (pos = pieds, rayon r, hauteur h) hors des obstacles
   function pousser(p, r, h){
     for (let passe = 0; passe < 2; passe++) for (const o of autour(p.x, p.z)) {
-      if (o.off || p.y + h <= o.y0) continue;
+      if (o.off || p.y + h <= o.y0 || o.t === 'p' || o.t === 'd') continue;   // toits et dômes : seulement un sol
       if (o.t === 'a') {
         if (p.y >= o.y1) continue;
         const dx = p.x - o.cx, dz = p.z - o.cz, d = Math.hypot(dx, dz), lim = o.r - r;
@@ -60,6 +72,7 @@ export function creerPhysique(){
   function dans(x, y, z, m = 0.15){
     for (const o of autour(x, z)) {
       if (o.off || o.t === 'a' || y < o.y0 - m || y > o.y1 + m) continue;
+      if (o.t === 'p' || o.t === 'd') { if (!o.cam) continue; const s = surface(o, x, z); if (s !== null && y < s + m) return true; continue; }   // cam = false : verrière (la caméra voit à travers)
       if (o.t === 'b' ? (x > o.x0 - m && x < o.x1 + m && z > o.z0 - m && z < o.z1 + m) : ((x - o.cx) ** 2 + (z - o.cz) ** 2 < (o.r + m) ** 2)) return true;
     }
     return false;
@@ -68,12 +81,12 @@ export function creerPhysique(){
   function plafond(x, z, y, h){
     let p = Infinity;
     for (const o of autour(x, z)) {
-      if (o.off || o.t === 'a' || o.y0 < y + 0.3) continue;
+      if (o.off || o.t === 'a' || o.t === 'p' || o.t === 'd' || o.y0 < y + 0.3) continue;
       if (o.t === 'b' ? (x >= o.x0 && x <= o.x1 && z >= o.z0 && z <= o.z1) : ((x - o.cx) ** 2 + (z - o.cz) ** 2 <= o.r * o.r)) p = Math.min(p, o.y0);
     }
     return p;
   }
-  return { boite, cylindre, anneau, hauteurSol, pousser, dans, plafond, objets };
+  return { boite, cylindre, anneau, toit, dome, surface, hauteurSol, pousser, dans, plafond, objets };
 }
 
 /* style de la série : aplats de couleur, ombres colorées (violettes le jour, rouges au coucher du soleil, bleues la nuit),

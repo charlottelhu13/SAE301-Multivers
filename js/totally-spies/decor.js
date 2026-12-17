@@ -133,18 +133,18 @@ export function creerDecor({ THREE, B, phys, MO }){
     D.vitres.push({ forme: 'arc', x, z, ry, y0: y, w, h: hd, R });
     for (const s of [-1, 1]) { const [a, b] = P(s * (R + 0.06), 0.08); boite(a, y, b, 0.12, hd, 0.16, cadre, { ry, ep: 0.02 }); }
     { const [a, b] = P(0, 0.08); tore(a, y + hd, b, R + 0.06, 0.07, cadre, { ry, arc: PI, seg: 20 }); }
-    { const [a, b] = P(0, 0.05); boite(a, y, b, w, hd, 0.05, VERRE, { ry, kind: 'verre', contour: false }); cyl(a, y + hd, b, R, R, 0.05, VERRE, { rx: PI / 2, ry, seg: 20, debut: -PI / 2, ang: PI, kind: 'verre', contour: false }); }
+    { const [a, b] = P(0, 0.05); boite(a, y, b, w, hd, 0.05, VERRE, { ry, kind: 'verre', contour: false }); cyl(a, y + hd - 0.025, b, R, R, 0.05, VERRE, { rx: PI / 2, ry, seg: 20, debut: -PI / 2, ang: PI, kind: 'verre', contour: false }); }
     const [m, n] = P(0, 0.09); boite(m, y, n, 0.06, hd, 0.06, cadre, { ry, contour: false, arr: 0 });
     boite(m, y + hd - 0.03, n, w, 0.06, 0.06, cadre, { ry, contour: false, arr: 0 });
     for (let k = 1; k < 5; k++) { const a = PI * k / 5; const [px, pz] = P(Math.cos(a) * R * 0.5, 0.09); boite(px, y + hd + Math.sin(a) * R * 0.5 - R * 0.475, pz, 0.05, R * 0.95, 0.05, cadre, { ry, rz: a - PI / 2, contour: false, arr: 0 }); }
-    { const [a, b] = P(0, 0.09); cyl(a, y + hd, b, R * 0.25, R * 0.25, 0.06, cadre, { rx: PI / 2, ry, seg: 12, debut: -PI / 2, ang: PI, contour: false }); }
+    { const [a, b] = P(0, 0.09); cyl(a, y + hd - 0.03, b, R * 0.25, R * 0.25, 0.06, cadre, { rx: PI / 2, ry, seg: 12, debut: -PI / 2, ang: PI, contour: false }); }
     { const [a, b] = P(0, 0.16); boite(a, y - 0.2, b, w + 0.4, 0.12, 0.3, cadre, { ry, ep: 0.02 }); }
   };
   D.hublot = (x, y, z, r, ry, cadre = CADRE) => {
     D.vitres.push({ forme: 'rond', x, z, ry, y0: y, R: r });
     const [ax, az] = loc(x, z, ry, 0, 0.08), [bx, bz] = loc(x, z, ry, 0, 0.05);
     tore(ax, y, az, r + 0.05, 0.09, cadre, { ry, seg: 24 });
-    cyl(bx, y, bz, r, r, 0.05, VERRE, { rx: PI / 2, ry, seg: 24, kind: 'verre', contour: false });
+    cyl(bx, y - 0.025, bz, r, r, 0.05, VERRE, { rx: PI / 2, ry, seg: 24, kind: 'verre', contour: false });
     const [cx, cz] = loc(x, z, ry, 0, 0.09); boite(cx, y - r, cz, 0.05, r * 2, 0.05, cadre, { ry, contour: false, arr: 0 }); boite(cx, y - 0.025, cz, r * 2, 0.05, 0.05, cadre, { ry, contour: false, arr: 0 });
   };
   // porte à panneaux : (x, y, z) = bas au centre
@@ -184,7 +184,8 @@ export function creerDecor({ THREE, B, phys, MO }){
     const cx = (x0 + x1) / 2, cz = (z0 + z1) / 2, w = x1 - x0, d = z1 - z0;
     if (socle) for (const [a, b, c, e] of [[cx, z0 - 0.08, w + 0.2, 0.16], [cx, z1 + 0.08, w + 0.2, 0.16]]) boite(a, 0, b, c, 0.55, e, socle, { contour: false, motif: MO.pierre, arr: 0.04 });
     if (socle) for (const [a, b, c, e] of [[x0 - 0.08, cz, 0.16, d + 0.2], [x1 + 0.08, cz, 0.16, d + 0.2]]) boite(a, 0, b, c, 0.55, e, socle, { contour: false, motif: MO.pierre, arr: 0.04 });
-    boite(cx, H - 0.18, cz, w + 0.5, 0.18, d + 0.5, corniche, { arr: 0.06 }); boite(cx, H - 0.38, cz, w + 0.26, 0.2, d + 0.26, corniche, { contour: false, arr: 0.06 });
+    // corniche 2 cm au-dessus du haut des murs : avant, les deux dessus étaient au même niveau et le toit scintillait
+    boite(cx, H - 0.16, cz, w + 0.5, 0.18, d + 0.5, corniche, { arr: 0.06 }); boite(cx, H - 0.38, cz, w + 0.26, 0.2, d + 0.26, corniche, { contour: false, arr: 0.06 });
     if (bandeau) boite(cx, bandeau, cz, w + 0.18, 0.16, d + 0.18, corniche, { contour: false, arr: 0.04 });
   };
   D.colonne = (x, y, z, h, r = 0.3, c = '#ffffff') => {
@@ -208,6 +209,8 @@ export function creerDecor({ THREE, B, phys, MO }){
     const fonce = new THREE.Color(c).multiplyScalar(0.8).getStyle();
     boite(cx, y - 0.05, cz, w + 0.1, 0.2, d + 0.1, '#ffffff', { contour: false, arr: 0.06 });
     boite(cx, y + 0.12, cz, w + 0.04, 0.08, d + 0.04, fonce, { contour: false, arr: 0 });
+    // on marche sur les pentes (avant : on s'enfonçait dans le toit jusqu'au plafond)
+    phys.toit(cx, cz, w / 2, d / 2, y + 0.14, y + 0.12 + haut);
     // arêtiers : faîtières le long des quatre arêtes
     for (const [sx, sz] of [[-1, -1], [1, -1], [-1, 1], [1, 1]]) { const ex = sx * w / 2, ez = sz * d / 2, L = Math.hypot(ex, ez, haut), m = [cx + ex / 2, y + 0.12 + haut / 2, cz + ez / 2];
       const gg = new THREE.CylinderGeometry(0.09, 0.09, L, 8); const dir = new THREE.Vector3(-ex, haut, -ez).normalize(); gg.applyQuaternion(new THREE.Quaternion().setFromUnitVectors(new THREE.Vector3(0, 1, 0), dir)); gg.translate(...m); B.forme(gg, fonce); }
@@ -215,7 +218,9 @@ export function creerDecor({ THREE, B, phys, MO }){
   D.toitDeuxPentes = (x0, x1, z0, z1, y, haut, c = '#e0553a', pignon = '#ffe8c2') => {
     const L = x1 - x0, dz = (z1 - z0) / 2, pente = Math.atan2(haut, dz), long = Math.hypot(dz, haut) + 0.5, zm = (z0 + z1) / 2;
     for (const s of [-1, 1]) boite((x0 + x1) / 2, y + haut / 2 - 0.1, zm + s * dz / 2, L + 0.8, 0.22, long, c, { rx: s * pente, motif: MO.tuiles, arr: 0.05 });
-    cyl((x0 + x1) / 2, y + haut + 0.02, zm, 0.12, 0.12, L + 0.9, new THREE.Color(c).multiplyScalar(0.8).getStyle(), { rz: PI / 2, seg: 10 });
+    // faîtage couché : cyl() ajoute la demi-longueur à y, on la retire (il flottait au-dessus du toit)
+    cyl((x0 + x1) / 2, y + haut + 0.02 - (L + 0.9) / 2, zm, 0.12, 0.12, L + 0.9, new THREE.Color(c).multiplyScalar(0.8).getStyle(), { rz: PI / 2, seg: 10 });
+    phys.toit((x0 + x1) / 2, zm, L / 2 + 0.4, dz, y + 0.1, y + haut + 0.12, { ax: 0 });
     for (const x of [x0, x1]) { const sh = new THREE.Shape([new THREE.Vector2(-dz, 0), new THREE.Vector2(dz, 0), new THREE.Vector2(0, haut)]); const g = new THREE.ExtrudeGeometry(sh, { depth: 0.2, bevelEnabled: false }); B.placer(g, x - 0.1, y, zm, 0, PI / 2, 0); B.forme(g, pignon); }
   };
 
@@ -261,7 +266,7 @@ export function creerDecor({ THREE, B, phys, MO }){
   };
   D.jukebox = (x, y, z, ry) => {
     boite(x, y, z, 1.1, 1.2, 0.6, '#7a3fd0', { ry, arr: 0.1 });
-    const [ax, az] = loc(x, z, ry, 0, 0); cyl(ax, y + 1.2, az, 0.55, 0.55, 0.6, '#ff4fb4', { rx: PI / 2, ry, seg: 24, debut: -PI / 2, ang: PI });
+    const [ax, az] = loc(x, z, ry, 0, 0); cyl(ax, y + 1.2 - 0.3, az, 0.55, 0.55, 0.6, '#ff4fb4', { rx: PI / 2, ry, seg: 24, debut: -PI / 2, ang: PI });   // arrondi posé sur le meuble (il flottait 30 cm au-dessus)
     ['#ffe05a', '#3fe0b0', '#7fdcff', '#ff9a4a'].forEach((c, i) => { const [bx, bz] = loc(x, z, ry, 0, 0.31 + i * 0.01); tore(bx, y + 1.2, bz, 0.5 - i * 0.09, 0.035, c, { ry, arc: PI, kind: 'lum', contour: false, seg: 20 }); });
     const [fx, fz] = loc(x, z, ry, 0, 0.31); boite(fx, y + 0.35, fz, 0.7, 0.55, 0.02, '#ffe6a8', { ry, kind: 'lum', contour: false });
     for (let k = 0; k < 6; k++) { const [gx, gz] = loc(x, z, ry, -0.3 + k * 0.12, 0.33); boite(gx, y + 0.08, gz, 0.06, 0.2, 0.02, '#ffe05a', { ry, contour: false, arr: 0 }); }
@@ -288,7 +293,7 @@ export function creerDecor({ THREE, B, phys, MO }){
     boite(x, y, z, 2.2, 0.5, 2.6, '#ffffff', { ry, solide: true });
     boite(x, y + 0.5, z, 2.1, 0.22, 2.5, c, { ry, motif: MO.tissu, arr: 0.1 });
     for (const s of [-0.5, 0.5]) { const [px, pz] = loc(x, z, ry, s, -0.95); sphere(px, y + 0.85, pz, 0.38, '#ffffff', { sx: 1.1, sy: 0.4, sz: 0.6, ry, seg: 12, motif: MO.tissu }); }
-    const [tx, tz] = loc(x, z, ry, 0, -1.28); boite(tx, y, tz, 2.3, 1.5, 0.15, '#ff4fb4', { ry, arr: 0.07 }); { const [hx, hz] = loc(x, z, ry, 0, -1.28); cyl(hx, y + 1.5, hz, 1.15, 1.15, 0.15, '#ff4fb4', { rx: PI / 2, ry, seg: 20, debut: -PI / 2, ang: PI }); }
+    const [tx, tz] = loc(x, z, ry, 0, -1.28); boite(tx, y, tz, 2.3, 1.5, 0.15, '#ff4fb4', { ry, arr: 0.07 }); { const [hx, hz] = loc(x, z, ry, 0, -1.28); cyl(hx, y + 1.5 - 0.075, hz, 1.15, 1.15, 0.15, '#ff4fb4', { rx: PI / 2, ry, seg: 20, debut: -PI / 2, ang: PI }); }
     for (const [a, b] of [[-1.05, -1.25], [1.05, -1.25], [-1.05, 1.25], [1.05, 1.25]]) { const [px, pz] = loc(x, z, ry, a, b); cyl(px, y, pz, 0.05, 0.05, 2.4, '#ffd24a', { seg: 8 }); }
     boite(x, y + 2.4, z, 2.3, 0.12, 2.7, '#ffd1ec', { ry });
     for (const s of [-1, 1]) { const [cx, cz] = loc(x, z, ry, s * 1.08, 0); D.rideau(cx, y + 0.4, cz, ry + PI / 2, 2.6, 2, '#ffd1ec'); }
@@ -301,7 +306,7 @@ export function creerDecor({ THREE, B, phys, MO }){
   // moto rouge (décor du salon de la villa de verre)
   D.moto = (x, y, z, ry, c = '#ff2f3a') => {
     const P = (dx, dz) => loc(x, z, ry, dx, dz);
-    for (const s of [-0.75, 0.75]) { const [a, b] = P(0, s); tore(a, y + 0.36, b, 0.3, 0.1, '#2a1638', { ry: ry + PI / 2, seg: 20 }); cyl(a, y + 0.36, b, 0.16, 0.16, 0.12, '#e9e2f0', { rz: PI / 2, ry, seg: 14, motif: MO.metal }); }
+    for (const s of [-0.75, 0.75]) { const [a, b] = P(0, s); tore(a, y + 0.36, b, 0.3, 0.1, '#2a1638', { ry: ry + PI / 2, seg: 20 }); cyl(a, y + 0.36 - 0.06, b, 0.16, 0.16, 0.12, '#e9e2f0', { rz: PI / 2, ry, seg: 14, motif: MO.metal }); }
     const [m, n] = P(0, 0.05); boite(m, y + 0.45, n, 0.32, 0.3, 1.1, '#e9e2f0', { ry, motif: MO.metal });
     const [r, s] = P(0, 0.25); sphere(r, y + 0.85, s, 0.32, c, { sx: 0.8, sy: 0.6, sz: 1.3, ry, seg: 14 });
     const [t, u] = P(0, -0.35); boite(t, y + 0.8, u, 0.32, 0.14, 0.7, '#2a1638', { ry, arr: 0.06 });
@@ -334,7 +339,7 @@ export function creerDecor({ THREE, B, phys, MO }){
   };
   D.portant = (x, y, z, ry, L = 2.4, couleurs = ['#ff4fb4', '#ffe05a', '#7fdcff', '#c69bff', '#8ff0c8', '#ff9a4a']) => {
     for (const s of [-1, 1]) { const [px, pz] = loc(x, z, ry, s * L / 2, 0); cyl(px, y, pz, 0.035, 0.035, 1.6, '#e9e2f0', { seg: 8, motif: MO.metal }); cyl(px, y, pz, 0.25, 0.25, 0.04, '#e9e2f0', { seg: 14 }); }
-    const [cx, cz] = loc(x, z, ry, 0, 0); cyl(cx, y + 1.6, cz, 0.025, 0.025, L, '#e9e2f0', { rz: PI / 2, ry, seg: 8 });
+    const [cx, cz] = loc(x, z, ry, 0, 0); cyl(cx, y + 1.6 - L / 2, cz, 0.025, 0.025, L, '#e9e2f0', { rz: PI / 2, ry, seg: 8 });   // barre posée sur les montants (elle flottait 1 à 1,5 m plus haut)
     const n = Math.round(L / 0.2);
     for (let i = 0; i < n; i++) { const [px, pz] = loc(x, z, ry, -L / 2 + 0.15 + i * (L - 0.3) / (n - 1), 0); const col = couleurs[i % couleurs.length];
       tore(px, y + 1.5, pz, 0.18, 0.012, '#ffffff', { ry: ry + PI / 2, arc: PI, seg: 8, contour: false });
@@ -348,7 +353,7 @@ export function creerDecor({ THREE, B, phys, MO }){
     sphere(x, y + 2, z, 0.17, '#f5ebe6', { sy: 1.15, seg: 14 }); cyl(x, y + 1.78, z, 0.05, 0.05, 0.14, '#f5ebe6', { seg: 8 });
     phys.cylindre(x, z, 0.35, y, y + 2.1);
   };
-  D.miroir = (x, y, z, ry, h = 1.8) => { const [ax, az] = loc(x, z, ry, 0, 0.05); boite(ax, y, az, 0.95, h, 0.08, '#ffd24a', { ry, arr: 0.04 }); const [bx, bz] = loc(x, z, ry, 0, 0.1); boite(bx, y + 0.08, bz, 0.78, h - 0.16, 0.02, '#e8fbff', { ry, kind: 'lum', contour: false, arr: 0 }); const [cx, cz] = loc(x, z, ry, 0, 0.05); cyl(cx, y + h, cz, 0.48, 0.48, 0.08, '#ffd24a', { rx: PI / 2, ry, seg: 18, debut: -PI / 2, ang: PI }); };
+  D.miroir = (x, y, z, ry, h = 1.8) => { const [ax, az] = loc(x, z, ry, 0, 0.05); boite(ax, y, az, 0.95, h, 0.08, '#ffd24a', { ry, arr: 0.04 }); const [bx, bz] = loc(x, z, ry, 0, 0.1); boite(bx, y + 0.08, bz, 0.78, h - 0.16, 0.02, '#e8fbff', { ry, kind: 'lum', contour: false, arr: 0 }); const [cx, cz] = loc(x, z, ry, 0, 0.05); cyl(cx, y + h - 0.04, cz, 0.48, 0.48, 0.08, '#ffd24a', { rx: PI / 2, ry, seg: 18, debut: -PI / 2, ang: PI }); };
   D.borneArcade = (x, y, z, ry, c = '#6f5bff', id = 'arcade') => {
     boite(x, y, z, 0.9, 1.9, 0.8, c, { ry, solide: true, arr: 0.06 });
     const [ax, az] = loc(x, z, ry, 0, 0.36); boite(ax, y + 0.95, az, 0.9, 0.12, 0.5, '#2a1638', { ry, rx: 0.3 });
@@ -378,9 +383,9 @@ export function creerDecor({ THREE, B, phys, MO }){
   D.voitureGaree = (x, z, ry, c, type = 'berline') => {
     const h = type === 'suv' ? 1.3 : 0.9, l = type === 'suv' ? 4.6 : 4.2, w = 1.9;
     const [ax, az] = loc(x, z, ry, 0, 0); boite(ax, 0.32, az, w, h * 0.55, l, c, { ry, solide: true, arr: 0.28 });
-    const [cx, cz] = loc(x, z, ry, 0, -0.2); boite(cx, 0.3 + h * 0.55, cz, w * 0.84, h * 0.52, l * 0.55, c, { ry, arr: 0.25 });
+    const [cx, cz] = loc(x, z, ry, 0, -0.2); boite(cx, 0.3 + h * 0.55, cz, w * 0.84, h * 0.52, l * 0.55, c, { ry, arr: 0.25, solide: true });
     boite(cx, 0.36 + h * 0.55, cz, w * 0.86, h * 0.38, l * 0.5, VERRE, { ry, contour: false, kind: 'verre' });
-    for (const [a, b] of [[-0.86, 1.3], [0.86, 1.3], [-0.86, -1.3], [0.86, -1.3]]) { const [wx, wz] = loc(x, z, ry, a, b); cyl(wx, 0.0, wz, 0.38, 0.38, 0.28, '#2a1638', { rz: PI / 2, ry, seg: 18 }); cyl(wx, 0.0, wz, 0.22, 0.22, 0.3, '#e9e2f0', { rz: PI / 2, ry, seg: 14, contour: false, motif: MO.metal }); }
+    for (const [a, b] of [[-0.86, 1.3], [0.86, 1.3], [-0.86, -1.3], [0.86, -1.3]]) { const [wx, wz] = loc(x, z, ry, a, b); cyl(wx, 0.43 - 0.14, wz, 0.38, 0.38, 0.28, '#2a1638', { rz: PI / 2, ry, seg: 18 }); cyl(wx, 0.43 - 0.15, wz, 0.22, 0.22, 0.3, '#e9e2f0', { rz: PI / 2, ry, seg: 14, contour: false, motif: MO.metal }); }
     for (const s of [-1, 1]) { const [lx, lz] = loc(x, z, ry, s * 0.62, l / 2); sphere(lx, 0.68, lz, 0.15, '#fff6a8', { kind: 'lum', contour: false, seg: 10, sz: 0.5 }); }
     for (const k of [-1, 1]) { const [bx, bz] = loc(x, z, ry, 0, k * (l / 2 + 0.05)); boite(bx, 0.32, bz, w * 0.95, 0.16, 0.12, '#e9e2f0', { ry, motif: MO.metal, arr: 0.05 }); }
   };

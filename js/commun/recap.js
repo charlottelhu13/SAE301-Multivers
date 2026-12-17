@@ -1,8 +1,9 @@
-/* Fin de parcours (RG03 « Terminer ») : statistiques, profil multivers, carte PNG à télécharger, nouveau parcours.
+/* Fin de parcours (RG03 « Terminer ») : statistiques, profil multivers, progression finale en %, carte PNG à télécharger, nouveau parcours.
    Commun au hall et aux univers. Si une API est configurée, le parcours terminé lui est envoyé
    (POST /parcours/{id}/terminer) et la comparaison avec les autres visiteurs vient de GET /stats/entrees. */
 import { NOMS, COULEURS, OBJETS, lire as lireInventaire, compte, icone } from './inventaire.js';
 import { lireStats, viderStats } from './stats.js';
+import { toutLeMultivers } from './extras.js';
 
 const PKEY = 'multivers-parcours';
 const UNIVERS = ['minecraft', 'mario', 'rick-morty', 'backrooms', 'stranger-things', 'totally-spies'];
@@ -94,7 +95,7 @@ function imageSvg(svg){
   });
 }
 
-export async function dessinerCarte(st, prof, perso, pct){
+export async function dessinerCarte(st, prof, perso, pct, prog = null){
   try { await document.fonts.ready; } catch (e) {}
   const W = 1080, H = 1350, cv = document.createElement('canvas'); cv.width = W; cv.height = H;
   const x = cv.getContext('2d'), F = (t, w = 600) => `${w} ${t}px ${POLICE}`;
@@ -129,6 +130,14 @@ export async function dessinerCarte(st, prof, perso, pct){
   if (st.entree) pastille('Entrée : ' + NOMS[st.entree], COULEURS[st.entree]);
   // carte du parcours : univers dans l'ordre de visite
   x.fillStyle = '#fff'; x.font = F(30, 700); x.fillText('Mon parcours', 100, 700);
+  // progression finale (même calcul que la barre du hall : tout le multivers, 100 % = parcours « platine »)
+  if (prog) {
+    const bx = 600, bw = 250, by = 700;
+    x.font = F(22, 600); x.fillStyle = 'rgba(255,255,255,.85)'; x.textAlign = 'right'; x.fillText('Progression finale', bx - 16, by + 1); x.textAlign = 'left';
+    rr(x, bx, by - 12, bw, 24, 12); x.fillStyle = 'rgba(255,255,255,.18)'; x.fill(); x.lineWidth = 2; x.strokeStyle = 'rgba(255,255,255,.5)'; x.stroke();
+    if (prog.pct > 0) { rr(x, bx, by - 12, Math.max(24, bw * prog.pct / 100), 24, 12); x.fillStyle = '#ffe066'; x.fill(); }
+    x.font = F(36, 700); x.fillStyle = '#fff'; x.fillText(prog.pct + ' %', bx + bw + 16, by + 2);
+  }
   const ordre = [...st.visites, ...UNIVERS.filter(u => !st.visites.includes(u))], sx = 160, pas = 152, cy = 818;
   x.lineWidth = 6; x.strokeStyle = 'rgba(255,255,255,.85)'; x.setLineDash([2, 14]); x.lineCap = 'round';
   if (st.visites.length > 1) { x.beginPath(); x.moveTo(sx, cy); x.lineTo(sx + pas * (st.visites.length - 1), cy); x.stroke(); }
@@ -183,9 +192,10 @@ export async function dessinerCarte(st, prof, perso, pct){
 
 /* ---------- écran de fin (le style vient du CSS de chaque page : classes rc-…) ---------- */
 export async function rendreRecap(el, { api, perso, recommencer: relancer }){
-  const st = statsParcours(), prof = profil(st);
+  const st = statsParcours(), prof = profil(st), prog = toutLeMultivers();
   el.innerHTML = `<h2 id="recapT" tabindex="-1">Parcours terminé !</h2>
     <p class="rc-lead">Ton profil : <b>${prof.titre}</b>. Voici ta carte avec toutes tes statistiques.</p>
+    <div class="rc-prog"><span class="rc-prog-t">Progression finale</span><span class="pbar-l" role="progressbar" aria-label="Progression finale du parcours" aria-valuemin="0" aria-valuemax="100" aria-valuenow="${prog.pct}" aria-valuetext="${prog.pct} % (${prog.fait} sur ${prog.total})"><i style="width:${prog.pct}%"></i></span><b>${prog.pct} %</b></div>
     <div class="rc-carte" aria-live="polite"><p class="rc-attente">Création de ta carte…</p></div>
     <div class="rc-actions"><a class="rc-btn rc-dl" download="profil-multivers.png" href="#" aria-disabled="true">Télécharger ma carte</a>
     <button type="button" class="rc-btn rc-re">Recommencer un parcours</button></div>`;
@@ -198,11 +208,11 @@ export async function rendreRecap(el, { api, perso, recommencer: relancer }){
     if (dl.getAttribute('aria-disabled') === 'true') { e.preventDefault(); return; }
     if (dlNs && blob) { e.preventDefault(); dlNs.save({ filename: 'profil-multivers.png', data: blob }).catch(() => {}); }
   });
-  const cv = await dessinerCarte(st, prof, perso, await comparaison(api, st));
+  const cv = await dessinerCarte(st, prof, perso, await comparaison(api, st), prog);
   const url = await new Promise(res => cv.toBlob(b => { blob = b; res(b ? URL.createObjectURL(b) : cv.toDataURL('image/png')); }, 'image/png'));
   const img = new Image(); img.src = url; img.className = 'rc-img';
-  img.alt = `Carte de profil multivers : ${prof.titre}. ${st.visites.length} univers visités sur 6, ${st.anecdotes} anecdotes lues, ${st.objets} objets trouvés sur ${st.objetsTotal}, ${fmtDuree(st.duree)} de visite, ${st.distance} mètres parcourus, ${st.sauts} sauts.`;
+  img.alt = `Carte de profil multivers : ${prof.titre}. Progression finale : ${prog.pct} %. ${st.visites.length} univers visités sur 6, ${st.anecdotes} anecdotes lues, ${st.objets} objets trouvés sur ${st.objetsTotal}, ${fmtDuree(st.duree)} de visite, ${st.distance} mètres parcourus, ${st.sauts} sauts.`;
   el.querySelector('.rc-carte').replaceChildren(img);
   dl.href = url; dl.setAttribute('aria-disabled', 'false');
-  return { st, prof };
+  return { st, prof, prog };
 }

@@ -26,7 +26,8 @@ multivers-escape/
 │   └── rick-morty.css          Interface Rick & Morty : panneaux bleu nuit à liseré citron vert, titres manuscrits, barre du cockpit, mini-jeu des molettes
 ├── js/
 │   ├── commun/                 Partagé par toutes les pages
-│   │   ├── extras.js           Bouton île, barre de progression, pages Progression et Anecdotes des réglages, langue, touches clavier/manette
+│   │   ├── extras.js           Bouton île, barre de progression, pages Progression, Anecdotes et Mentions légales des réglages, contraste élevé, langue, touches clavier/manette
+│   │   ├── mentions.js         Texte des mentions légales (éditeur, œuvres et ayants droit, polices, cookie de session, données personnelles)
 │   │   ├── langue.js           Traduction de l'interface en anglais (dictionnaire + motifs, textes ajoutés traduits à la volée)
 │   │   ├── langue-en.js        Dictionnaire français → anglais (généré)
 │   │   ├── site.js             Liste des univers, de toutes les anecdotes et des lunes (généré)
@@ -35,7 +36,7 @@ multivers-escape/
 │   │   ├── inventaire.js       Objets à collectionner (liste, sauvegarde, icônes, panneau)
 │   │   ├── manette.js          Manette : boutons, navigation dans les fenêtres à la croix
 │   │   ├── perso.js            Modèle 3D du personnage (corps, écharpe, sac, chapeau)
-│   │   ├── recap.js            Fin de parcours : statistiques, profil multivers, carte PNG
+│   │   ├── recap.js            Fin de parcours : statistiques, profil multivers, progression finale en %, carte PNG
 │   │   ├── skins.js            Skin : options (couleur, corps, sac, chapeau), sauvegarde, panneau
 │   │   ├── sons.js             Bruitages synthétisés (Web Audio) : animaux, portail, pêche
 │   │   └── stats.js            Compteurs du parcours (distance, sauts, pêche, minerais, voyages dans le Nether)
@@ -78,9 +79,9 @@ multivers-escape/
 ├── js/totally-spies/           Univers Totally Spies (Adélie)
 │   ├── config.js, donnees.js   Réglages (API, pages, vie en mission), chargement de data/totally-spies.json
 │   ├── textures.js             Textures dessinées par le code : 16 motifs peints (herbe, sable, dallage, tuiles, bois, tissu, feuillage, écorce, marbre, mosaïque, pierre…), enseignes, affiches, badges, écrans du QG
-│   ├── batisseur.js            Style de la série (aplats, ombres colorées selon l'heure, murs dégradés, vitres à reflets blancs, contours violets), fusion du décor, collisions
+│   ├── batisseur.js            Style de la série (aplats, ombres colorées selon l'heure, murs dégradés, vitres à reflets blancs, contours violets), fusion du décor, collisions (boîtes, cylindres, toits en pente, dômes)
 │   ├── decor.js                Mobilier et décors : palmiers, arbres ronds, fenêtres arrondies, hublots, murs à vitrines, canapé rond, bar-aquarium, juke-box, portants, étagères…
-│   ├── monde.js                Plage, campus Mali-U, centre commercial (9 boutiques), place du Soleil, café, cinéma, villas, pont, tour de la méchante, QG secret, balises
+│   ├── monde.js                Plage, campus Mali-U, centre commercial (9 boutiques), place du Soleil, café, cinéma, villas, pont, tour de la méchante, QG secret, balises, campagne autour de la ville
 │   ├── pnj.js                  Personnages inventés (étudiants, commerçants, agents, passants, sbires) : modèle, poses (assis, allongé), chien Biscuit
 │   ├── combat.js               Arts martiaux : coups, combos, garde et parade, sbires, bulles d'impact, paillettes
 │   ├── vehicules.js            Voitures arrondies : décapotable rose et coupé jaune à conduire, voitures qui circulent
@@ -169,6 +170,8 @@ Après une modification de `data/*.json` ou de `data/en/`, lancer d'abord `node 
 | Traduction anglaise d'un texte de l'interface | `data/en/interface.json` (« phrase française » : « English sentence », `{0}` `{1}` = parties variables), puis `node generer-langue.mjs` et les bundles |
 | Traduction anglaise d'une anecdote, d'une lune, d'un pouvoir | `data/en/anecdotes-*.json`, `data/en/lunes.json`, `data/en/pouvoirs.json` (rangés par identifiant), puis `node generer-langue.mjs` |
 | Ce qui compte dans la barre de progression et la page Progression | `elements()` dans `js/commun/extras.js` |
+| Mentions légales (hébergeur et contact à la mise en ligne, œuvres, cookie) | `EDITION` et `SECTIONS` dans `js/commun/mentions.js`, traduction dans `data/en/interface.json`, puis `node generer-langue.mjs` et les bundles |
+| Couleurs du mode « Contraste élevé » | fin de `css/commun.css` (règles `body.contraste`) |
 | Page Anecdotes des réglages, présentation des univers sur les panneaux du hall | `node generer-site.mjs` après chaque modification de `data/*.json` ; panneaux : `makeSign()` et `presenter()` dans `js/hall/main.js` |
 | Délai de réapparition des gaufres (Stranger Things) | `normal.retourGaufre` dans `js/stranger-things/config.js` (180 s) |
 
@@ -176,7 +179,10 @@ Après une modification de `data/*.json` ou de `data/en/`, lancer d'abord `node 
 
 - **Bouton île** (à côté de l'œil, et dans les réglages) : retour à l'île principale après confirmation. Tout ce qui a été trouvé est gardé. Il reste affiché en vue épurée.
 - **Barre de progression** (0 à 100 %) sous les compteurs : anecdotes, objet-portail, objets à collectionner et défis de l'univers (lunes, pouvoirs et balises de Mario, gadgets et passages de Totally Spies, gaufres et vélo de Stranger Things, Nether et minerais de Minecraft, batterie et dimension 35-C de Rick & Morty, pêche du hall). Dans le hall, la barre compte tout le multivers. En vue épurée, le cadre se réduit à la barre seule.
-- **Réglages en trois pages** : *Réglages*, *Progression* (tout ce qu'il y a à faire et à récolter, coché au fur et à mesure, et l'avancement de chaque univers) et *Anecdotes* (toutes les anecdotes du site avec leurs sources, floutées tant qu'on n'a pas confirmé vouloir les voir).
+- **Réglages en quatre pages** : *Réglages*, *Progression* (tout ce qu'il y a à faire et à récolter, coché au fur et à mesure, et l'avancement de chaque univers), *Anecdotes* (toutes les anecdotes du site avec leurs sources, floutées tant qu'on n'a pas confirmé vouloir les voir) et *Mentions légales* (aussi ouverte par le bouton *Mentions légales* de la première page).
+- **Mentions légales** (`js/commun/mentions.js`) : éditeur, œuvres citées et leurs ayants droit, polices et bibliothèques, cookie de session (à quoi il sert, combien de temps il dure) et stockage local, données personnelles. Le seul cookie visiteur est strictement nécessaire (RG01), donc exempté de consentement : pas de bandeau. À la mise en ligne, remplir `EDITION.hebergeur` (et `EDITION.contact` si besoin).
+- **Contraste élevé** (case dans les Réglages) : textes blancs sur fond noir opaque, boutons cernés de blanc, choix actif et focus en jaune, pour tous les panneaux, fenêtres et boutons. Le choix vaut pour tout le site (`contraste` dans `multivers-hall`) ; tant qu'il n'a pas été fait, le site suit le réglage du système (`prefers-contrast: more`).
+- **Terminer le parcours** : bouton dans le HUD (colonne de droite) et dans les Réglages de chaque page, avec la confirmation « Êtes-vous sûr de terminer maintenant ? ».
 - **Langue** : *Français* ou *English*, en tête des réglages (et en haut de l'écran d'accueil du hall). Le choix vaut pour tout le site. Les textes dessinés dans la 3D (panneaux, enseignes) et la carte PNG de fin restent en français ; les titres des sources restent en français et sont marqués `lang="fr"` pour les lecteurs d'écran.
 - **Touches affichées** : l'encadré passe tout seul sur *Manette* dès qu'une manette est branchée ou utilisée, et revient sur *Clavier* dès qu'on joue au clavier ou à la souris.
 - **Panneaux du hall** : devant chaque portail, un petit panneau « Présentation » ; s'en approcher (✕ / E) ou cliquer dessus présente l'univers (auteur, nombre d'anecdotes, avancement) avec un bouton pour y entrer.
@@ -277,6 +283,8 @@ Deux lieux dans la même scène, reliés par la soucoupe (trois avec beaucoup d'
 ## Fin de parcours
 
 Le bouton *Terminer le parcours* (colonne de droite ou Réglages) demande une confirmation, puis clôt le parcours (RG03 : statut `termine`, date de fin, profil) et affiche une carte PNG de 1080 × 1350 à télécharger : profil multivers (trait dominant calculé dans `profil()` de `js/commun/recap.js`), skin du joueur, univers dans l'ordre de visite, anecdotes, objets, durée, distance, sauts, pêche, réactions, notes et avis. *Recommencer un parcours* efface le parcours, les objets et les compteurs (les réglages et le skin sont gardés) et ramène au questionnaire de départ.
+
+La fenêtre de fin et la carte affichent aussi la **progression finale en %** : le même calcul que la barre du hall (tout le multivers : anecdotes, objets-portails, objets à collectionner et défis de chaque univers ; 100 % = parcours « platine »), avec `toutLeMultivers()` de `js/commun/extras.js`.
 
 Avec l'API (`api` dans `js/hall/config.js` et `js/minecraft/config.js`) :
 

@@ -1,8 +1,9 @@
 /* Multivers Escape · outils communs à toutes les pages (hall et univers)
    - bouton « Retourner à l'île principale » (logo d'île à côté de l'œil, caché en vue épurée, aussi dans les réglages)
    - barre de progression de 0 à 100 % (univers : tout ce qu'il y a à faire ici ; hall : tout le multivers)
-   - réglages en trois pages : Réglages · Progression (liste de tout ce qu'il y a à faire et à récolter)
-     · Anecdotes (toutes les anecdotes du site, floutées jusqu'à confirmation)
+   - réglages en quatre pages : Réglages · Progression (liste de tout ce qu'il y a à faire et à récolter)
+     · Anecdotes (toutes les anecdotes du site, floutées jusqu'à confirmation) · Mentions légales (js/commun/mentions.js)
+   - option « Contraste élevé » (textes et boutons très lisibles, classe contraste sur body, styles dans css/commun.css)
    - langue : français ou anglais (js/commun/langue.js)
    - touches affichées : clavier dès qu'on joue au clavier, manette dès qu'on touche la manette
    - le parcours reste « vivant » tant qu'une page est ouverte (sinon il expire après 30 min sans sauvegarde)
@@ -12,6 +13,7 @@ import { UNIVERS, ANECDOTES, LUNES, POUVOIRS } from './site.js';
 import { OBJETS, lire as lireInventaire } from './inventaire.js';
 import { lireStats } from './stats.js';
 import { choisirLangue, langueActive } from './langue.js';
+import { rendreMentions } from './mentions.js';
 
 const $ = s => document.querySelector(s);
 const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
@@ -73,11 +75,21 @@ export function toutLeMultivers(p = parcoursStocke()){
 export function installerExtras(o){
   const slug = o.slug, hall = slug === 'hall';
   const S = hall ? { row: 'row', btn: 'chip', big: 'btn big', ghost: 'btn ghost big' } : { row: 'setrow', btn: 'brb', big: 'brb big', ghost: 'brb big' };
+  // boutons ajoutés ici : même style que ceux de la page (brb, btn, mcb… : on copie le bouton « Terminer le parcours » des réglages)
+  const modele = !hall && document.querySelector('#setFin');
+  if (modele && modele.className) { const base = modele.className.split(/\s+/)[0]; S.btn = modele.className; S.x = base; S.big = S.ghost = base + ' big'; }
   const store = o.store, sauver = o.saveStore;
   const lireP = () => (o.parcours ? o.parcours() : null) || parcoursStocke();
 
   /* langue (avant le reste : les textes ajoutés ensuite sont traduits au fil de l'eau) */
   if (store.langue === 'en') choisirLangue('en');
+
+  /* contraste élevé : choix gardé dans les préférences partagées (champ contraste) ;
+     tant que le joueur n'a rien choisi, on suit le réglage du système (prefers-contrast: more) */
+  const contrasteSysteme = () => !!(window.matchMedia && matchMedia('(prefers-contrast: more)').matches);
+  const contrasteActif = () => store.contraste ?? contrasteSysteme();
+  const appliquerContraste = () => document.body.classList.toggle('contraste', contrasteActif());
+  appliquerContraste();
 
   /* le parcours reste actif tant que la page est ouverte */
   setInterval(() => { if (document.hidden) return; if (o.saveParcours) o.saveParcours(); else { const p = lireJSON('multivers-parcours'); if (p && p.statut !== 'termine') { p.maj = Date.now(); try { localStorage.setItem('multivers-parcours', JSON.stringify(p)); } catch (e) {} } } }, 60000);
@@ -108,7 +120,7 @@ export function installerExtras(o){
     b.addEventListener('click', ouvrirIle);
     const w = document.createElement('div'); w.className = 'win'; w.id = 'wIle'; w.hidden = true;
     w.innerHTML = `<section class="panel ile-panel" role="dialog" aria-modal="true" aria-labelledby="ileT" aria-describedby="ileTxt">
-      <button class="${S.btn} x" data-close aria-label="Fermer">✕</button>
+      <button class="${S.x || S.btn} x" data-close aria-label="Fermer">✕</button>
       <h2 id="ileT" tabindex="-1">Retourner à l’île principale&nbsp;?</h2>
       <p id="ileTxt">Tu reviens au hall des portails. Tout ce que tu as trouvé ici est gardé : tu pourras revenir dans cet univers par son portail.</p>
       <div class="fin-actions"><button class="${S.big}" id="ileOui">Oui, retourner à l’île</button><button class="${S.big}" data-close id="ileNon">Rester ici</button></div></section>`;
@@ -119,23 +131,23 @@ export function installerExtras(o){
   }
   function ouvrirIle(){ o.ouvrir('#wIle'); }
 
-  /* réglages en trois pages : Réglages · Progression · Anecdotes */
+  /* réglages en quatre pages : Réglages · Progression · Anecdotes · Mentions légales */
   const box = hall ? $('#settings') : $('#wSet .panel');
   let montrerPage = () => {};
   if (box) {
     const h2 = box.querySelector('h2'), fermer = box.querySelector(':scope > .x'), fermerBas = box.querySelector('#setClose');
-    const pR = document.createElement('div'), pP = document.createElement('div'), pA = document.createElement('div');
+    const pR = document.createElement('div'), pP = document.createElement('div'), pA = document.createElement('div'), pM = document.createElement('div');
     [...box.children].forEach(c => { if (c !== h2 && c !== fermer && c !== fermerBas) pR.append(c); });
     const tabs = document.createElement('div'); tabs.className = 'onglets'; tabs.setAttribute('role', 'tablist'); tabs.setAttribute('aria-label', 'Pages des réglages');
-    const NOMS_P = ['Réglages', 'Progression', 'Anecdotes'], pages = [pR, pP, pA];
-    pages.forEach((pg, i) => { pg.id = 'page' + 'RPA'[i]; pg.className = 'onglet-page'; pg.setAttribute('role', 'tabpanel'); pg.setAttribute('aria-labelledby', 'ong' + 'RPA'[i]); pg.hidden = i > 0; pg.tabIndex = -1;
-      const t = document.createElement('button'); t.type = 'button'; t.id = 'ong' + 'RPA'[i]; t.className = 'onglet'; t.setAttribute('role', 'tab'); t.setAttribute('aria-controls', pg.id); t.setAttribute('aria-selected', String(i === 0)); t.tabIndex = i ? -1 : 0; t.textContent = NOMS_P[i];
+    const NOMS_P = ['Réglages', 'Progression', 'Anecdotes', 'Mentions légales'], pages = [pR, pP, pA, pM], N = pages.length;
+    pages.forEach((pg, i) => { pg.id = 'page' + 'RPAM'[i]; pg.className = 'onglet-page'; pg.setAttribute('role', 'tabpanel'); pg.setAttribute('aria-labelledby', 'ong' + 'RPAM'[i]); pg.hidden = i > 0; pg.tabIndex = -1;
+      const t = document.createElement('button'); t.type = 'button'; t.id = 'ong' + 'RPAM'[i]; t.className = 'onglet'; t.setAttribute('role', 'tab'); t.setAttribute('aria-controls', pg.id); t.setAttribute('aria-selected', String(i === 0)); t.tabIndex = i ? -1 : 0; t.textContent = NOMS_P[i];
       t.addEventListener('click', () => montrerPage(i)); tabs.append(t); });
     tabs.addEventListener('keydown', e => { const i = pages.findIndex(p => !p.hidden), k = { ArrowRight: 1, ArrowLeft: -1, ArrowDown: 0, ArrowUp: 0 }[e.key];
-      if (k) { montrerPage((i + k + 3) % 3, true); e.preventDefault(); e.stopPropagation(); } else if (e.key === 'Home' || e.key === 'End') { montrerPage(e.key === 'Home' ? 0 : 2, true); e.preventDefault(); e.stopPropagation(); } });
-    h2.after(tabs); tabs.after(pR, pP, pA); if (fermerBas) box.append(fermerBas);
+      if (k) { montrerPage((i + k + N) % N, true); e.preventDefault(); e.stopPropagation(); } else if (e.key === 'Home' || e.key === 'End') { montrerPage(e.key === 'Home' ? 0 : N - 1, true); e.preventDefault(); e.stopPropagation(); } });
+    h2.after(tabs); tabs.after(pR, pP, pA, pM); if (fermerBas) box.append(fermerBas);
     montrerPage = (i, focus) => { pages.forEach((pg, k) => { pg.hidden = k !== i; const t = tabs.children[k]; t.setAttribute('aria-selected', String(k === i)); t.tabIndex = k === i ? 0 : -1; });
-      if (i === 1) rendreProgression(pP); if (i === 2) rendreAnecdotes(pA); if (focus) tabs.children[i].focus(); };
+      if (i === 1) rendreProgression(pP); if (i === 2) rendreAnecdotes(pA); if (i === 3) rendreMentions(pM); if (focus) tabs.children[i].focus(); };
     // langue, en tête des réglages
     const lg = document.createElement('div'); lg.className = S.row + ' langue'; lg.setAttribute('role', 'group'); lg.setAttribute('aria-label', 'Langue · Language');
     lg.innerHTML = `<span>Langue · Language</span><button type="button" class="${S.btn}" data-langue="fr" lang="fr" aria-pressed="true">Français</button><button type="button" class="${S.btn}" data-langue="en" lang="en" aria-pressed="false">English</button>`;
@@ -151,6 +163,16 @@ export function installerExtras(o){
     // retour à l'île, dans les réglages aussi (accessible à la manette par Options)
     if (!hall) { const r = document.createElement('div'); r.className = S.row; r.setAttribute('role', 'group'); r.setAttribute('aria-label', 'Île principale');
       r.innerHTML = `<span>Île</span><button type="button" class="${S.btn}" id="setIle">${ILE_SVG.replace('<svg ', '<svg class="ic" ')}Retourner à l’île principale</button>`; lg.after(r); r.querySelector('#setIle').addEventListener('click', ouvrirIle); }
+    // contraste élevé : avec les autres cases d'accessibilité (réduire les animations…), sinon sous la langue
+    const lc = document.createElement('label'); lc.className = 'chk'; lc.innerHTML = '<input type="checkbox" id="optContraste"> Contraste élevé (textes et boutons très lisibles)';
+    const cases = pR.querySelectorAll(':scope > label.chk'); if (cases.length) cases[cases.length - 1].after(lc); else (pR.querySelector('#setIle')?.closest('[role="group"]') || lg).after(lc);
+    const cc = lc.querySelector('input'); cc.checked = contrasteActif();
+    cc.addEventListener('change', () => { store.contraste = cc.checked; sauver(); appliquerContraste(); });
+    // mentions légales : aussi un bouton sur la première page (en plus de l'onglet)
+    const ml = document.createElement('div'); ml.className = S.row; ml.setAttribute('role', 'group'); ml.setAttribute('aria-label', 'Informations');
+    ml.innerHTML = `<span>Infos</span><button type="button" class="${S.btn}" id="setMentions">Mentions légales</button>`;
+    const fin = pR.querySelector('#setFin')?.closest('[role="group"], .row, .setrow'); if (fin) fin.after(ml); else pR.append(ml);
+    ml.querySelector('#setMentions').addEventListener('click', () => montrerPage(3, true));
     // chaque ouverture des réglages repart de la première page, anecdotes floutées
     const fen = hall ? box : box.closest('.win');
     new MutationObserver(() => { if (fen.hidden) { montrerPage(0); flou = true; } }).observe(fen, { attributes: true, attributeFilter: ['hidden'] });
@@ -207,5 +229,5 @@ export function installerExtras(o){
     barre.title = `${r.fait} sur ${r.total} : détail dans Réglages, page Progression`;
   }
   maj(); setInterval(maj, 1000);
-  return { maj, ouvrirIle, montrerPage: i => montrerPage(i) };
+  return { maj, ouvrirIle, montrerPage: i => montrerPage(i), contraste: v => { store.contraste = v; sauver(); appliquerContraste(); } };
 }
