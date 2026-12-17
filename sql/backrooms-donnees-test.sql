@@ -1,5 +1,5 @@
 -- Données de test : univers Backrooms (SAÉ 301 Multivers Escape)
--- Généré à partir de data/backrooms.json. Les univers doivent déjà exister (slugs du hall).
+-- Généré par generer-sql.mjs à partir de data/backrooms.json. À importer après 01-structure.sql et 02-donnees-communes.sql.
 -- Une scène : le niveau 0, qui se répète à l’infini dans le jeu (carré de 126 m de côté qui boucle sur lui-même).
 -- pos_x = x et pos_y = z dans le monde 3D, en mètres. Le sol est plat, sauf l’escalier.
 
