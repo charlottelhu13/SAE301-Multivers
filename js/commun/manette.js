@@ -114,6 +114,13 @@ export function activer(racine){
   focaliser(focusables(racine)[0]);
 }
 
+// déplace un curseur : k = fraction de la course (1 = toute la course en une seconde) ; prévient la page (événements input et change)
+function glisser(el, k){
+  const min = +(el.min || 0), max = +(el.max || 100), pas = +(el.step) || 1;
+  el._acc = Math.max(min, Math.min(max, (el._acc ?? +el.value) + k * (max - min) * 0.9));
+  const v = Math.round(el._acc / pas) * pas;
+  if (v !== +el.value) { el.value = String(v); el.dispatchEvent(new Event('input', { bubbles: true })); el.dispatchEvent(new Event('change', { bubbles: true })); }
+}
 // à appeler à chaque image quand une fenêtre est ouverte : { el, fermer, premier }
 let dernier = null;
 export function piloterMenu(m, menu, dt, modeManette){
@@ -123,7 +130,16 @@ export function piloterMenu(m, menu, dt, modeManette){
     const L = focusables(menu.el); // premier bouton utile (pas la croix de fermeture)
     if (modeManette && !L.includes(document.activeElement)) focaliser((menu.premier && menu.el.querySelector(menu.premier)) || L.find(x => !x.matches('[data-close], .x')) || L[0]);
   }
-  const d = m.direction(dt); if (d) naviguer(menu.el, d);
-  if (m.appui(BTN.CROIX)) activer(menu.el);
+  const d = m.direction(dt);
+  // curseur (barre à faire glisser, ex. « avant / après ») : gauche / droite (croix ou stick) le déplace,
+  // en continu tant qu'on garde appuyé ; haut / bas passent à l'élément suivant
+  const a = document.activeElement, curseur = a && a.matches && a.matches('input[type="range"]') && menu.el.contains(a) ? a : null;
+  if (curseur) {
+    const v = (m.tenu(BTN.DROITE) ? 1 : 0) - (m.tenu(BTN.GAUCHE) ? 1 : 0) + m.axe(0) + (m.tenu(BTN.R1) ? 1 : 0) - (m.tenu(BTN.L1) ? 1 : 0);
+    if (Math.abs(v) > 0.05) glisser(curseur, Math.max(-1, Math.min(1, v)) * dt);
+    else curseur._acc = null;
+    if (d === 'haut' || d === 'bas') naviguer(menu.el, d);
+  } else if (d) naviguer(menu.el, d);
+  if (m.appui(BTN.CROIX)) { if (curseur) glisser(curseur, (+curseur.value >= +(curseur.max || 100) ? -1 : 1) * 10); else activer(menu.el); }
   if (m.appui(BTN.ROND) && menu.fermer) menu.fermer();
 }

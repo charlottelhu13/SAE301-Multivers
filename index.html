@@ -10,6 +10,7 @@
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@500;600;700&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="css/hall.css">
+<link rel="stylesheet" href="css/commun.css">
 </head>
 <body class="intro">
 
@@ -105,6 +106,15 @@
   <h2 id="arriveT">Minecraft</h2>
   <p class="lead" id="arriveTxt">La scène de cet univers se chargera ici.</p>
   <button class="btn big" id="btnBack">Revenir au hall</button>
+</section>
+
+<section class="dialog pres" id="presU" hidden role="dialog" aria-modal="true" aria-labelledby="presT" aria-describedby="presBody">
+  <div class="swatch" aria-hidden="true"></div>
+  <p class="tag">Présentation de l’univers</p>
+  <h2 id="presT" tabindex="-1">Univers</h2>
+  <p class="lead" id="presSous"></p>
+  <div id="presBody"></div>
+  <div class="fin-actions"><button class="btn big" id="presGo">Entrer</button><button class="btn ghost big" id="presClose">Fermer</button></div>
 </section>
 
 <section class="dialog" id="fin" hidden role="alertdialog" aria-modal="true" aria-labelledby="finT" aria-describedby="finTxt">

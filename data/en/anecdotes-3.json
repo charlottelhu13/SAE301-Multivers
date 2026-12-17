@@ -1,0 +1,89 @@
+{
+"ts-origine": {
+"t": "A series born from 2000s pop",
+"c": "Totally Spies! was created by two Frenchmen, Vincent Chalvon-Demersay and David Michel, at the Paris studio Marathon. Their starting point: on television, action series were almost all aimed at boys, while the pop culture of the moment was dominated by Britney Spears and the Spice Girls. So they invented three Beverly Hills high-school girls who save the world between two shopping trips, with a graphic style influenced by Japanese animation.",
+"d": {
+"question": "Where does the idea for Totally Spies! come from?",
+"choix": [
+"The success of girl bands and Britney Spears",
+"A 1980s Japanese manga",
+"A British spy novel",
+"A reality TV show"
+]
+}
+},
+"ts-voix": {
+"t": "Two roles for one voice",
+"c": "In the French version, Sam is voiced by Claire Guyot, Clover by Fily Keita and Alex by Céline Mauge… who also lends her voice to Mandy, the three girls’ great rival at school. In the original version, the same thing happens on Sam’s side: Jennifer Hale, Sam’s English voice, also voices Mandy. As for Jerry, the head of the agency, he speaks French with the voice of Jean-Claude Donda.",
+"k": "You found the campus radio microphone. Come closer: a story about voices awaits."
+},
+"ts-film": {
+"t": "The film that tells the beginning",
+"c": "In 2009, the series moved to the big screen: Totally Spies! The Movie tells how Sam, Clover and Alex were recruited. It premiered at the Grand Rex in Paris on 28 June 2009 and was released in cinemas on 22 July: the first feature film based on a series from TF1’s children’s programming. In the story, people disappear after going through a machine that “fabulizes” them, giving them a head-to-toe makeover. The film cost about 5 million euros and earned around 1.3 million dollars worldwide.",
+"d": {
+"avant": {
+"label": "Before the machine"
+},
+"apres": {
+"label": "After the “fabulization”"
+}
+}
+},
+"ts-singapour": {
+"t": "Eleven years away, then Singapore",
+"c": "After six seasons and 156 episodes, between 2001 and 2013, the series stopped… then came back eleven years later. Season 7 began on 12 May 2024 on Gulli: the three spies leave Beverly Hills for Singapore, and the production worked with a cultural consultant, Elaine Chiew, to portray the city accurately. Sold in 220 territories and translated into 60 languages, it was the number one animated series in France in November 2024, and a live-action adaptation is in development.",
+"d": {
+"question": "Which city do the spies move to in season 7?",
+"choix": [
+"Singapore",
+"Tokyo",
+"London",
+"Miami"
+]
+}
+},
+"ts-tf1": {
+"t": "Bought in two minutes",
+"c": "Since you came in through Totally Spies, here’s a behind-the-scenes story: according to Vincent Chalvon-Demersay, TF1 accepted the series “in two minutes flat”. First aired in the United States on 3 November 2001 on ABC Family, it quickly became a hit in France: in the week of 22 April 2002, it was number one among 4-to-14-year-olds, boys and girls alike. In 2026, the series celebrates its 25th anniversary."
+},
+"ts-roblox": {
+"t": "Spies in a world of bricks",
+"c": "You come from a world of blocks? The spies also went through a game where you build everything: on 25 November 2024, for the series’ return, Cartoon Network launched a Totally Spies! event in its Roblox world, Cartoon Network Game On!. Players trained the new class of secret agents in the three skills to master: spying, agility and intelligence, with an outfit item to win."
+},
+"ts-gba": {
+"t": "The spies on Nintendo consoles",
+"c": "Coming from Mario’s kingdom? The Spies were on Nintendo consoles long before you: their first game, published by Atari and developed by the Canadian studio Mistic Software, came out on Game Boy Advance in November 2005 in North America, then in February 2006 in Europe. A rare feature: it shows several different “game over” illustrations instead of a single screen. A sequel, Totally Spies! 2: Undercover, came out at the end of 2006 on Nintendo DS and Game Boy Advance."
+},
+"ts-cartoon": {
+"t": "Channel neighbours",
+"c": "Since you’re coming from Rick and Morty’s place: in the United States, Totally Spies! started on 3 November 2001 on ABC Family, then moved to Cartoon Network less than two years later. It was on that same channel that Adult Swim, the evening programming block for adults, launched Rick and Morty in December 2013. And it was Cartoon Network again that aired season 7 of the Spies in 2024, in the United States and in Europe."
+},
+"ts-mall": {
+"t": "It all starts in a mall",
+"c": "Did you wander through the Backrooms? Deserted malls are a classic of “liminal” places. For the Spies, on the contrary, the mall is the heart of Beverly Hills life… and the starting point of the whole story: three ordinary high-school girls unwittingly foil an international crime there, and that is what tips their lives into spying."
+},
+"ts-compoudrier": {
+"t": "The compact that makes calls",
+"c": "In Hawkins, in 1983, people talk on walkie-talkies. The Spies, from 2001, have a “compowder”: a make-up compact that hides a communicator, one of their signature gadgets. The first iPhone would only be unveiled in January 2007. When season 7 was announced, the French press even wrote: “Get your compowders ready”."
+},
+"rm-chats": {
+"t": "Schrödinger’s cats",
+"c": "At the start of season 2, in the episode “A Rickle in Time”, Rick opens the garage door: there is no driveway or street anymore, only a timeless void where cats float. They are Schrödinger’s cats, a nod to the thought experiment devised in 1935 by physicist Erwin Schrödinger: a cat shut in a box would be both alive and dead as long as nobody opens the box to observe it. In the same episode, uncertainty makes time split: the screen divides into several timelines, like on the garage whiteboard."
+},
+"rm-batterie": {
+"t": "An inhabited battery",
+"c": "Where does the ship’s electricity come from? In “The Ricks Must Be Crazy” (season 2, episode 6), Rick’s ship breaks down and we discover what is inside the battery: a whole microverse, with its own planet and inhabitants. Rick brought them electricity; they produce it by stomping on “Gooble Boxes”, without knowing that most of that energy goes to power Rick’s car. The circuit you have just restored follows the same path: microverse, battery, then the dashboard instruments.",
+"k": "Microverse → Battery → Instruments",
+"d": {
+"schema": [
+"Microverse",
+"Battery",
+"Instruments"
+]
+}
+},
+"rm-graines": {
+"t": "The power of Mega Seeds",
+"c": "From the very first episode (“Pilot”, 2013), Rick takes Morty to dimension 35-C to harvest Mega Seeds, hidden in the fruit of huge Mega Trees. To get through interdimensional customs, Morty has to hide them on himself. When they dissolve, he briefly becomes very smart: he recites the square root of pi and the first law of thermodynamics… before the side effects leave him writhing in pain on the floor for hours."
+}
+}

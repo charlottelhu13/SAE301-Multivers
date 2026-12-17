@@ -1,0 +1,22 @@
+{
+ "ressort": {
+  "n": "Spring",
+  "x": "A second jump in mid-air. Essential for the big pipes and the tops of the mushrooms.",
+  "k": "Space in the air"
+ },
+ "pilonnage": {
+  "n": "Ground pound",
+  "x": "You stop in mid-air then slam into the ground. Breaks bricks, activates star tiles and bounces you even higher on a mushroom.",
+  "k": "C or Ctrl in the air"
+ },
+ "turbo": {
+  "n": "Dash",
+  "x": "A rush forward, on the ground or in the air (once per jump). For crossing big gaps.",
+  "k": "F"
+ },
+ "plume": {
+  "n": "Feather",
+  "x": "The Traveller’s sprout becomes a big leaf: you glide slowly. Jump from very high to go very far.",
+  "k": "Hold Space while falling"
+ }
+}

@@ -1,7 +1,7 @@
 -- Données de test : univers Backrooms (SAÉ 301 Multivers Escape)
 -- Généré à partir de data/backrooms.json. Les univers doivent déjà exister (slugs du hall).
 -- Une scène : le niveau 0, qui se répète à l’infini dans le jeu (carré de 126 m de côté qui boucle sur lui-même).
--- pos_x = x et pos_y = z dans le monde 3D, en mètres (le sol est plat, sauf l’escalier).
+-- pos_x = x et pos_y = z dans le monde 3D, en mètres. Le sol est plat, sauf l’escalier.
 
 SET NAMES utf8mb4;
 
@@ -84,7 +84,7 @@ Sources :
 - Wikipédia (en) : The Backrooms (exemple d’espace liminal) : https://en.wikipedia.org/wiki/The_Backrooms
 - Wikipédia (en) : Totally Spies! : https://en.wikipedia.org/wiki/Totally_Spies!', NULL, '{"sources": [{"titre": "Wikipédia (en) : la liminalité (Arnold van Gennep, 1909)", "url": "https://en.wikipedia.org/wiki/Liminality"}, {"titre": "Wikipédia (en) : The Backrooms (exemple d’espace liminal)", "url": "https://en.wikipedia.org/wiki/The_Backrooms"}, {"titre": "Wikipédia (en) : Totally Spies!", "url": "https://en.wikipedia.org/wiki/Totally_Spies!"}]}', 'essentiel', 1);
 
--- Liens sortants des Backrooms (poids admin de départ, RG05 : seuls comptent tant que le lien a été suivi moins de 20 fois)
+-- Liens sortants de Backrooms (poids admin de départ, RG05 : seuls comptent tant que le lien a été suivi moins de 20 fois)
 INSERT INTO lien_univers (univers_source_id, univers_cible_id, objet_nom, objet_image, poids_admin, actif) SELECT s.id, c.id, 'Un pistolet à portail, réglé sur une petite ville des années 80 où grésillent des guirlandes', NULL, 0.85, 1 FROM univers s, univers c WHERE s.slug = 'backrooms' AND c.slug = 'stranger-things';
 INSERT INTO lien_univers (univers_source_id, univers_cible_id, objet_nom, objet_image, poids_admin, actif) SELECT s.id, c.id, 'Un pistolet à portail, réglé sur un garage-labo plein de fioles vertes', NULL, 0.7, 1 FROM univers s, univers c WHERE s.slug = 'backrooms' AND c.slug = 'rick-morty';
 INSERT INTO lien_univers (univers_source_id, univers_cible_id, objet_nom, objet_image, poids_admin, actif) SELECT s.id, c.id, 'Un pistolet à portail, réglé sur un monde fait de blocs', NULL, 0.6, 1 FROM univers s, univers c WHERE s.slug = 'backrooms' AND c.slug = 'minecraft';

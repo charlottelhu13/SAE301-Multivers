@@ -13,6 +13,7 @@ import { ajouterStat, nouveauParcours } from '../commun/stats.js';
 import { lireSkin, rendreSkins, iconeSkin } from '../commun/skins.js';
 import { creerVueEpuree } from '../commun/epure.js';
 import { creerAnimaux } from './animaux.js';
+import { installerExtras } from '../commun/extras.js';
 
 /* =====================================================================
    Multivers Escape · univers Minecraft (Emrys)
@@ -50,7 +51,9 @@ let invertY = !!store.invert;
 // qualité partagée avec le hall : « qualite », « equilibre » (ancien mode économe), « performance » (petites configs)
 const QNOM = { qualite: 'Qualité', equilibre: 'Équilibré', performance: 'Performance' };
 const faible = (navigator.deviceMemory || 8) <= 2 || (navigator.hardwareConcurrency || 8) <= 2;
-let quality = QNOM[store.quality] ? store.quality : store.quality === 'haute' ? 'qualite' : store.quality === 'basse' ? 'equilibre' : faible ? 'performance' : 'qualite';
+// lancement du jeu (nouvel onglet ou nouvelle visite) : qualité Équilibré ; ensuite, le choix du joueur est gardé d'une page à l'autre
+try { if (!sessionStorage.getItem('multivers-qualite')) { sessionStorage.setItem('multivers-qualite', '1'); store.quality = 'equilibre'; delete store.qualiteDefaut; localStorage.setItem('multivers-hall', JSON.stringify({ ...JSON.parse(localStorage.getItem('multivers-hall') || '{}'), quality: 'equilibre' })); } } catch (e) {}
+let quality = QNOM[store.quality] ? store.quality : store.quality === 'haute' ? 'qualite' : store.quality === 'basse' ? 'equilibre' : faible ? 'performance' : 'equilibre';
 const PERF = quality === 'performance'; // fixé au chargement : textures réduites, sans anticrénelage
 const TQ = PERF ? 0.5 : 1;
 const pixelRatio = () => quality === 'qualite' ? Math.min(devicePixelRatio, 2) : quality === 'equilibre' ? 1 : Math.min(devicePixelRatio, 1) * 0.7;
@@ -1542,3 +1545,6 @@ function frame(){
   Sons.nether(dim === 'nether' && state !== 'warp' ? 0.32 : 0);
   renderer.render(scene, camera);
 }
+
+// outils communs : bouton de retour à l'île, barre de progression, pages Progression et Anecdotes des réglages, langue
+installerExtras({ slug: SLUG, hall: CONFIG.hall, store, saveStore, parcours: () => parcours, saveParcours, ouvrir: s => openW(s), fermer: silencieux => closeW(silencieux), partir: () => partir('hall') });

@@ -9,7 +9,7 @@
 export const CONFIG = {
   api: null,               // ex. '/api'
   hall: 'index.html',      // ex. 'index.php'
-  pages: { minecraft: 'minecraft.html', mario: 'mario.html', 'stranger-things': 'stranger-things.html' },
+  pages: { minecraft: 'minecraft.html', mario: 'mario.html', 'stranger-things': 'stranger-things.html', 'totally-spies': 'totally-spies.html', 'rick-morty': 'rick-morty.html' },
   noir: { pas: 5, cycle: 60 },
   sons: {}
 };

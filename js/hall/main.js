@@ -23,6 +23,8 @@ import { creerApercu } from '../commun/apercu.js';
 import { terminerParcours, rendreRecap, recommencer } from '../commun/recap.js';
 import { ajouterStat } from '../commun/stats.js';
 import { lireSkin, rendreSkins, iconeSkin } from '../commun/skins.js';
+import { installerExtras, elements, pourcent } from '../commun/extras.js';
+import { UNIVERS as INFOS, ANECDOTES as TOUTES } from '../commun/site.js';
 
 
 const qs = new URLSearchParams(location.search);
@@ -41,7 +43,9 @@ let invertY = !!store.invert;
 // qualité : « qualite » (tout activé), « equilibre » (ancien mode économe), « performance » (petites configs : textures réduites)
 const QNOM = { qualite: 'Qualité', equilibre: 'Équilibré', performance: 'Performance' };
 const faible = (navigator.deviceMemory || 8) <= 2 || (navigator.hardwareConcurrency || 8) <= 2;
-let quality = QNOM[store.quality] ? store.quality : store.quality === 'haute' ? 'qualite' : store.quality === 'basse' ? 'equilibre' : faible ? 'performance' : 'qualite';
+// lancement du jeu (nouvel onglet ou nouvelle visite) : qualité Équilibré ; ensuite, le choix du joueur est gardé d'une page à l'autre
+try { if (!sessionStorage.getItem('multivers-qualite')) { sessionStorage.setItem('multivers-qualite', '1'); store.quality = 'equilibre'; delete store.qualiteDefaut; localStorage.setItem('multivers-hall', JSON.stringify({ ...JSON.parse(localStorage.getItem('multivers-hall') || '{}'), quality: 'equilibre' })); } } catch (e) {}
+let quality = QNOM[store.quality] ? store.quality : store.quality === 'haute' ? 'qualite' : store.quality === 'basse' ? 'equilibre' : faible ? 'performance' : 'equilibre';
 store.quality = quality; save();
 const PERF = quality === 'performance';   // fixé au chargement : textures divisées par 2, sans anticrénelage ni ombres
 const TQ = PERF ? 0.5 : 1;
@@ -63,7 +67,7 @@ function showNoGL(){
   document.body.classList.add('ready');
   $('#nogl').hidden = false;
   $('#noglList').innerHTML = UNIVERS.map((u, i) => `<button class="btn" data-i="${i}">Entrer dans ${u.nom}</button>`).join('');
-  $('#noglList').addEventListener('click', e => { const b = e.target.closest('button'); if (b) location.href = CONFIG.url(UNIVERS[+b.dataset.i].slug, mode || 'guide', densite); });
+  $('#noglList').addEventListener('click', e => { const b = e.target.closest('button'); if (!b) return; const slug = UNIVERS[+b.dataset.i].slug, page = CONFIG.pages[slug]; location.href = page ? `${page}?mode=${mode || 'guide'}&densite=${densite}&entree=${encodeURIComponent(slug)}` : CONFIG.url(slug, mode || 'guide', densite); });
 }
 
 /* ================= MOTEUR ================= */
@@ -885,6 +889,26 @@ function makeProps(slug, col){
   }
   return g;
 }
+// panneau de présentation, planté devant chaque portail (on le lit avec E / ✕ ou en cliquant dessus)
+const panneauxU = [];
+function makeSign(p){
+  const g = new THREE.Group(), bois = mat('#8a5a32', { roughness: 0.85 }), bois2 = mat('#6e4526', { roughness: 0.9 });
+  g.add(mesh(new THREE.CylinderGeometry(0.09, 0.11, 1.5, 10), bois2, { y: 0.75 }));
+  g.add(mesh(new THREE.BoxGeometry(1.7, 1.0, 0.1), bois, { y: 1.62 }));
+  const cv = document.createElement('canvas'); cv.width = 512; cv.height = 300; const x = cv.getContext('2d');
+  x.fillStyle = '#f4ead2'; x.fillRect(0, 0, 512, 300); x.fillStyle = p.couleur; x.fillRect(0, 0, 512, 70);
+  x.strokeStyle = 'rgba(80,50,20,.6)'; x.lineWidth = 10; x.strokeRect(5, 5, 502, 290);
+  x.textAlign = 'center'; x.textBaseline = 'middle'; x.fillStyle = '#ffffff'; x.font = '700 40px Fredoka, "Trebuchet MS", sans-serif'; x.fillText('Présentation', 256, 38);
+  let fs = 60; do { x.font = `700 ${fs}px Fredoka, "Trebuchet MS", sans-serif`; fs -= 2; } while (x.measureText(p.nom).width > 460 && fs > 26);
+  x.fillStyle = '#2b1d10'; x.fillText(p.nom, 256, 140);
+  x.beginPath(); x.arc(256, 232, 34, 0, 7); x.fillStyle = p.couleur; x.fill(); x.fillStyle = '#ffffff'; x.font = '700 46px Georgia, serif'; x.fillText('i', 256, 236);
+  const tex = new THREE.CanvasTexture(cv); tex.colorSpace = THREE.SRGBColorSpace; tex.anisotropy = 4;
+  const face = new THREE.Mesh(new THREE.PlaneGeometry(1.56, 0.9), new THREE.MeshStandardMaterial({ map: tex, roughness: 0.8, emissive: '#ffffff', emissiveMap: tex, emissiveIntensity: 0.25 }));
+  face.position.set(0, 1.62, 0.052); g.add(face);
+  const dos = face.clone(); dos.position.z = -0.052; dos.rotation.y = Math.PI; g.add(dos);   // lisible des deux côtés
+  g.traverse(o => { if (o.isMesh) o.userData.panneau = true; });
+  return g;
+}
 const portals = [];
 function makePortal(p){
   const g = new THREE.Group(); const gy = terrainHeight(p.x, p.z);
@@ -924,9 +948,11 @@ function makePortal(p){
   const light = new THREE.PointLight(col, 45, 16, 2); light.position.set(0, ringY, 1.3); g.add(light);
   const label = makeLabel(p.nom, p.sous, p.couleur); label.position.set(0, ringY + 4.1, 0); g.add(label);
   const props = makeProps(p.slug, col); props.position.set(4.9, 0, 0.4); props.rotation.y = -0.5; g.add(props);
+  const sign = makeSign(p); sign.position.set(-3.7, 0, 3.4); sign.rotation.y = 0.45; g.add(sign);
   scene.add(g); g.updateMatrixWorld(true);
   for (const lx of [-2.75, 2.75]) { const w = g.localToWorld(new V3(lx, 0, 0)); colliders.push({ x: w.x, z: w.z, r: 0.55 }); }
   const pw = g.localToWorld(new V3(4.9, 0, 0.4)); colliders.push({ x: pw.x, z: pw.z, r: 1.15 });
+  const sw = g.localToWorld(new V3(-3.7, 0, 3.4)); colliders.push({ x: sw.x, z: sw.z, r: 0.3 }); panneauxU.push({ i: portals.length, g: sign, at: sw });
   portals.push({ ...p, g, gy, ringY, vort, runes, pts, pdata, light, label, col, glowMat, runeFloor });
 }
 
@@ -1425,6 +1451,7 @@ function setControle(c, auto){
 }
 // fenêtre ouverte (pilotée à la croix directionnelle) ou rien
 function menuHall(){
+  if (!$('#presU').hidden) return { el: $('#presU'), fermer: fermerPres, premier: '#presGo' };
   if (!$('#fin').hidden) return { el: $('#fin'), fermer: fermerFin, premier: '#finNon' };
   if (!$('#recap').hidden) return { el: $('#recap'), premier: '.rc-dl' };
   if (!$('#start').hidden) return { el: $('#start'), premier: '.mode[data-mode]' };
@@ -1748,6 +1775,8 @@ function actionCourante(){
   if (state !== 'play') return null;
   const pa = actionPeche();
   if (pa && pa.prio) return pa;
+  const ps = panneauxU.find(s => Math.hypot(P.pos.x - s.at.x, P.pos.z - s.at.z) < 2.1);
+  if (ps) { const pp = portals[ps.i]; return { id: 's' + ps.i, txt: `lire la présentation de <b>${pp.nom}</b>`, c: pp.couleur, fn: () => presenter(ps.i) }; }
   if (near) return { id: 'p' + near.i, portail: near.i };
   return pa;
 }
@@ -1850,6 +1879,7 @@ const GAME_CODES = new Set(['KeyW','KeyA','KeyS','KeyD','ArrowUp','ArrowDown','A
 addEventListener('keydown', e => {
   const tag = document.activeElement && document.activeElement.tagName;
   const uiFocus = tag === 'BUTTON' || tag === 'INPUT';
+  if (e.code === 'Escape' && !$('#presU').hidden) { fermerPres(); return; }
   if (e.code === 'Escape') { if (state === 'fin') { if (!$('#fin').hidden) fermerFin(); return; } ouvrirPanneau(null); if (state === 'arrive') backToHall(); return; }
   if (state === 'intro' && (e.code === 'Enter' || e.code === 'Space') && !uiFocus) { e.preventDefault(); startGame(); return; }
   if (state !== 'play') return;
@@ -1867,6 +1897,28 @@ cv.addEventListener('pointerdown', e => { if (state !== 'play') return; drag = {
 cv.addEventListener('pointermove', e => { if (!drag) return; const dx = e.clientX - drag.x, dy = e.clientY - drag.y; drag.x = e.clientX; drag.y = e.clientY;
   camYaw -= dx * 0.0055; camPitch = clamp(camPitch + dy * 0.004 * (invertY ? -1 : 1), 0.06, 1.25); });
 const endDrag = () => { drag = null; };
+// clic (sans glisser) sur un panneau de présentation
+{ let d0 = null; const rc = new THREE.Raycaster(), ndc = new THREE.Vector2();
+  cv.addEventListener('pointerdown', e => { d0 = { x: e.clientX, y: e.clientY }; });
+  cv.addEventListener('pointerup', e => { if (!d0 || state !== 'play' || Math.hypot(e.clientX - d0.x, e.clientY - d0.y) > 6) return; d0 = null;
+    const r = cv.getBoundingClientRect(); ndc.set((e.clientX - r.left) / r.width * 2 - 1, -(e.clientY - r.top) / r.height * 2 + 1); rc.setFromCamera(ndc, camera);
+    const h = rc.intersectObjects(panneauxU.map(s => s.g), true)[0]; if (h) { const s = panneauxU.find(s => { let o = h.object; while (o) { if (o === s.g) return true; o = o.parent; } return false; }); if (s) presenter(s.i); } });
+  cv.addEventListener('pointermove', e => { if (state !== 'play' || drag) return; const r = cv.getBoundingClientRect(); ndc.set((e.clientX - r.left) / r.width * 2 - 1, -(e.clientY - r.top) / r.height * 2 + 1); rc.setFromCamera(ndc, camera); cv.style.cursor = rc.intersectObjects(panneauxU.map(s => s.g), true).length ? 'pointer' : ''; }); }
+// présentation d'un univers (panneau devant son portail)
+function presenter(i){
+  if (state !== 'play') return;
+  const p = portals[i], info = INFOS.find(u => u.slug === p.slug) || {}, n = (TOUTES[p.slug] || []).length, pc = pourcent(elements(p.slug)), vu = (loadParcours()?.visites || []).includes(p.slug);
+  state = 'pres'; near = null; showPrompt(null);
+  const d = $('#presU'); d.style.setProperty('--c', p.couleur);
+  $('#presT').textContent = p.nom; $('#presSous').textContent = p.sous || info.sous || '';
+  $('#presBody').innerHTML = `<p class="pres-titre">${info.titre || ''}</p><p>${info.description || ''}</p>
+    <ul class="pres-faits"><li>Univers créé par ${info.auteur || 'l’équipe'}</li><li>${n} anecdotes en tout (3 ou 5 selon ton choix, avec leurs sources)</li><li>Un objet-portail à trouver pour passer à l’univers suivant</li>${vu ? `<li>Déjà visité : ${pc} % de cet univers terminé</li>` : '<li>Pas encore visité</li>'}</ul>`;
+  $('#presGo').textContent = vu ? `Retourner dans ${p.nom}` : `Entrer dans ${p.nom}`; $('#presGo').dataset.i = i;
+  d.hidden = false; $('#presT').focus();
+}
+function fermerPres(){ $('#presU').hidden = true; if (state === 'pres') state = 'play'; $('#c').focus(); }
+$('#presClose').addEventListener('click', fermerPres);
+$('#presGo').addEventListener('click', () => { const i = +$('#presGo').dataset.i; fermerPres(); enterPortal(i); });
 cv.addEventListener('pointerup', endDrag); cv.addEventListener('pointercancel', endDrag);
 cv.addEventListener('wheel', e => { e.preventDefault(); camDist = clamp(camDist + e.deltaY * 0.012, 5, 22); }, { passive: false });
 addEventListener('gamepadconnected', () => { if (controle !== 'manette') setControle('manette'); toast('Manette connectée : stick gauche pour marcher, ✕ pour agir, △ inventaire, Options réglages, → personnage.'); });
@@ -2000,3 +2052,6 @@ try {
   console.error(err);
   setLoad('Le multivers n’a pas pu se charger. Recharge la page.', 100);
 }
+
+// outils communs : barre de progression du multivers, pages Progression et Anecdotes des réglages, langue
+installerExtras({ slug: 'hall', hall: 'index.html', store, saveStore: save });

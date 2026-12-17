@@ -56,8 +56,6 @@
   <button class="brb" id="cpVolant"></button>
   <button class="brb" id="cpBatt"></button>
   <button class="brb" id="cpVoy"></button>
-  <button class="brb" id="cpRadio" hidden></button>
-  <button class="brb" id="cpDest" hidden></button>
   <button class="brb" id="cpSortir"></button>
   <span class="cp-aide">Souris ou tactile : toucher un objet du tableau de bord · glisser pour regarder autour</span>
 </div>
@@ -68,11 +66,11 @@
   <div class="keys-list" id="keysList">
   <div data-liste="clavier"><span class="k">ZQSD</span><span class="k">↑↓←→</span> marcher · <span class="k">Maj</span> courir · <span class="k">Espace</span> sauter<br>
   <span class="k">Clic + glisser</span> caméra · <span class="k">E</span> agir, monter dans la soucoupe<br>
-  <span class="mono">Soucoupe :</span> <span class="k">Entrée</span> volant · <span class="k">E</span> batterie · <span class="k">T</span> voyants · <span class="k">X</span> descendre<span class="riche" hidden> · <span class="k">R</span> autoradio · <span class="k">N</span> destinations</span><br>
+  <span class="mono">Soucoupe :</span> <span class="k">Entrée</span> volant · <span class="k">E</span> batterie · <span class="k">T</span> voyants · <span class="k">X</span> descendre<br>
   <span class="k">I</span> inventaire · <span class="k">V</span> vue épurée · <span class="k">H</span> réduire</div>
   <div data-liste="manette" hidden><span class="k">Stick gauche</span> marcher · <span class="k">R2</span> courir · <span class="k">Stick droit</span> caméra<br>
   <span class="pb pb-croix">✕</span> agir ou sauter · <span class="pb pb-tri">△</span> inventaire · <span class="k">Options</span> réglages<br>
-  <span class="mono">Soucoupe :</span> <span class="pb pb-croix">✕</span> volant · <span class="pb pb-carre">□</span> batterie · <span class="k">R1</span> voyants · <span class="pb pb-rond">○</span> descendre<span class="riche" hidden> · <span class="k">L1</span> autoradio · <span class="k">L2</span> destinations</span><br>
+  <span class="mono">Soucoupe :</span> <span class="pb pb-croix">✕</span> volant · <span class="pb pb-carre">□</span> batterie · <span class="k">R1</span> voyants · <span class="pb pb-rond">○</span> descendre<br>
   <span class="k">R3</span> vue épurée · <span class="k">↑</span><span class="k">↓</span> zoom · <span class="k">←</span> éclairage · <span class="k">→</span> personnage</div>
   </div>
 </div>
@@ -101,7 +99,6 @@
     <button class="brb" data-r="bien" aria-pressed="false">Bien</button>
     <button class="brb" data-r="incroyable" aria-pressed="false">Incroyable</button>
   </div>
-  <p class="an-retour" id="anRetourP" hidden><button class="brb" id="anRetour">Retour à l’autoradio</button></p>
 </section></div>
 
 <!-- objet-portail -->
@@ -110,44 +107,6 @@
   <span class="tag">Objet-portail</span>
   <h2 id="poT" tabindex="-1">Un objet venu d’ailleurs</h2>
   <div id="poBody"></div>
-</section></div>
-
-<!-- autoradio (mode « Beaucoup d'anecdotes ») -->
-<div class="win" id="wRadio" hidden><section class="panel radio" role="dialog" aria-modal="true" aria-labelledby="raT" aria-describedby="raTxt">
-  <button class="brb x" data-close aria-label="Fermer l’autoradio">✕</button>
-  <p class="mono-tag">Cockpit <span aria-hidden="true">/</span> Mode riche</p>
-  <h2 id="raT" tabindex="-1">Règle l’autoradio</h2>
-  <p id="raTxt">Déplace le curseur pour faire passer la statique sous 10 %.</p>
-  <div class="ra-boite" id="raBoite">
-    <p class="ra-tete"><span class="ra-stat">Statique <b id="raPct">0 %</b></span><span class="ra-etat" id="raEtat"></span></p>
-    <canvas id="raOnde" width="560" height="56" aria-hidden="true"></canvas>
-  </div>
-  <p class="ra-ligne"><span class="ra-mhz" id="raMhz">104,8 MHz</span><label for="raCurseur" class="ra-lab">Réglage de fréquence</label></p>
-  <div class="ra-piste"><div class="ra-crans" id="raCrans" aria-hidden="true"></div><input type="range" id="raCurseur" min="0" max="12" step="1" value="0"></div>
-  <p class="small">Glisse la poignée, clique sur un cran ou utilise les flèches du clavier.</p>
-  <p class="ra-bas" id="raBas">La fiche se débloque quand le signal est lisible.</p>
-  <p class="ra-actions"><button class="brb big" id="raGo" hidden>Découvrir l’anecdote</button><button class="brb" id="raRelire" hidden>Relire « Le jazz des serpents »</button></p>
-  <p class="sr" id="raVive" aria-live="polite"></p>
-</section></div>
-
-<!-- console de navigation (mode « Beaucoup d'anecdotes ») -->
-<div class="win" id="wDest" hidden><section class="panel dest-nav" role="dialog" aria-modal="true" aria-labelledby="deT">
-  <button class="brb x" data-close aria-label="Fermer">✕</button>
-  <p class="mono-tag">Cockpit <span aria-hidden="true">/</span> Navigation</p>
-  <h2 id="deT" tabindex="-1">Choisir une destination</h2>
-  <p>Sélectionne la destination, puis utilise le volant.</p>
-  <div class="de-liste" id="deListe" role="radiogroup" aria-label="Destinations"></div>
-  <p class="small" id="deAide"></p>
-</section></div>
-
-<!-- fiche du Point privé, sur le tableau blanc du garage -->
-<div class="win" id="wPrive" hidden><section class="panel prive" role="dialog" aria-modal="true" aria-labelledby="prT">
-  <button class="brb x" data-close aria-label="Fermer">✕</button>
-  <p class="mono-tag">Garage <span aria-hidden="true">/</span> Indice de navigation</p>
-  <h2 id="prT" tabindex="-1">Point privé</h2>
-  <div class="pr-fiche"><p class="pr-tag">Point privé <span aria-hidden="true">/</span> ne pas communiquer</p><p class="pr-coord" aria-label="Coordonnées : zéro quatre, zéro deux, dix-sept">04-02-17</p><p class="pr-note">Sélectionner le point privé à bord.</p></div>
-  <h3>Coordonnées enregistrées</h3>
-  <p>Ouvre les destinations du cockpit pour sélectionner le point privé.</p>
 </section></div>
 
 <!-- mini-jeu : rétablir le circuit de la batterie -->

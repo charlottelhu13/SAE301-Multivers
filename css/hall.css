@@ -177,3 +177,14 @@ body.intro .skin-btn{opacity:0;pointer-events:none}
 .rc-btn[aria-disabled="true"]{opacity:.5;cursor:wait}
 .rc-btn:focus-visible{outline:3px solid #ffe066;outline-offset:3px}
 .rc-re{background:#ffe066;box-shadow:0 4px 0 #c9a92e,0 10px 24px rgba(0,40,90,.25)}
+
+/* présentation d'un univers (panneau devant chaque portail) */
+#presU{width:min(640px,calc(100% - 32px));max-height:calc(100vh - 32px);overflow:auto;text-align:left}
+#presU .swatch{width:64px;height:64px;margin:0 0 8px;border-radius:50%;background:radial-gradient(circle,#fff 0%,var(--c) 55%,transparent 72%);box-shadow:0 0 34px var(--c)}
+#presU h2{color:#fff;text-shadow:0 0 18px var(--c)}
+#presU .lead{margin:0 0 12px;max-width:none}
+#presU .pres-titre{font-weight:700;font-size:18px;margin:0 0 6px}
+#presU p{line-height:1.5}
+.pres-faits{margin:10px 0 16px;padding-left:20px;line-height:1.6}
+#presU .fin-actions{display:flex;gap:10px;flex-wrap:wrap}
+#settings .onglet-page{max-width:100%}

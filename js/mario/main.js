@@ -5,7 +5,9 @@ import * as THREE from 'three';
 import { DATA } from './data.js';
 import { $, esc, tick } from './core/utils.js';
 import { game } from './core/state.js';
-import { prefs, savePrefs, parcours } from './core/store.js';
+import { prefs, savePrefs, parcours, saveParcours } from './core/store.js';
+import { CONFIG } from './config.js';
+import { installerExtras } from '../commun/extras.js';
 import { on, emit } from './core/events.js';
 import { Api } from './core/api.js';
 import { initRenderer, render } from './core/renderer.js';
@@ -35,11 +37,11 @@ import { waterAt } from './world/water.js';
 import { updateCamera, snapCamera, cam } from './gameplay/camera.js';
 import { points, buildPoints, nearestPoint, pickPoint, updatePoints, allDone } from './gameplay/points.js';
 import { portal, buildPortal, pickPortal, nearPortal, updatePortal } from './gameplay/portal.js';
-import { bindWindows } from './ui/windows.js';
+import { bindWindows, openW, closeW } from './ui/windows.js';
 import { setLoad, hideLoader, toast, prompt, updateChips, bindHud, renderPowers } from './ui/hud.js';
 import { bindAnecdote, openAnecdote } from './ui/anecdote.js';
 import { bindLunes } from './ui/lunes.js';
-import { openPortal, updateWarp } from './ui/portal.js';
+import { openPortal, updateWarp, partir } from './ui/portal.js';
 import { bindPanels } from './ui/panels.js';
 import { buildMap, drawMap } from './ui/map.js';
 import { bindMultivers, gererManette, rendreApercu, ramasser, cle } from './ui/multivers.js';
@@ -82,6 +84,8 @@ async function start(){
 
   // interface
   bindWindows(); bindHud(); bindAnecdote(); bindLunes(); bindPanels(); bindVoyage(); bindMultivers(); initMusic();
+  // outils communs : bouton de retour à l'île, barre de progression, pages Progression et Anecdotes des réglages, langue
+  installerExtras({ slug: 'mario', hall: CONFIG.hall, store: prefs, saveStore: savePrefs, parcours: () => parcours, saveParcours, ouvrir: s => openW(s), fermer: silencieux => closeW(silencieux), partir: () => partir('hall') });
   bindPointer(renderer.domElement); buildMap(); updateChips(); renderPowers();
   emit('points', points); emit('coins', game.coins); emit('moons', moonCount());
   checkMoonConditions(allDone());

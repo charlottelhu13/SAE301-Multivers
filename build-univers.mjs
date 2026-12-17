@@ -2,7 +2,7 @@
 //  1) js/<slug>.bundle.js : script classique (Three.js inclus), utilisé quand la page est ouverte par double-clic (file://)
 //  2) <slug>.html autonome (CSS + JS + données intégrés, Three.js via l'importmap) pour l'aperçu en ligne
 // Avant la première fois : npm install esbuild three@0.170.0 (dans ce dossier)
-// usage : node build-univers.mjs . stranger-things stranger-things donnees.js   (ou : node build-univers.mjs . mario mario data.js)
+// usage : node build-univers.mjs . stranger-things stranger-things donnees.js   (ou : node build-univers.mjs . mario mario data.js · node build-univers.mjs . backrooms backrooms donnees.js)
 import * as esbuild from 'esbuild';
 import fs from 'node:fs';
 import path from 'node:path';
@@ -17,7 +17,7 @@ const threeLocal = { name: 'three-local', setup(b){
   b.onResolve({ filter: /^three\/addons\// }, a => ({ path: path.join(THREE, 'examples/jsm', a.path.slice('three/addons/'.length)) }));
 } };
 const entree = path.join(SITE, `js/${DOSSIER}/main.js`);
-const nom = { 'mario': 'Mario', 'stranger-things': 'Stranger Things' }[SLUG] || SLUG;
+const nom = { 'mario': 'Mario', 'stranger-things': 'Stranger Things', 'backrooms': 'Backrooms', 'totally-spies': 'Totally Spies' }[SLUG] || SLUG;
 const r1 = await esbuild.build({ entryPoints: [entree], bundle: true, format: 'iife', minify: true, target: 'es2020', write: false, plugins: [donneesIntegrees, threeLocal], legalComments: 'none' });
 fs.writeFileSync(path.join(SITE, `js/${SLUG}.bundle.js`),
   `/* Multivers Escape · univers ${nom} — FICHIER GÉNÉRÉ, ne pas modifier à la main.\n   Version tout-en-un de js/${DOSSIER}/ + js/commun/ + data/${SLUG}.json + Three.js 0.170 (licence MIT), utilisée quand ${SLUG}.html est ouvert par double-clic.\n   Le code source lisible est dans js/${DOSSIER}/ et js/commun/. */\n` + r1.outputFiles[0].text);
