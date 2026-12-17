@@ -1,0 +1,177 @@
+{
+  "univers": { "slug": "backrooms", "nom": "Backrooms", "couleur": "#e2c85a", "sous": "Niveau 0" },
+  "scene": {
+    "titre": "Le niveau 0",
+    "description": "Des pièces jaunes vides qui se répètent à l’infini : moquette humide, papier peint jauni, néons qui grésillent. Des murs poussent là où il ne faut pas, une voiture sort du plafond et un escalier monte dans le vide. Un interrupteur peut tout éteindre."
+  },
+  "points": [
+    { "id": "p-sortie", "type": "anecdote", "modele": "ecriture", "x": 70.5, "z": 57.18, "face": 0, "mur": "n", "libelle": "Écritures « SORTIE ? » au mur", "texte_alt": "Flèches et mot « SORTIE ? » tracés au feutre noir sur le papier peint jaune, à côté d’un couloir : quiz sur l’origine de la légende" },
+    { "id": "p-empreintes", "type": "anecdote", "modele": "empreintes", "x": 55.5, "z": 70.5, "face": 0, "libelle": "Empreintes de chaussures", "texte_alt": "Traces humides de chaussures sur la moquette, qui sortent d’un mur : elles n’apparaissent qu’après avoir éteint puis rallumé la lumière" },
+    { "id": "p-neon", "type": "anecdote", "modele": "neon", "x": 70.5, "z": 67.5, "face": 0, "libelle": "Néon qui clignote", "texte_alt": "Dalle lumineuse du plafond qui grésille et clignote : anecdote sonore jouable sur le bourdonnement des néons" },
+    { "id": "p-photo", "type": "anecdote", "modele": "photo", "x": 80.82, "z": 73.5, "face": -1.5708, "mur": "e", "libelle": "Photo jaunie punaisée", "texte_alt": "Vieille photo punaisée au mur, montrant une pièce jaune vide : avant et après le lieu de la photo d’origine" },
+    { "id": "p-plan", "type": "anecdote", "modele": "plan", "x": 49.5, "z": 54.18, "face": 0, "mur": "n", "libelle": "Plan d’évacuation", "texte_alt": "Plan d’évacuation encadré au mur : un labyrinthe couvert de points « Vous êtes ici », sans aucune sortie" },
+    { "id": "p-mur", "type": "anecdote", "modele": "mur-flottant", "x": 82.5, "z": 55.5, "face": 0, "libelle": "Mur qui flotte", "texte_alt": "Pan de mur tapissé suspendu dans le vide, qui ne touche ni le sol ni le plafond" },
+    { "id": "p-escalier", "type": "anecdote", "modele": "escalier", "x": 43.5, "z": 76.5, "face": 0, "libelle": "Escalier qui monte dans le plafond", "texte_alt": "Escalier recouvert de moquette qui monte et disparaît dans le plafond : en haut, on se retrouve en bas" },
+    { "id": "p-voiture", "type": "anecdote", "modele": "voiture", "x": 88.5, "z": 67.5, "face": 0, "libelle": "Voiture dans le plafond", "texte_alt": "Avant d’une berline américaine des années 1970 qui dépasse du plafond, capot vers le bas, au milieu des dalles cassées" },
+    { "id": "p-cassette", "type": "anecdote", "modele": "cassette", "x": 61.5, "z": 82.5, "face": 0.6, "libelle": "Cassette VHS au sol", "texte_alt": "Cassette vidéo VHS abandonnée sur la moquette, avec une étiquette manuscrite et un bout de bande déroulé" },
+    { "id": "p-porte", "type": "anecdote", "modele": "porte", "x": 73.5, "z": 86.82, "face": 3.1416, "mur": "s", "libelle": "Porte qui donne sur un mur", "texte_alt": "Porte entrouverte posée contre le mur : derrière, il n’y a que le même papier peint" },
+    { "id": "p-objet", "type": "portail", "modele": "pistolet", "x": 34.5, "z": 37.5, "face": 0.9, "libelle": "Pistolet à portail", "texte_alt": "Objet-portail : un pistolet à portail vert, posé sur la moquette dans la zone sans lumière, aux murs sales" }
+  ],
+  "anecdotes": [
+    {
+      "id": "br-origine", "point": "p-sortie", "univers_entree": null, "type": "quiz", "densite": "essentiel", "priorite": 1,
+      "titre": "Une légende née sur un forum",
+      "consigne": null,
+      "contenu": "Le 12 mai 2019, sur le forum anonyme 4chan, la rubrique consacrée au paranormal (/x/) lance un fil : il faut poster des images qui donnent l’impression que quelque chose cloche. Une photo de pièces jaunes vides y circule, et un anonyme invente l’histoire : en « noclippant » hors de la réalité au mauvais endroit, on tombe dans les Backrooms, avec leur moquette humide, leur jaune partout et le bourdonnement sans fin des néons.",
+      "donnees_interaction": {
+        "question": "Où est née la légende des Backrooms ?",
+        "choix": ["Sur un forum anonyme, en 2019", "Dans un jeu vidéo d’horreur sorti en 1998", "Dans un roman de Stephen King", "Dans un épisode de série télévisée"],
+        "bonne": 0
+      },
+      "sources": [
+        { "titre": "Wikipédia (en) : The Backrooms", "url": "https://en.wikipedia.org/wiki/The_Backrooms" },
+        { "titre": "Vice : comment une photo de bureau est devenue un croque-mitaine d’Internet", "url": "https://www.vice.com/en/article/is-the-backrooms-real" }
+      ],
+      "actif": true
+    },
+    {
+      "id": "br-kane", "point": "p-empreintes", "univers_entree": null, "type": "objet", "densite": "essentiel", "priorite": 2,
+      "titre": "Une fausse cassette, un vrai phénomène",
+      "consigne": "Quelqu’un est passé pendant que la lumière était éteinte. Les traces sortent tout droit du mur.",
+      "contenu": "En janvier 2022, Kane Parsons, 16 ans, publie sur YouTube « The Backrooms (Found Footage) » : une fausse vidéo de caméscope tournée dans ces couloirs. Tout est fabriqué sur ordinateur avec Blender, un logiciel 3D gratuit, et After Effects ; le décor lui a demandé environ un mois. La vidéo dépasse les 78 millions de vues et lance une web-série qui en cumule plus de 197 millions.",
+      "donnees_interaction": { "action": "eteindre-rallumer", "attente": 5 },
+      "sources": [
+        { "titre": "Wikipédia (en) : The Backrooms (Kane Parsons et la web-série)", "url": "https://en.wikipedia.org/wiki/The_Backrooms" },
+        { "titre": "Rotten Tomatoes : tout ce qu’on sait sur le film Backrooms", "url": "https://editorial.rottentomatoes.com/article/everything-we-know-about-backrooms/" }
+      ],
+      "actif": true
+    },
+    {
+      "id": "br-bourdon", "point": "p-neon", "univers_entree": null, "type": "son", "densite": "riche", "priorite": 3,
+      "titre": "Le bourdonnement des néons",
+      "consigne": null,
+      "contenu": "Le bourdonnement des vieux néons ne vient pas du tube mais de son ballast magnétique : sa bobine se dilate et se contracte deux fois par cycle du courant. En Europe, où le courant alterne à 50 Hz, le néon chante donc à 100 Hz ; aux États-Unis (60 Hz), il chante à 120 Hz, le son décrit par la légende. Depuis le début des années 2000, les nouvelles installations n’utilisent plus de ballasts magnétiques.",
+      "donnees_interaction": {
+        "tons": [ { "hz": 100, "nom": "Europe · 100 Hz" }, { "hz": 120, "nom": "États-Unis · 120 Hz" } ],
+        "transcription": "Deux bourdonnements graves et continus : le premier à 100 Hz, le second à 120 Hz, un peu plus aigu."
+      },
+      "sources": [
+        { "titre": "Make: pourquoi les néons bourdonnent-ils ?", "url": "https://makezine.com/article/maker-news/ask-make-why-do-flourescent-lights/" },
+        { "titre": "Wikipédia (en) : lampes fluorescentes et santé (ballasts magnétiques, 100 et 120 Hz)", "url": "https://en.wikipedia.org/wiki/Fluorescent_lamps_and_health" }
+      ],
+      "actif": true
+    },
+    {
+      "id": "br-photo", "point": "p-photo", "univers_entree": null, "type": "avant_apres", "densite": "riche", "priorite": 4,
+      "titre": "La vraie pièce jaune",
+      "consigne": null,
+      "contenu": "La photo d’origine a été retrouvée en mai 2024 par une communauté Discord. Elle a été prise le 12 juin 2002, pendant les travaux d’un ancien magasin de meubles d’Oshkosh, dans le Wisconsin, puis publiée en mars 2003 sur le blog de chantier d’un magasin de modélisme. Les cloisons jaunes ont disparu depuis : la pièce est devenue une piste de voitures télécommandées.",
+      "donnees_interaction": {
+        "avant": { "label": "2002 : un magasin en travaux" },
+        "apres": { "label": "Aujourd’hui : une piste de voitures télécommandées" }
+      },
+      "sources": [
+        { "titre": "Wikipédia (en) : The Backrooms (origine de la photo)", "url": "https://en.wikipedia.org/wiki/The_Backrooms" },
+        { "titre": "Boing Boing : la photo d’origine identifiée à Oshkosh", "url": "https://boingboing.net/2024/05/30/original-backrooms-photo-of-yellowing-office-dungeon-finally-identified-as-oshkosh-hobbytown.html" },
+        { "titre": "PBS Wisconsin : comment un magasin de meubles d’Oshkosh est devenu un portail", "url": "https://pbswisconsin.org/article/how-a-furniture-store-in-oshkosh-became-a-portal-to-another-dimension/" }
+      ],
+      "actif": true
+    },
+    {
+      "id": "br-taille", "point": "p-plan", "univers_entree": "backrooms", "type": "texte", "densite": "essentiel", "priorite": 0,
+      "titre": "Trois fois la Terre",
+      "consigne": null,
+      "contenu": "Le message de 2019 donne une taille aux Backrooms : environ 600 millions de miles carrés de pièces vides découpées au hasard. Cela fait à peu près 1,55 milliard de km², soit trois fois la surface de la Terre. Sur ce plan d’évacuation, cherche la sortie : il n’y en a pas.",
+      "donnees_interaction": null,
+      "sources": [
+        { "titre": "Wikipédia (en) : The Backrooms (le texte de 2019)", "url": "https://en.wikipedia.org/wiki/The_Backrooms" }
+      ],
+      "actif": true
+    },
+    {
+      "id": "br-spectateur", "point": "p-mur", "univers_entree": "minecraft", "type": "texte", "densite": "essentiel", "priorite": 0,
+      "titre": "Le noclip officiel de Minecraft",
+      "consigne": null,
+      "contenu": "Minecraft a son propre « noclip » : le mode Spectateur, apparu dans la version 1.8 sortie en septembre 2014. Le joueur y devient invisible, vole et traverse les blocs sans rien toucher. D’après la légende, c’est exactement en passant à travers les murs qu’on finit dans les Backrooms.",
+      "donnees_interaction": null,
+      "sources": [
+        { "titre": "Minecraft Wiki : la mise à jour 1.8 (The Bountiful Update)", "url": "https://minecraft.miraheze.org/wiki/1.8_The_Bountiful_Update" },
+        { "titre": "PC Gamer : Minecraft ajoute le mode Spectateur (snapshot 14w05a)", "url": "https://www.pcgamer.com/uk/minecraft-introduces-spectator-mode-in-latest-snapshot-has-sold-over-14-million-copies" }
+      ],
+      "actif": true
+    },
+    {
+      "id": "br-escalier", "point": "p-escalier", "univers_entree": "mario", "type": "texte", "densite": "essentiel", "priorite": 0,
+      "titre": "L’escalier sans fin",
+      "consigne": null,
+      "contenu": "Dans Super Mario 64 (1996), l’escalier qui mène au dernier combat ne finit jamais tant que Mario n’a pas 70 étoiles : il a beau monter, il ne gagne pas un mètre. La musique de Koji Kondo s’appuie sur le son de Shepard, une illusion sonore qui semble monter sans arrêt. Essaie de grimper celui-ci jusqu’en haut.",
+      "donnees_interaction": null,
+      "sources": [
+        { "titre": "Super Mario Wiki : l’escalier sans fin", "url": "https://www.mariowiki.com/Endless_stairs" },
+        { "titre": "Super Mario Wiki : la musique « The Endless Stairs »", "url": "https://mariowiki.com/The_Endless_Stairs" }
+      ],
+      "actif": true
+    },
+    {
+      "id": "br-noclip", "point": "p-voiture", "univers_entree": "rick-morty", "type": "texte", "densite": "essentiel", "priorite": 0,
+      "titre": "Traverser les murs, version 1993",
+      "consigne": null,
+      "contenu": "Avant les pistolets à portail, il y avait le « noclip » : un code de triche qui coupe les collisions pour traverser murs et plafonds, comme cette voiture. Dans Doom (1993), il fallait taper IDSPISPOPD, une blague née chez les fans ; Doom II l’a raccourci en IDCLIP. Le mot « noclip » est ensuite devenu la commande la plus connue des consoles de jeux PC.",
+      "donnees_interaction": null,
+      "sources": [
+        { "titre": "Doom Wiki : les codes de triche de Doom", "url": "https://doomwiki.org/wiki/IDKFA" },
+        { "titre": "Giant Bomb : le noclip", "url": "https://giantbomb.com/no-clip/3015-157/" }
+      ],
+      "actif": true
+    },
+    {
+      "id": "br-film", "point": "p-cassette", "univers_entree": "stranger-things", "type": "texte", "densite": "essentiel", "priorite": 0,
+      "titre": "Produit par l’équipe de Stranger Things",
+      "consigne": null,
+      "contenu": "La web-série de Kane Parsons est devenue un film, Backrooms, sorti au cinéma le 29 mai 2026 chez A24. Parmi ses producteurs : Shawn Levy, Dan Cohen et Dan Levine, de 21 Laps Entertainment, la société qui produit Stranger Things. Le film a dépassé les 200 millions de dollars de recettes.",
+      "donnees_interaction": null,
+      "sources": [
+        { "titre": "The A.V. Club : A24 part dans les Backrooms (producteurs)", "url": "https://www.avclub.com/a24-backrooms-movie-green-lit" },
+        { "titre": "Wikipédia (en) : 21 Laps Entertainment", "url": "https://en.wikipedia.org/wiki/21_Laps_Entertainment" },
+        { "titre": "TMJ4 : le film a rapporté plus de 200 millions de dollars", "url": "https://www.tmj4.com/original-photo-behind-backrooms-horror-film-was-taken-in-oshkosh" }
+      ],
+      "actif": true
+    },
+    {
+      "id": "br-liminal", "point": "p-porte", "univers_entree": "totally-spies", "type": "texte", "densite": "essentiel", "priorite": 0,
+      "titre": "Un mot né en France",
+      "consigne": null,
+      "contenu": "Les Backrooms sont l’exemple le plus connu des « espaces liminaux ». Le mot vient du latin limen, le seuil : en 1909, l’ethnologue Arnold van Gennep publie en France « Les Rites de passage » et y décrit la phase liminale, ce moment où l’on a quitté un état sans être encore arrivé dans le suivant. Comme Totally Spies, imaginée par les Français Vincent Chalvon-Demersay et David Michel, l’idée vient de France.",
+      "donnees_interaction": null,
+      "sources": [
+        { "titre": "Wikipédia (en) : la liminalité (Arnold van Gennep, 1909)", "url": "https://en.wikipedia.org/wiki/Liminality" },
+        { "titre": "Wikipédia (en) : The Backrooms (exemple d’espace liminal)", "url": "https://en.wikipedia.org/wiki/The_Backrooms" },
+        { "titre": "Wikipédia (en) : Totally Spies!", "url": "https://en.wikipedia.org/wiki/Totally_Spies!" }
+      ],
+      "actif": true
+    }
+  ],
+  "univers_liste": [
+    { "slug": "minecraft", "nom": "Minecraft", "couleur": "#5fbf3b" },
+    { "slug": "mario", "nom": "Mario", "couleur": "#e83a3a" },
+    { "slug": "rick-morty", "nom": "Rick & Morty", "couleur": "#7ee04b" },
+    { "slug": "backrooms", "nom": "Backrooms", "couleur": "#e2c85a" },
+    { "slug": "stranger-things", "nom": "Stranger Things", "couleur": "#ff7a2f" },
+    { "slug": "totally-spies", "nom": "Totally Spies", "couleur": "#ff5fb3" }
+  ],
+  "liens": {
+    "minecraft": { "backrooms": 0.9, "stranger-things": 0.6, "rick-morty": 0.55, "mario": 0.5, "totally-spies": 0.35 },
+    "mario": { "minecraft": 0.9, "rick-morty": 0.6, "totally-spies": 0.55, "stranger-things": 0.5, "backrooms": 0.4 },
+    "backrooms": { "stranger-things": 0.85, "rick-morty": 0.7, "minecraft": 0.6, "mario": 0.35, "totally-spies": 0.3 },
+    "stranger-things": { "backrooms": 0.8, "rick-morty": 0.7, "minecraft": 0.55, "totally-spies": 0.45, "mario": 0.4 },
+    "rick-morty": { "stranger-things": 0.75, "backrooms": 0.7, "minecraft": 0.65, "totally-spies": 0.5, "mario": 0.45 },
+    "totally-spies": { "mario": 0.7, "stranger-things": 0.65, "rick-morty": 0.55, "minecraft": 0.5, "backrooms": 0.3 }
+  },
+  "objets": {
+    "rick-morty": "Un pistolet à portail, réglé sur un garage-labo plein de fioles vertes",
+    "stranger-things": "Un pistolet à portail, réglé sur une petite ville des années 80 où grésillent des guirlandes",
+    "minecraft": "Un pistolet à portail, réglé sur un monde fait de blocs",
+    "mario": "Un pistolet à portail, réglé sur un royaume de plateformes et de pièces d’or",
+    "totally-spies": "Un pistolet à portail, réglé sur le QG ensoleillé d’une agence d’espionnes"
+  }
+}
