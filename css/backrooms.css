@@ -171,6 +171,22 @@ body.calme .rec i,body.calme .v-rec i{animation:none}
 .vhs-btn svg text{font:400 10px var(--vt);fill:var(--neon);text-anchor:middle;letter-spacing:1px}
 .vhs-btn[aria-pressed=true]{background:linear-gradient(#5a1712,#2c0a08);border-color:var(--rouge);box-shadow:0 0 12px rgba(232,69,58,.55)}
 .vhs-btn[aria-pressed=true] svg rect,.vhs-btn[aria-pressed=true] svg .bob{stroke:#ffd9d2}
+/* lampe torche : visible seulement quand la lumière est coupée */
+.lampe-btn{width:62px;height:52px;padding:0;display:grid;place-items:center;background:linear-gradient(#2a271b,#15130c);border-color:rgba(216,196,110,.55)}
+.lampe-btn[hidden]{display:none}
+.lampe-btn svg{width:42px;height:30px}
+.lampe-btn svg rect,.lampe-btn svg path{fill:none;stroke:var(--neon);stroke-width:1.8;stroke-linejoin:round}
+.lampe-btn svg .faisceau{fill:rgba(255,253,232,.08);stroke:rgba(255,253,232,.35);stroke-dasharray:2 2}
+.lampe-btn svg .bouton{fill:var(--neon);stroke:none}
+.lampe-btn[aria-pressed=true]{background:linear-gradient(#5b5122,#2b260e);border-color:var(--neon);box-shadow:0 0 14px rgba(255,240,170,.5)}
+.lampe-btn[aria-pressed=true] svg .faisceau{fill:rgba(255,246,190,.55);stroke:#fff6c8;stroke-dasharray:none}
+/* l'entité te poursuit : bords de l'écran rougis ; capture : noir */
+#danger{position:fixed;inset:0;z-index:4;pointer-events:none;opacity:0;transition:opacity .5s;box-shadow:inset 0 0 140px 30px rgba(150,10,0,.55)}
+body.traque #danger{opacity:1;animation:pouls 1.1s ease-in-out infinite}
+@keyframes pouls{50%{opacity:.55}}
+body.calme.traque #danger{animation:none}
+#attrape{position:fixed;inset:0;z-index:41;pointer-events:none;opacity:0;transition:opacity .25s;background:#000}
+#attrape.on{opacity:1}
 /* sélection à la manette */
 .pad-sel{outline:3px solid #ffe066!important;outline-offset:2px!important}
 .pb{display:inline-grid;place-items:center;width:24px;height:24px;margin:0 2px;border-radius:50%;background:#1d1d1d;border:2px solid #555;font:700 13px/1 var(--ui);vertical-align:middle;color:#fff}
