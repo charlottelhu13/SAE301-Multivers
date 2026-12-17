@@ -6,17 +6,25 @@
      grande porte ouverte sur le vide ; la soucoupe garée sur l'allée fissurée ;
    - la DIMENSION 35-C (x ≈ 600) : ciel jaune, nuages verts, plateau de roche ocre où se pose la soucoupe, rochers à
      œil, bottes posées au bord de la falaise, chemin balisé sur la paroi, bosquet de Méga-Arbres violets aux fruits roses.
+   - en mode « Beaucoup d'anecdotes », le POINT PRIVÉ (x ≈ -600) : une clairière de nuit (ruisseau, cristaux, aurores,
+     toilettes en plein air), construite seulement au premier voyage (prive.js, chargé à la demande).
+   L'objet-portail est un lanceur de portails posé sur un rocher plat au pied de la falaise de 35-C, juste après la descente
+   par la paroi ; la guirlande de l'étagère du garage n'est plus qu'un décor. Le cockpit reçoit un autoradio et un écran de navigation.
    La soucoupe (coque + cockpit) est un seul groupe qu'on déplace d'un lieu à l'autre.
    Tout est dessiné par l'équipe : aucun logo, personnage, image ni décor repris de la série. */
+import { RoundedBoxGeometry } from 'three/addons/geometries/RoundedBoxGeometry.js';
 import { creerPhysique, creerBatisseur, cel, serie } from './batisseur.js';
 import { MOTIF as MO } from './textures.js';
 
 export const X35 = 600;          // origine de la dimension 35-C
 export const PLATEAU = 16;       // hauteur du plateau d'atterrissage
+export const XPRIVE = -600;      // origine du Point privé (voir prive.js)
 export const LIEUX = {
   garage: { x: 9.4, y: 0, z: 0, yaw: Math.PI },     // garée le nez vers le garage
-  c35: { x: 594, y: PLATEAU, z: -2, yaw: 0 }
+  c35: { x: 594, y: PLATEAU, z: -2, yaw: 0 },
+  prive: { x: XPRIVE - 6, y: 0, z: 4.5, yaw: 0.7 }   // dans la clairière, le nez vers les toilettes
 };
+export const zoneDe = x => x > 300 ? 'c35' : x < -300 ? 'prive' : 'garage';
 
 export function creerMonde({ THREE, scene, Q, T }){
   const V3 = THREE.Vector3, PI = Math.PI;
@@ -184,7 +192,7 @@ export function creerMonde({ THREE, scene, Q, T }){
   // néons (deux réglettes) : tubes à part, pour l'ambiance « éclairage de secours »
   const geoTubes = [];
   for (const x of [-2.0, 1.8]) { boite(x, 2.66, 0.4, 1.3, 0.06, 0.26, '#e8e6dc', { arr: 0.01, ep: 0.012 }); for (const dz of [-0.06, 0.06]) geoTubes.push(new THREE.CylinderGeometry(0.022, 0.022, 1.2, 8).rotateZ(PI / 2).translate(x, 2.63, 0.4 + dz)); cable([x - 0.5, 2.72, 0.4], [x - 0.5, 2.88, 0.4], 0, 0.006, '#777'); cable([x + 0.5, 2.72, 0.4], [x + 0.5, 2.88, 0.4], 0, 0.006, '#777'); }
-  const parLieu = { garage: [], c35: [] };
+  const parLieu = { garage: [], c35: [], prive: [] };
   const matTubes = new THREE.MeshBasicMaterial({ color: '#fffbe8', fog: false });
   for (const g of geoTubes) { const m = new THREE.Mesh(g, matTubes); scene.add(m); parLieu.garage.push(m); }
   // lampe de secours rouge au-dessus de la porte de la maison
@@ -231,7 +239,19 @@ export function creerMonde({ THREE, scene, Q, T }){
     boite(tx, y0 - 0.04, tz + 0.06, w * 0.8, 0.03, 0.08, '#c9ced0', { arr: 0 });
     for (const [x, c] of [[tx - 0.4, '#d1342f'], [tx - 0.3, '#2753c9'], [tx - 0.2, '#2f8f46']]) cyl(x, y0 - 0.058, tz + 0.06, 0.012, 0.012, 0.12, c, { rz: PI / 2, seg: 6 });
     for (const s of [-1, 1]) { const x = tx + s * (w / 2 + 0.06); boite(x, 0.08, tz, 0.05, y0 + h - 0.08, 0.05, '#9aa3a6', { arr: 0.01, ep: 0.012 }); boite(x, 0.06, tz, 0.06, 0.05, 0.7, '#9aa3a6', { arr: 0.01, ep: 0.012 }); for (const dz of [-0.32, 0.32]) sphere(x, 0.04, tz + dz, 0.04, '#2b3437', { seg: 8 }); }
-    solide(EX0 - 0.1, EX1 + 0.1, 0, 2.45, GZ0, EZ0 - 0.05); }
+    solide(EX0 - 0.1, EX1 + 0.1, 0, 2.45, GZ0, EZ0 - 0.05);
+    const cv = document.createElement('canvas'); cv.width = 320; cv.height = 224; const c = cv.getContext('2d');
+    c.fillStyle = '#f4e7c3'; c.fillRect(0, 0, 320, 224); c.fillStyle = '#e8d6a6'; c.fillRect(0, 0, 320, 34);
+    c.fillStyle = '#5a4a2a'; c.font = '700 19px "Space Mono", monospace'; c.fillText('POINT PRIVÉ', 16, 24);
+    c.font = '700 13px "Space Mono", monospace'; c.fillStyle = '#a0461e'; c.fillText('NE PAS COMMUNIQUER', 16, 62);
+    c.fillStyle = '#26323a'; c.font = '700 50px "Space Mono", monospace'; c.fillText('04-02-17', 16, 128);
+    c.strokeStyle = '#26323a'; c.lineWidth = 2; c.beginPath(); c.moveTo(16, 146); c.lineTo(300, 146); c.stroke();
+    c.font = '700 21px Kalam, cursive'; c.fillStyle = '#2753c9'; c.fillText('à sélectionner à bord', 16, 186);
+    const tex = new THREE.CanvasTexture(cv); tex.colorSpace = THREE.SRGBColorSpace;
+    const fiche = new THREE.Group(); const f = new THREE.Mesh(new THREE.PlaneGeometry(0.42, 0.294), new THREE.MeshLambertMaterial({ map: tex })); fiche.add(f);
+    const aim = new THREE.Mesh(new THREE.CylinderGeometry(0.025, 0.025, 0.02, 12).rotateX(PI / 2), new THREE.MeshLambertMaterial({ color: '#d1342f' })); aim.position.set(0, 0.12, 0.012); fiche.add(aim);
+    fiche.position.set(tx - 0.92, y0 + h - 0.22, tz + 0.03); fiche.rotation.z = 0.05; fiche.visible = false; scene.add(fiche);   // visibilité gérée par main.js (mode « Beaucoup d'anecdotes »)
+    at.fiche = new V3(tx - 0.92, y0 + h - 0.22, tz + 0.05); D.fiche = fiche; }
   // panneau à outils (mur nord, à droite)
   { const x0 = 2.9, x1 = 4.35, z = GZ0 + 0.13; panneau('peg', (x0 + x1) / 2, 1.5, z, x1 - x0, 0.75, 0); boite((x0 + x1) / 2, 1.1, z - 0.02, x1 - x0 + 0.05, 0.8, 0.02, '#8a6238', { arr: 0, contour: false });
     boite(3.15, 1.45, z + 0.03, 0.04, 0.35, 0.02, '#9aa3a6', { rz: 0.1, arr: 0 }); tore(3.16, 1.66, z + 0.03, 0.035, 0.012, '#9aa3a6', { seg: 10 });
@@ -460,6 +480,33 @@ export function creerMonde({ THREE, scene, Q, T }){
   for (let i = 0; i < 5; i++) { const a = i / 5 * PI * 2; sphere(FR.x + Math.cos(a) * 0.13, 0.2 + (i % 2) * 0.12, FR.z + Math.sin(a) * 0.22, 0.06, '#3b2a55', { sy: 1.4, seg: 8, contour: false }); }
   tube([[FR.x, 0.9, FR.z], [FR.x + 0.1, 1.05, FR.z + 0.05]], 0.04, '#4c2c74', { seg: 4, rs: 5 });
   at.fruit = new V3(FR.x, 0.7, FR.z);
+  // le lanceur de portails (objet-portail, création de l'équipe) : boîtier orange arrondi, cadran crème, émetteur à lentille,
+  // fiole de liquide vert vissée sur le flanc ; posé sur un rocher plat au pied de la falaise, juste après la descente
+  { const LX = 616.4, LZ = -3.2;
+    cyl(LX, 0, LZ, 0.55, 0.7, 0.32, '#a86a38', { seg: 10, motif: MO.roche, ep: 0.04 });
+    phys.cylindre(LX, LZ, 0.6, 0, 0.32);
+    const L = new THREE.Group(); const C0 = '#d9822b', C1 = '#efe3c4', C2 = '#3a3530';
+    const mL = c => serie(THREE, new THREE.MeshLambertMaterial({ color: c }), T);
+    const trait = (geo, mat, ep = 1.07) => { const g = new THREE.Group(); g.add(new THREE.Mesh(geo, mat)); const o = new THREE.Mesh(geo, B.mats.contour); o.scale.setScalar(ep); g.add(o); return g; };
+    L.add(trait(new RoundedBoxGeometry(0.28, 0.1, 0.14, 2, 0.04), mL(C0)));                                              // boîtier
+    { const g = trait(new RoundedBoxGeometry(0.12, 0.03, 0.1, 1, 0.012), mL(C1)); g.position.set(-0.04, 0.06, 0); L.add(g); }   // plaque du cadran
+    { const g = trait(new THREE.CylinderGeometry(0.032, 0.036, 0.03, 16), mL(C2)); g.position.set(-0.04, 0.085, 0); L.add(g);
+      const r = new THREE.Mesh(new THREE.BoxGeometry(0.006, 0.006, 0.026), new THREE.MeshBasicMaterial({ color: '#ffffff' })); r.position.set(-0.04, 0.102, 0.008); L.add(r); }
+    { const g = trait(new THREE.CylinderGeometry(0.035, 0.05, 0.08, 16).rotateZ(-PI / 2), mL(C2)); g.position.set(0.17, 0, 0); L.add(g);   // émetteur
+      const lent = new THREE.Mesh(new THREE.CircleGeometry(0.032, 16).rotateY(PI / 2), new THREE.MeshBasicMaterial({ color: '#c9ff8a' })); lent.position.set(0.211, 0, 0); L.add(lent); }
+    { const g = trait(new RoundedBoxGeometry(0.06, 0.1, 0.05, 1, 0.015), mL(C0)); g.position.set(-0.1, -0.08, 0); g.rotation.z = 0.25; L.add(g); }   // poignée
+    const fv = new THREE.Group(); fv.position.set(0.01, 0, 0.1); fv.rotation.z = -PI / 2;                                    // fiole
+    fv.add(new THREE.Mesh(new THREE.CylinderGeometry(0.03, 0.03, 0.17, 14), new THREE.MeshBasicMaterial({ color: '#dff4ff', transparent: true, opacity: 0.45, depthWrite: false })));
+    const liq = new THREE.Mesh(new THREE.CylinderGeometry(0.024, 0.024, 0.14, 14), new THREE.MeshBasicMaterial({ color: '#97CE4C' })); fv.add(liq);
+    { const b = trait(new THREE.CylinderGeometry(0.033, 0.033, 0.03, 14), mL(C2)); b.position.y = 0.1; fv.add(b); const b2 = trait(new THREE.CylinderGeometry(0.033, 0.033, 0.03, 14), mL(C2)); b2.position.y = -0.1; fv.add(b2); }
+    L.add(fv);
+    L.position.set(LX, 0.32 + 0.11 * 1.6, LZ); L.rotation.set(0.05, 2.3, 0.18); L.scale.setScalar(1.6);
+    L.traverse(m => { if (m.isMesh) m.castShadow = true; }); scene.add(L); parLieu.c35.push(L);
+    // une petite flaque de lueur verte au pied du rocher
+    { const g = new THREE.CircleGeometry(1.1, 24).rotateX(-PI / 2).translate(LX, 0.03, LZ); const m = new THREE.Mesh(g, new THREE.MeshBasicMaterial({ color: '#B4F53B', transparent: true, opacity: 0.16, depthWrite: false })); scene.add(m); parLieu.c35.push(m); }
+    const lueur = new THREE.PointLight('#b4f53b', 1.2, 3.5, 2); lueur.position.set(LX + 0.2, 0.9, LZ + 0.2); scene.add(lueur); parLieu.c35.push(lueur);
+    at.pistolet = new V3(LX, 0.75, LZ);
+    D.lanceur = { g: L, liquide: liq, lueur }; }
 
   /* ----- au loin : mesas, arche, rochers flottants (sans ombres) ----- */
   B.lot('loin-c35');
@@ -516,6 +563,31 @@ export function creerMonde({ THREE, scene, Q, T }){
   // zones cliquables du cockpit (invisibles)
   const zone = (nom, geo, p) => { const m = new THREE.Mesh(geo, new THREE.MeshBasicMaterial({ visible: false })); m.userData.zone = nom; placerSurPlaque(m, p); return m; };
   const zonesCockpit = [zone('volant', new THREE.BoxGeometry(0.46, 0.46, 0.2), surPlaque(-0.42, -0.04, 0.2)), zone('batterie', new THREE.BoxGeometry(0.5, 0.28, 0.06), battAt), zone('voyants', new THREE.BoxGeometry(0.26, 0.09, 0.06), voyAt)];
+  // autoradio et écran de navigation (mode « Beaucoup d'anecdotes ») : écrans dessinés à la volée
+  const ecranCanvas = (w, h) => { const cv = document.createElement('canvas'); cv.width = w; cv.height = h; const tex = new THREE.CanvasTexture(cv); tex.colorSpace = THREE.SRGBColorSpace; return { cv, x: cv.getContext('2d'), tex }; };
+  const radio = new THREE.Group(); vaisseau.add(radio);
+  const ecranRadio = ecranCanvas(256, 96);
+  { const RX = 0.565, RY = 0.99, RZ = -0.72;
+    const corps = avecTrait(new THREE.BoxGeometry(0.09, 0.13, 0.34), matC('#2b3437'), 1.04); corps.position.set(RX + 0.03, RY, RZ); radio.add(corps);
+    const cadre = new THREE.Mesh(new THREE.BoxGeometry(0.012, 0.135, 0.345), matC('#9aa3a6')); cadre.position.set(RX - 0.017, RY, RZ); radio.add(cadre);
+    const face = new THREE.Mesh(new THREE.PlaneGeometry(0.2, 0.075), new THREE.MeshBasicMaterial({ map: ecranRadio.tex })); face.rotation.y = -PI / 2; face.position.set(RX - 0.024, RY + 0.012, RZ + 0.03); radio.add(face);
+    for (const dz of [-0.135, 0.15]) { const k = avecTrait(new THREE.CylinderGeometry(0.022, 0.024, 0.03, 14).rotateZ(PI / 2), matC('#c0392b'), 1.1); k.position.set(RX - 0.035, RY - 0.005, RZ + dz); radio.add(k); }
+    for (let i = 0; i < 5; i++) { const b = new THREE.Mesh(new THREE.BoxGeometry(0.012, 0.014, 0.03), matC('#cdd2cf')); b.position.set(RX - 0.024, RY - 0.045, RZ - 0.06 + i * 0.04); radio.add(b); }
+    for (const s of [-1, 1]) { const pat = new THREE.Mesh(new THREE.BoxGeometry(0.12, 0.012, 0.02), matC('#5b6f78')); pat.position.set(RX + 0.08, RY + 0.07, RZ + s * 0.15); radio.add(pat); }
+    const z = new THREE.Mesh(new THREE.BoxGeometry(0.12, 0.17, 0.38), new THREE.MeshBasicMaterial({ visible: false })); z.position.set(RX, RY, RZ); z.userData.zone = 'radio'; radio.add(z); radio.userData.zone = z; }
+  function majRadio(txt, ok){ const { x, tex } = ecranRadio; x.fillStyle = '#0d1a14'; x.fillRect(0, 0, 256, 96); x.fillStyle = ok ? '#B4F53B' : '#84D7EA';
+    x.font = '700 44px "Space Mono", monospace'; x.textAlign = 'left'; x.fillText(txt, 14, 60); x.font = '700 16px "Space Mono", monospace'; x.fillStyle = '#a9bfbd'; x.fillText('FM', 208, 34); x.fillText(ok ? '♪' : '~', 214, 72); tex.needsUpdate = true; }
+  majRadio('---,-', false);
+  const nav = new THREE.Group(); vaisseau.add(nav);
+  const ecranNav = ecranCanvas(256, 140);
+  { const p = surPlaque(0.6, -0.085); const m = new THREE.Mesh(new THREE.PlaneGeometry(0.2, 0.11), new THREE.MeshBasicMaterial({ map: ecranNav.tex })); const h = new THREE.Group(); h.add(m); placerSurPlaque(h, p.clone().addScaledVector(nP, 0.004)); nav.add(h);
+    const cadre = new THREE.Mesh(new THREE.BoxGeometry(0.215, 0.125, 0.01), matC('#2b3437')); const h2 = new THREE.Group(); h2.add(cadre); placerSurPlaque(h2, p.clone()); nav.add(h2);
+    const z = new THREE.Mesh(new THREE.BoxGeometry(0.24, 0.14, 0.06), new THREE.MeshBasicMaterial({ visible: false })); z.userData.zone = 'destinations'; const h3 = new THREE.Group(); h3.add(z); placerSurPlaque(h3, p); nav.add(h3); nav.userData.zone = z; }
+  function majNav(l1, l2, ok){ const { x, tex } = ecranNav; x.fillStyle = '#0d1a14'; x.fillRect(0, 0, 256, 140); x.fillStyle = '#a9bfbd'; x.font = '700 18px "Space Mono", monospace'; x.textAlign = 'left'; x.fillText('NAV', 14, 30);
+    x.fillStyle = ok ? '#B4F53B' : '#84D7EA'; x.font = '700 26px "Space Mono", monospace'; x.fillText(l1, 14, 78); x.fillStyle = '#eef6e6'; x.font = '700 18px "Space Mono", monospace'; x.fillText(l2, 14, 116); tex.needsUpdate = true; }
+  majNav('35-C', 'trajet habituel', false);
+  radio.visible = nav.visible = false;
+  zonesCockpit.push(radio.userData.zone, nav.userData.zone);
   // collisions de la soucoupe aux deux emplacements
   for (const L of Object.values(LIEUX)) phys.cylindre(L.x, L.z, 2.15, L.y, L.y + 1.2, { tag: 'soucoupe' });
   function placerVaisseau(lieu){ const L = LIEUX[lieu] || LIEUX.garage; vaisseau.position.set(L.x, L.y, L.z); vaisseau.rotation.set(0, L.yaw, 0); }
@@ -570,7 +642,8 @@ export function creerMonde({ THREE, scene, Q, T }){
   scene.fog = new THREE.Fog('#0e1a1f', 40, 170);
   const ZONES = {
     garage: { dir: new V3(14, 40, 22) },
-    c35: { dir: new V3(70, 85, 30) }
+    c35: { dir: new V3(70, 85, 30) },
+    prive: { dir: new V3(-30, 60, 40) }
   };
   const sAx = new V3(), sAy = new V3(), sP = new V3();
   let dirSol = ZONES.garage.dir;
@@ -579,20 +652,21 @@ export function creerMonde({ THREE, scene, Q, T }){
   const AMB = {
     atelier: { soleil: '#ffe9c4', fs: 2.0, ciel: '#d6dcef', sol: '#4a3c2e', fh: 0.95, lum: [0.98, 0.93, 0.84], ombre: [0.42, 0.46, 0.54], voile: [0, 0, 0, 0], tubes: '#fffbe8', secours: '#5a1a14', rouge: 0, brume: '#0e1a1f' },
     secours: { soleil: '#ff9a7a', fs: 0.85, ciel: '#ff8a7a', sol: '#200c0c', fh: 0.6, lum: [0.9, 0.52, 0.48], ombre: [0.24, 0.14, 0.18], voile: [0.2, 0.02, 0.02, 0.06], tubes: '#3d3c36', secours: '#ff3a24', rouge: 18, brume: '#1a0b0d' },
-    c35: { soleil: '#fff4dc', fs: 2.5, ciel: '#fff0b4', sol: '#b07a3a', fh: 1.1, lum: [1.03, 1, 0.94], ombre: [0.6, 0.46, 0.74], voile: [0, 0, 0, 0], brume: '#f2d98c' }
+    c35: { soleil: '#fff4dc', fs: 2.5, ciel: '#fff0b4', sol: '#b07a3a', fh: 1.1, lum: [1.03, 1, 0.94], ombre: [0.6, 0.46, 0.74], voile: [0, 0, 0, 0], brume: '#f2d98c' },
+    prive: { soleil: '#d6e4ff', fs: 1.5, ciel: '#8fb0e8', sol: '#2a2f45', fh: 0.85, lum: [0.86, 0.92, 1.04], ombre: [0.3, 0.32, 0.52], voile: [0.02, 0.03, 0.08, 0.05], brume: '#232c52' }
   };
   const C = cel(THREE);
   let ambNom = 'atelier', zoneAct = null;
   function appliquer(){
-    const z35 = zoneAct === 'c35', a = z35 ? AMB.c35 : AMB[ambNom] || AMB.atelier;
+    const z35 = zoneAct === 'c35', zp = zoneAct === 'prive', a = z35 ? AMB.c35 : zp ? AMB.prive : AMB[ambNom] || AMB.atelier;
     soleil.color.set(a.soleil); soleil.intensity = a.fs; hemi.color.set(a.ciel); hemi.groundColor.set(a.sol); hemi.intensity = a.fh;
     C.uLum.value.setRGB(...a.lum); C.uOmbre.value.setRGB(...a.ombre); C.uVoile.value.set(...a.voile); C.uSeuil.value = 0.24 * a.fs / a.fh;
     B.mats.panneau.color.setRGB(...a.lum.map(v => Math.min(1, 0.35 + v * 0.65)));
-    scene.fog.color.set(a.brume); scene.fog.near = z35 ? 90 : 40; scene.fog.far = z35 ? 720 : 170;
-    scene.background = z35 ? null : T.etoiles; ciel35.visible = z35; deco35.visible = z35;
-    if (!z35) { matTubes.color.set(a.tubes); matSecours.color.set(a.secours); lampeSecours.intensity = a.rouge; } else lampeSecours.intensity = 0;
-    calerAxes(z35 ? ZONES.c35.dir : ZONES.garage.dir);
-    for (const o of parLieu.garage) o.visible = !z35; for (const o of parLieu.c35) o.visible = z35;
+    scene.fog.color.set(a.brume); scene.fog.near = z35 ? 90 : zp ? 45 : 40; scene.fog.far = z35 ? 720 : zp ? 260 : 170;
+    scene.background = z35 || zp ? null : T.etoiles; ciel35.visible = z35; deco35.visible = z35;
+    if (!z35 && !zp) { matTubes.color.set(a.tubes); matSecours.color.set(a.secours); lampeSecours.intensity = a.rouge; } else lampeSecours.intensity = 0;
+    calerAxes(ZONES[zoneAct] ? ZONES[zoneAct].dir : ZONES.garage.dir);
+    for (const o of parLieu.garage) o.visible = !z35 && !zp; for (const o of parLieu.c35) o.visible = z35; for (const o of parLieu.prive) o.visible = zp;
   }
   function ambiance(nom){ ambNom = AMB[nom] ? nom : 'atelier'; appliquer(); }
 
@@ -627,7 +701,7 @@ export function creerMonde({ THREE, scene, Q, T }){
      ===================================================================== */
   let clignT = 0, motif = 0;
   function update(dt, t, px, py, pz, { reduce = false, regard = null } = {}){
-    const z = px > 300 ? 'c35' : 'garage';
+    const z = zoneDe(px);
     if (z !== zoneAct) { zoneAct = z; appliquer(); }
     { const tx = OMBRE.demi * 2 / OMBRE.taille; sP.set(px, py, pz); const a = sP.dot(sAx), b = sP.dot(sAy); sP.addScaledVector(sAx, Math.round(a / tx) * tx - a).addScaledVector(sAy, Math.round(b / tx) * tx - b);
       soleil.target.position.copy(sP); soleil.position.copy(sP).add(dirSol); }
@@ -636,10 +710,12 @@ export function creerMonde({ THREE, scene, Q, T }){
     if (z === 'garage') {
       for (const c of chats) { const k = reduce ? 0 : t; c.g.position.set(c.base.x + Math.sin(k * 0.21 + c.ph) * 1.2, c.base.y + Math.sin(k * 0.37 + c.ph * 2) * 0.6, c.base.z + Math.cos(k * 0.17 + c.ph) * 1.2);
         if (!reduce) { c.g.rotation.x += c.vr.x * dt; c.g.rotation.y += c.vr.y * dt; c.g.rotation.z += c.vr.z * dt; } }
-      // guirlande : les ampoules clignotent en vagues (plus vite quand le portail est proche)
+      // guirlande (décor) : les ampoules clignotent en vagues
       clignT -= dt; if (clignT <= 0) { clignT = reduce ? 1e9 : 0.22; motif++;
         D.guirlande.ampoules.forEach((m, i) => { const on = reduce || ((i + motif) % 3 !== 0); m.material = on ? D.guirlande.mats[i % 5] : eteinte; }); }
+    } else if (z === 'prive') { if (prive) prive.update(dt, t, reduce);
     } else {
+      if (D.lanceur) D.lanceur.lueur.intensity = reduce ? 1.1 : 1.0 + Math.sin(t * 2.4) * 0.35;
       for (const y of yeux) if (regard) y.mesh.lookAt(regard.x, regard.y + 1.3, regard.z);
       bottesSol.rotation.y += reduce ? 0 : dt * 0.6;
     }
@@ -651,6 +727,15 @@ export function creerMonde({ THREE, scene, Q, T }){
   // la texture d'œil regarde vers +z de la sphère : on tourne la sphère pour que ce soit la face avant
   for (const y of yeux) { const g = y.mesh.geometry; g.rotateY(-PI / 2); }
 
+  // le Point privé : construit (et son fichier chargé) seulement au premier voyage
+  let prive = null, privePromesse = null;
+  function construirePrive(){
+    if (!privePromesse) privePromesse = import('./prive.js').then(m => {
+      prive = m.batirPrive({ THREE, scene, B, phys, T, alea, entre, dentele, extrusion, libre, tube, parLieu, ombres });
+      Object.assign(at, prive.at); cartes.prive = dessinCarte(prive.carte, prive.carte.dessin);
+      zoneAct = null; return prive; });
+    return privePromesse;
+  }
   // sol naturel : rien (le vide) ; les sols sont des boîtes de collision
   const terrain = () => -1000;
   const hauteurSol = (x, z, y) => phys.hauteurSol(x, z, y, terrain);
@@ -658,14 +743,15 @@ export function creerMonde({ THREE, scene, Q, T }){
   D.vaisseau = vaisseau; D.volant = volant; D.roue = roue; D.aiguilles = aiguilles; D.barre = barre; D.matBarre = matBarre; D.molettes = molettes; D.voyants = voyants; D.zonesCockpit = zonesCockpit;
   D.portail = portail; D.portailU = portailU; D.bottesSol = bottesSol; D.descente = DESC; D.fruitsArbres = fruitsArbres; D.yeux = yeux;
   D.pilote = new V3(-0.3, 1.66, -0.45);      // œil du pilote, repère local de la soucoupe
+  D.radio = radio; D.nav = nav; D.majRadio = majRadio; D.majNav = majNav;
   return {
     phys, hauteurSol, pousser: (p, r, h) => phys.pousser(p, r, h), dans: (x, y, z, m) => phys.dans(x, y, z, m), plafond: (x, z, y, h) => phys.plafond(x, z, y, h),
     D, at, modeleBotte, placerVaisseau, LIEUX,
-    carte: zone => cartes[zone], zone: x => x > 300 ? 'c35' : 'garage',
+    carte: zone => cartes[zone], zone: zoneDe, construirePrive, priveConstruit: () => !!prive,
     dansGarage: (x, y, z) => x > GX0 && x < GX1 + 0.1 && z > GZ0 && z < GZ1 && y < 2.5,
     ambiance, update, repere, marquer, balise,
     spawn: { x: -3.1, z: -2.6, yaw: 1.25 },
     spawn35: { x: 598.5, z: 1.5, yaw: PI / 2 },
-    sortieSoucoupe: { garage: new V3(9.4, 0, -3.1), c35: new V3(594, PLATEAU, 1.3) }
+    sortieSoucoupe: { garage: new V3(9.4, 0, -3.1), c35: new V3(594, PLATEAU, 1.3), prive: new V3(XPRIVE - 3.8, 0, 2.6) }
   };
 }
