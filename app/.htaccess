@@ -1,9 +1,0 @@
-# Le code du back-end (configuration, classes, mots de passe locaux) ne doit jamais être lu depuis le navigateur :
-# seuls api/index.php (et plus tard admin/index.php) l'incluent côté serveur.
-<IfModule mod_authz_core.c>
-    Require all denied
-</IfModule>
-<IfModule !mod_authz_core.c>
-    Order allow,deny
-    Deny from all
-</IfModule>

@@ -1,0 +1,153 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Minecraft · Multivers Escape</title>
+<meta name="description" content="Univers Minecraft de Multivers Escape : un monde en blocs à explorer en 3D, avec des anecdotes rares et sourcées, et un portail vers le Nether où se cache l’objet-portail.">
+<link rel="icon" href="data:,">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@500;600;700&family=Press+Start+2P&display=swap" rel="stylesheet">
+<script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.170.0/examples/jsm/"}}</script>
+<link rel="stylesheet" href="../css/minecraft.css">
+<link rel="stylesheet" href="../css/commun.css">
+</head>
+<body>
+<div id="loader" role="status" aria-live="polite"><div class="box"><h2>Minecraft</h2><div class="bar"><i id="loadBar"></i></div><p id="loadTxt">Génération du monde…</p></div></div>
+
+<header class="hud dark" id="brand">
+  <h1>Minecraft</h1>
+  <p id="brandSous">Monde en blocs · trouve les anecdotes, puis l’objet-portail caché.</p>
+  <div class="chips"><span class="chip acc" id="chipEntree">Entrée : …</span><span class="chip" id="chipMode">Mode …</span><span class="chip" id="chipDens">Anecdotes …</span></div>
+</header>
+
+<div class="hud" id="tools">
+  <div class="dark" id="prog" aria-live="polite"><span id="progTxt">Anecdotes 0/3</span><span class="gems" id="gems" aria-hidden="true"></span></div>
+  <div class="carte"><div class="carte-btns"><button class="mcb oeil" id="btnVue" aria-pressed="false" title="Vue épurée (V)"></button><button class="mcb skin-btn" id="btnSkin" aria-haspopup="dialog" aria-label="Mon personnage : changer de skin" title="Mon personnage (→ sur la manette)"></button></div>
+  <canvas id="map" width="128" height="128" aria-label="Carte du monde vue de dessus : ta position, les anecdotes, l’entrée de la mine et le portail du Nether" role="img"></canvas></div>
+  <div class="row">
+    <button class="mcb" id="btnAvis">Noter l’univers</button>
+    <button class="mcb" id="btnInv" aria-haspopup="dialog" title="Inventaire (touche I)">Inventaire <span class="badge" id="invBadge">0/6</span></button>
+    <button class="mcb" id="btnSet" aria-haspopup="dialog">Réglages</button>
+    <button class="mcb fin" id="btnFin" aria-haspopup="dialog">Terminer le parcours</button>
+  </div>
+</div>
+
+<div class="hud dark" id="keys" role="group" aria-label="Touches">
+  <div class="keys-tete"><div class="ctl-choix" role="group" aria-label="Touches affichées"><button type="button" data-ctl="clavier" aria-pressed="true">Clavier</button><button type="button" data-ctl="manette" aria-pressed="false">Manette</button></div><button type="button" class="keys-tog" id="keysTog" aria-expanded="true" aria-controls="keysList" title="Réduire ou afficher les touches (H)"><span class="kt-txt">Réduire</span><span class="kt-ic" aria-hidden="true"></span></button></div>
+  <div class="keys-list" id="keysList">
+  <div data-liste="clavier"><span class="k">ZQSD</span><span class="k">↑↓←→</span> marcher · <span class="k">Maj</span> courir · <span class="k">Espace</span> sauter<br>
+  <span class="k">Clic + glisser</span> caméra · <span class="k">E</span> interagir · <span class="k">I</span> inventaire · <span class="k">V</span> vue épurée · <span class="k">H</span> réduire</div>
+  <div data-liste="manette" hidden><span class="k">Stick gauche</span> marcher · <span class="k">R2</span> courir · <span class="k">Stick droit</span> caméra<br>
+  <span class="pb pb-croix">✕</span> agir ou sauter · <span class="pb pb-tri">△</span> inventaire · <span class="k">Options</span> réglages · <span class="k">R3</span> vue épurée<br>
+  <span class="k">↑</span><span class="k">↓</span> zoom · <span class="k">←</span> ambiance · <span class="k">→</span> personnage<br>
+  Menus : <span class="k">croix</span> choisir · <span class="pb pb-croix">✕</span> valider · <span class="pb pb-rond">○</span> retour</div>
+  </div>
+</div>
+<div id="nether" aria-hidden="true"></div>
+<div class="hud dark" id="prompt" aria-hidden="true"></div>
+<div class="hud" id="mine" aria-hidden="true"><i id="mineBar"></i></div>
+<div class="hud dark" id="toast" role="status" aria-live="polite"></div>
+<div id="warp"></div>
+<p class="sr" id="live" aria-live="assertive"></p>
+
+
+<div id="touch">
+  <div id="joy" aria-hidden="true"><i id="joyK"></i></div>
+  <div id="tbtn"><button class="mcb" id="tJump" aria-label="Sauter">Sauter</button><button class="mcb" id="tAct" aria-label="Interagir">Agir</button></div>
+</div>
+
+<!-- fenêtre d'anecdote -->
+<div class="win" id="wAnec" hidden><section class="panel" role="dialog" aria-modal="true" aria-labelledby="anT">
+  <button class="mcb x" data-close aria-label="Fermer">✕</button>
+  <div id="anTags"></div>
+  <h2 id="anT" tabindex="-1"></h2>
+  <div id="anBody"></div>
+  <div class="srcs" id="anSrc"></div>
+  <div class="react" role="group" aria-label="Ta réaction à cette anecdote"><span>Ton avis :</span>
+    <button class="mcb" data-r="nul" aria-pressed="false">Nul</button>
+    <button class="mcb" data-r="bien" aria-pressed="false">Bien</button>
+    <button class="mcb" data-r="incroyable" aria-pressed="false">Incroyable</button>
+  </div>
+</section></div>
+
+<!-- objet-portail -->
+<div class="win" id="wPortal" hidden><section class="panel" role="dialog" aria-modal="true" aria-labelledby="poT">
+  <button class="mcb x" data-close aria-label="Fermer">✕</button>
+  <span class="tag">Objet-portail</span>
+  <h2 id="poT" tabindex="-1">Un objet qui n’a rien à faire ici</h2>
+  <div id="poBody"></div>
+</section></div>
+
+<!-- note et avis -->
+<div class="win" id="wAvis" hidden><section class="panel" role="dialog" aria-modal="true" aria-labelledby="avT">
+  <button class="mcb x" data-close aria-label="Fermer">✕</button>
+  <h2 id="avT" tabindex="-1">Noter Minecraft</h2>
+  <form id="avForm" novalidate>
+    <fieldset style="border:0;padding:0;margin:0"><legend class="lb">Ta note (obligatoire)</legend>
+      <div class="stars" role="radiogroup" aria-label="Note de 1 à 5" id="stars"></div></fieldset>
+    <label class="lb" for="avTxt">Ton avis court (facultatif)</label>
+    <textarea id="avTxt" maxlength="500" aria-describedby="avCount"></textarea>
+    <div class="count" id="avCount">0 / 500 caractères</div>
+    <label class="lb" for="avPseudo">Pseudo (facultatif)</label>
+    <input type="text" id="avPseudo" maxlength="30" autocomplete="nickname">
+    <p class="small" style="margin-top:10px">Une seule note par univers et par parcours. Les avis sont publiés après validation par un modérateur.</p>
+    <button class="mcb big" type="submit" id="avSend">Envoyer</button>
+    <div id="avMsg" role="status" aria-live="polite"></div>
+  </form>
+  <div class="srcs" id="avList"><h3>Avis des autres voyageurs</h3><p class="small" id="avListTxt">Les avis validés par la modération s’afficheront ici.</p></div>
+</section></div>
+
+<!-- sources -->
+<!-- inventaire (objets à collectionner, communs à tout le multivers) -->
+<div class="win" id="wInv" hidden><section class="panel inv" role="dialog" aria-modal="true" aria-labelledby="invT">
+  <button class="mcb x" data-close aria-label="Fermer">✕</button>
+  <div id="invBody"></div>
+</section></div>
+
+<!-- personnage (skins) : fenêtre sur le côté pour voir le perso -->
+<div class="win cote" id="wSkin" hidden><section class="panel skins" role="dialog" aria-modal="true" aria-labelledby="skT">
+  <button class="mcb x" data-close aria-label="Fermer">✕</button>
+  <h2 id="skT" class="sk-h" tabindex="-1">Mon personnage</h2>
+  <div class="sk-apercu"><canvas id="skinApercu" role="img" aria-label="Aperçu de ton personnage, qui tourne sur lui-même"></canvas></div>
+  <div id="skinBody"></div>
+</section></div>
+
+<!-- réglages -->
+<div class="win" id="wSet" hidden><section class="panel" role="dialog" aria-modal="true" aria-labelledby="seT">
+  <button class="mcb x" data-close aria-label="Fermer">✕</button>
+  <h2 id="seT" tabindex="-1">Réglages</h2>
+  <div class="setrow" role="group" aria-label="Ambiance"><span>Ambiance</span>
+    <button class="mcb" data-amb="jour" aria-pressed="false">Jour</button><button class="mcb" data-amb="aurore" aria-pressed="false">Coucher de soleil</button><button class="mcb" data-amb="nuit" aria-pressed="false">Nuit</button></div>
+  <div class="setrow" role="group" aria-label="Mode de voyage"><span>Mode</span>
+    <button class="mcb" data-mode="guide" aria-pressed="false">Guidé</button><button class="mcb" data-mode="exploration" aria-pressed="false">Exploration</button></div>
+  <div class="setrow" role="group" aria-label="Quantité d'anecdotes"><span>Anecdotes</span>
+    <button class="mcb" data-dens="essentiel" aria-pressed="false">Peu (3)</button><button class="mcb" data-dens="riche" aria-pressed="false">Beaucoup (5)</button></div>
+  <div class="setrow" role="group" aria-label="Qualité graphique"><span>Graphismes</span>
+    <button class="mcb" data-q="qualite" aria-pressed="false" title="Tout activé">Qualité</button><button class="mcb" data-q="equilibre" aria-pressed="false" title="Moins de nuages, brouillard plus proche">Équilibré</button><button class="mcb" data-q="performance" aria-pressed="false" title="Textures réduites, résolution plus basse : pour les petits PC">Performance</button></div>
+  <div class="setrow" role="group" aria-label="Sons"><span>Sons</span>
+    <button class="mcb" data-snd="on" aria-pressed="true">Activés</button><button class="mcb" data-snd="off" aria-pressed="false">Coupés</button></div>
+  <label class="chk"><input type="checkbox" id="optEpure"> Vue épurée (seulement la carte et les compteurs)</label>
+  <label class="chk"><input type="checkbox" id="optReduce"> Réduire les animations</label>
+  <label class="chk"><input type="checkbox" id="optInvert"> Inverser l’axe vertical de la caméra</label>
+  <div class="setrow" role="group" aria-label="Raccourcis"><span>Ouvrir</span><button class="mcb" id="setAvis">Noter Minecraft</button><button class="mcb" id="setInv">Inventaire</button></div>
+  <div class="setrow" role="group" aria-label="Parcours"><span>Parcours</span><button class="mcb" id="setFin">Terminer le parcours</button></div>
+  <p class="small legal">Minecraft est une marque de Mojang Studios et de Microsoft. Cette scène est un hommage non officiel réalisé pour la SAÉ 301 (BUT MMI, IUT Clermont Auvergne) : les textures, les modèles et le personnage ont été créés par l’équipe, aucun visuel officiel n’est repris.</p>
+</section></div>
+
+<!-- fin du parcours : confirmation puis carte -->
+<div class="win" id="wFin" hidden><section class="panel fin" role="alertdialog" aria-modal="true" aria-labelledby="finT" aria-describedby="finTxt">
+  <button class="mcb x" data-close aria-label="Fermer">✕</button>
+  <h2 id="finT" tabindex="-1">Êtes-vous sûr de terminer maintenant ?</h2>
+  <p id="finTxt">Ton parcours sera clôturé et tu obtiendras ta carte avec toutes tes statistiques. Tu ne pourras plus le reprendre.</p>
+  <div class="fin-actions"><button class="mcb big" id="finOui">Oui, terminer</button><button class="mcb big" id="finNon">Non, continuer</button></div>
+</section></div>
+<div class="win" id="wRecap" hidden><section class="panel recap" role="dialog" aria-modal="true" aria-labelledby="recapT">
+  <div id="recapBody"></div>
+</section></div>
+
+<div id="nogl" hidden><section class="panel"><h2>Minecraft</h2><p>Ton navigateur ne peut pas afficher la scène en 3D. Voici les anecdotes de cette scène :</p><div id="noglList"></div></section></div>
+
+<script type="module" src="../js/minecraft/main.js"></script>
+</body>
+</html>

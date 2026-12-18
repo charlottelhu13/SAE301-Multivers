@@ -13,7 +13,7 @@ export const UNIVERS = [
 // Événements window : "multivers:portail" { slug, nom, mode, densite } et "multivers:reglages" { mode, densite, ambiance }.
 // L'état courant est aussi lisible dans window.MULTIVERS (pour POST /api/parcours et /api/parcours/{id}/univers).
 export const CONFIG = {
-  api: null,               // ex. '/api' : fin de parcours envoyée à POST /parcours/{id}/terminer, comparaison via GET /stats/entrees
+  api: null,               // inutilisé : le hall passe par js/commun/api.js (création du parcours, fin, comparaison)
   redirection: false, url: (slug, mode = 'guide', densite = 'essentiel') => `univers.php?slug=${encodeURIComponent(slug)}&mode=${mode}&densite=${densite}`,
-  pages: { minecraft: 'minecraft.html', mario: 'mario.html', 'stranger-things': 'stranger-things.html', backrooms: 'backrooms.html', 'totally-spies': 'totally-spies.html', 'rick-morty': 'rick-morty.html' }   // univers déjà construits : le portail y mène directement
+  pages: { minecraft: 'univers/minecraft.html', mario: 'univers/mario.html', 'stranger-things': 'univers/stranger-things.html', backrooms: 'univers/backrooms.html', 'totally-spies': 'univers/totally-spies.html', 'rick-morty': 'univers/rick-morty.html' }   // univers déjà construits : le portail y mène directement
 };

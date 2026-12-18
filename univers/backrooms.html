@@ -1,0 +1,185 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Backrooms · Multivers Escape</title>
+<meta name="description" content="Univers Backrooms de Multivers Escape : le niveau 0, des pièces jaunes vides qui se répètent à l’infini, avec des anecdotes sourcées, un interrupteur qui éteint tout, une entité qui te poursuit, une lampe torche et un caméscope VHS.">
+<link rel="icon" href="data:,">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@500;600;700&family=VT323&display=swap" rel="stylesheet">
+<script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.170.0/examples/jsm/"}}</script>
+<link rel="stylesheet" href="../css/backrooms.css">
+<link rel="stylesheet" href="../css/commun.css">
+</head>
+<body>
+<!-- chargement -->
+<div id="loader" role="status" aria-live="polite"><div class="box"><h2>Niveau 0</h2><div class="bar"><i id="loadBar"></i></div><p id="loadTxt">Chargement…</p></div></div>
+<script>
+  /* Si la scène ne démarre pas, on explique quoi faire au lieu de rester bloqué sur « Chargement… ». */
+  function aideServeur(){
+    document.getElementById('loadTxt').innerHTML = 'La scène n’a pas pu démarrer. Vérifie ta connexion Internet, puis ouvre la page avec un serveur local : dans VS Code, clic droit sur <code>backrooms.html</code> → <strong>Open with Live Server</strong>.';
+    document.getElementById('loader').classList.add('aide');
+  }
+</script>
+
+<!-- en-tête : titre façon caméscope -->
+<header class="hud dark" id="brand">
+  <h1>Backrooms <span class="rec" aria-hidden="true"><i></i>REC</span></h1>
+  <p class="cam" aria-hidden="true"><span id="tc">00:00:00</span> · <span id="horodate">…</span></p>
+  <p id="brandSous">Niveau 0 · trouve les anecdotes, puis l’objet-portail perdu par un autre univers.</p>
+  <div class="chips"><span class="chip acc" id="chipEntree">Entrée : …</span><span class="chip" id="chipMode">Mode …</span><span class="chip" id="chipDens">Anecdotes …</span></div>
+</header>
+
+<!-- progression, carte, caméscope et boutons -->
+<div class="hud" id="tools">
+  <div class="dark" id="prog" aria-live="polite"><span id="progTxt">Anecdotes 0/3</span><span class="gems" id="gems" aria-hidden="true"></span></div>
+  <div class="carte"><div class="carte-btns"><button class="brb oeil" id="btnVue" aria-pressed="false" title="Vue épurée (V)"></button><button class="brb skin-btn" id="btnSkin" aria-haspopup="dialog" aria-label="Mon personnage : changer de skin" title="Mon personnage (→ sur la manette)"></button></div>
+  <canvas id="map" width="128" height="128" aria-label="Carte des pièces déjà explorées, vue de dessus : ta position et les anecdotes repérées" role="img"></canvas></div>
+  <button class="brb vhs-btn" id="btnVhs" aria-pressed="false" title="Caméscope VHS en vue subjective (touche C · L2 sur la manette)"><svg viewBox="0 0 40 28" aria-hidden="true"><rect x="1.5" y="1.5" width="37" height="25" rx="2.5"/><rect class="fen" x="9" y="7" width="22" height="9" rx="1.5"/><circle class="bob" cx="14.5" cy="11.5" r="3"/><circle class="bob" cx="25.5" cy="11.5" r="3"/><text x="20" y="24.5">VHS</text></svg><span class="sr">Caméscope VHS en vue subjective</span></button>
+  <button class="brb lampe-btn" id="btnLampe" aria-pressed="false" hidden title="Lampe torche, seulement dans le noir (touche F · carré sur la manette)"><svg viewBox="0 0 40 28" aria-hidden="true"><path class="faisceau" d="M27 9 L39 3 L39 25 L27 19 Z"/><rect x="3" y="10.5" width="14" height="7" rx="1.5"/><path d="M17 9.5 h6 l4 -1.5 v12 l-4 -1.5 h-6 z"/><rect class="bouton" x="8" y="8.6" width="4" height="2"/></svg><span class="sr">Lampe torche</span></button>
+  <div class="row">
+    <button class="brb" id="btnAvis">Noter l’univers</button>
+    <button class="brb" id="btnInv" aria-haspopup="dialog" title="Inventaire (touche I)">Inventaire <span class="badge" id="invBadge">0/6</span></button>
+    <button class="brb" id="btnSet" aria-haspopup="dialog">Réglages</button>
+    <button class="brb fin" id="btnFin" aria-haspopup="dialog">Terminer le parcours</button>
+  </div>
+</div>
+
+<!-- encadré des touches -->
+<div class="hud dark" id="keys" role="group" aria-label="Touches">
+  <div class="keys-tete"><div class="ctl-choix" role="group" aria-label="Touches affichées"><button type="button" data-ctl="clavier" aria-pressed="true">Clavier</button><button type="button" data-ctl="manette" aria-pressed="false">Manette</button></div><button type="button" class="keys-tog" id="keysTog" aria-expanded="true" aria-controls="keysList" title="Réduire ou afficher les touches (H)"><span class="kt-txt">Réduire</span><span class="kt-ic" aria-hidden="true"></span></button></div>
+  <div class="keys-list" id="keysList">
+  <div data-liste="clavier"><span class="k">ZQSD</span><span class="k">↑↓←→</span> marcher · <span class="k">Maj</span> courir · <span class="k">Espace</span> sauter<br>
+  <span class="k">Clic + glisser</span> caméra · <span class="k">E</span> interagir · <span class="k">I</span> inventaire<br>
+  <span class="k">C</span> caméscope VHS · <span class="k">F</span> lampe torche (dans le noir)<br>
+  <span class="k">V</span> vue épurée · <span class="k">H</span> réduire</div>
+  <div data-liste="manette" hidden><span class="k">Stick gauche</span> marcher · <span class="k">R2</span> courir · <span class="k">Stick droit</span> caméra<br>
+  <span class="pb pb-croix">✕</span> agir ou sauter · <span class="pb pb-tri">△</span> inventaire · <span class="k">Options</span> réglages<br>
+  <span class="k">L2</span> caméscope VHS · <span class="pb pb-carre">□</span> lampe torche (dans le noir)<br>
+  <span class="k">R3</span> vue épurée · <span class="k">↑</span><span class="k">↓</span> zoom<br>
+  <span class="k">←</span> néons · <span class="k">→</span> personnage · Menus : <span class="k">croix</span> choisir · <span class="pb pb-croix">✕</span> valider · <span class="pb pb-rond">○</span> retour</div>
+  </div>
+</div>
+
+<!-- poursuite par l'entité : bords de l'écran rougis, puis noir quand elle t'attrape -->
+<div id="danger" aria-hidden="true"></div>
+<div id="attrape" aria-hidden="true"></div>
+
+<!-- surimpression du caméscope (vue subjective) -->
+<div id="vhs" aria-hidden="true">
+  <div class="v-coin hg"></div><div class="v-coin hd"></div><div class="v-coin bg"></div><div class="v-coin bd"></div>
+  <p class="v-rec"><i></i>REC <span class="v-sp">SP</span> <span class="pile"><b></b><b></b><b></b></span></p>
+  <p class="v-tc" id="vTc">00:00:00</p>
+  <p class="v-date"><span id="vDate">…</span><br><span id="vHeure">…</span></p>
+</div>
+<div class="hud dark" id="prompt" aria-hidden="true"></div>
+<div class="hud dark" id="toast" role="status" aria-live="polite"></div>
+<div id="warp"></div>
+<p class="sr" id="live" aria-live="assertive"></p>
+
+<div id="touch">
+  <div id="joy" aria-hidden="true"><i id="joyK"></i></div>
+  <div id="tbtn"><button class="brb" id="tJump" aria-label="Sauter">Sauter</button><button class="brb" id="tAct" aria-label="Interagir">Agir</button></div>
+</div>
+
+<!-- fenêtre d'anecdote -->
+<div class="win" id="wAnec" hidden><section class="panel" role="dialog" aria-modal="true" aria-labelledby="anT">
+  <button class="brb x" data-close aria-label="Fermer">✕</button>
+  <div id="anTags"></div>
+  <h2 id="anT" tabindex="-1"></h2>
+  <div id="anBody"></div>
+  <div class="srcs" id="anSrc"></div>
+  <div class="react" role="group" aria-label="Ta réaction à cette anecdote"><span>Ton avis :</span>
+    <button class="brb" data-r="nul" aria-pressed="false">Nul</button>
+    <button class="brb" data-r="bien" aria-pressed="false">Bien</button>
+    <button class="brb" data-r="incroyable" aria-pressed="false">Incroyable</button>
+  </div>
+</section></div>
+
+<!-- objet-portail -->
+<div class="win" id="wPortal" hidden><section class="panel" role="dialog" aria-modal="true" aria-labelledby="poT">
+  <button class="brb x" data-close aria-label="Fermer">✕</button>
+  <span class="tag">Objet-portail</span>
+  <h2 id="poT" tabindex="-1">Un pistolet qui n’a rien à faire ici</h2>
+  <div id="poBody"></div>
+</section></div>
+
+<!-- note et avis -->
+<div class="win" id="wAvis" hidden><section class="panel" role="dialog" aria-modal="true" aria-labelledby="avT">
+  <button class="brb x" data-close aria-label="Fermer">✕</button>
+  <h2 id="avT" tabindex="-1">Noter les Backrooms</h2>
+  <form id="avForm" novalidate>
+    <fieldset style="border:0;padding:0;margin:0"><legend class="lb">Ta note (obligatoire)</legend>
+      <div class="stars" role="radiogroup" aria-label="Note de 1 à 5" id="stars"></div></fieldset>
+    <label class="lb" for="avTxt">Ton avis court (facultatif)</label>
+    <textarea id="avTxt" maxlength="500" aria-describedby="avCount"></textarea>
+    <div class="count" id="avCount">0 / 500 caractères</div>
+    <label class="lb" for="avPseudo">Pseudo (facultatif)</label>
+    <input type="text" id="avPseudo" maxlength="30" autocomplete="nickname">
+    <p class="small" style="margin-top:10px">Une seule note par univers et par parcours. Les avis sont publiés après validation par un modérateur.</p>
+    <button class="brb big" type="submit" id="avSend">Envoyer</button>
+    <div id="avMsg" role="status" aria-live="polite"></div>
+  </form>
+  <div class="srcs" id="avList"><h3>Avis des autres voyageurs</h3><p class="small" id="avListTxt">Les avis validés par la modération s’afficheront ici.</p></div>
+</section></div>
+
+<!-- inventaire (objets à collectionner, communs à tout le multivers) -->
+<div class="win" id="wInv" hidden><section class="panel inv" role="dialog" aria-modal="true" aria-labelledby="invT">
+  <button class="brb x" data-close aria-label="Fermer">✕</button>
+  <div id="invBody"></div>
+</section></div>
+
+<!-- personnage (skins) : fenêtre sur le côté pour voir le perso -->
+<div class="win cote" id="wSkin" hidden><section class="panel skins" role="dialog" aria-modal="true" aria-labelledby="skT">
+  <button class="brb x" data-close aria-label="Fermer">✕</button>
+  <h2 id="skT" class="sk-h" tabindex="-1">Mon personnage</h2>
+  <div class="sk-apercu"><canvas id="skinApercu" role="img" aria-label="Aperçu de ton personnage, qui tourne sur lui-même"></canvas></div>
+  <div id="skinBody"></div>
+</section></div>
+
+<!-- réglages -->
+<div class="win" id="wSet" hidden><section class="panel" role="dialog" aria-modal="true" aria-labelledby="seT">
+  <button class="brb x" data-close aria-label="Fermer">✕</button>
+  <h2 id="seT" tabindex="-1">Réglages</h2>
+  <div class="setrow" role="group" aria-label="Lumière des néons"><span>Néons</span>
+    <button class="brb" data-amb="jour" aria-pressed="false">Blancs</button><button class="brb" data-amb="aurore" aria-pressed="false">Ambrés</button><button class="brb" data-amb="nuit" aria-pressed="false">Faibles</button></div>
+  <div class="setrow" role="group" aria-label="Mode de voyage"><span>Mode</span>
+    <button class="brb" data-mode="guide" aria-pressed="false">Guidé</button><button class="brb" data-mode="exploration" aria-pressed="false">Exploration</button></div>
+  <div class="setrow" role="group" aria-label="Quantité d'anecdotes"><span>Anecdotes</span>
+    <button class="brb" data-dens="essentiel" aria-pressed="false">Peu (3)</button><button class="brb" data-dens="riche" aria-pressed="false">Beaucoup (5)</button></div>
+  <div class="setrow" role="group" aria-label="Qualité graphique"><span>Graphismes</span>
+    <button class="brb" data-q="qualite" aria-pressed="false" title="Tout activé : textures fines, halo des néons, plus de lumières">Qualité</button><button class="brb" data-q="equilibre" aria-pressed="false" title="Textures moyennes, sans halo, moins de lumières">Équilibré</button><button class="brb" data-q="performance" aria-pressed="false" title="Textures réduites, résolution plus basse : pour les petits PC">Performance</button></div>
+  <div class="setrow" role="group" aria-label="Sons"><span>Sons</span>
+    <button class="brb" data-snd="on" aria-pressed="true">Activés</button><button class="brb" data-snd="off" aria-pressed="false">Coupés</button></div>
+  <label class="chk"><input type="checkbox" id="optVhs"> Caméscope VHS en vue subjective (touche C · L2)</label>
+  <label class="chk"><input type="checkbox" id="optEpure"> Vue épurée (seulement la carte, les compteurs et le caméscope)</label>
+  <label class="chk"><input type="checkbox" id="optReduce"> Réduire les animations (néons sans clignotement, image VHS stable)</label>
+  <label class="chk"><input type="checkbox" id="optInvert"> Inverser l’axe vertical de la caméra</label>
+  <div class="setrow" role="group" aria-label="Raccourcis"><span>Ouvrir</span><button class="brb" id="setAvis">Noter les Backrooms</button><button class="brb" id="setInv">Inventaire</button></div>
+  <div class="setrow" role="group" aria-label="Parcours"><span>Parcours</span><button class="brb" id="setFin">Terminer le parcours</button></div>
+  <p class="small legal">Les Backrooms sont une légende collective d’Internet, née sur 4chan en 2019. Cette scène est un hommage non officiel réalisé pour la SAÉ 301 (BUT MMI, IUT Clermont Auvergne) : les textures, les sons, les modèles et le personnage ont été créés par l’équipe, aucune image ni vidéo existante n’est reprise.</p>
+</section></div>
+
+<!-- fin du parcours : confirmation puis carte -->
+<div class="win" id="wFin" hidden><section class="panel fin" role="alertdialog" aria-modal="true" aria-labelledby="finT" aria-describedby="finTxt">
+  <button class="brb x" data-close aria-label="Fermer">✕</button>
+  <h2 id="finT" tabindex="-1">Êtes-vous sûr de terminer maintenant ?</h2>
+  <p id="finTxt">Ton parcours sera clôturé et tu obtiendras ta carte avec toutes tes statistiques. Tu ne pourras plus le reprendre.</p>
+  <div class="fin-actions"><button class="brb big" id="finOui">Oui, terminer</button><button class="brb big" id="finNon">Non, continuer</button></div>
+</section></div>
+<div class="win" id="wRecap" hidden><section class="panel recap" role="dialog" aria-modal="true" aria-labelledby="recapT">
+  <div id="recapBody"></div>
+</section></div>
+
+<div id="nogl" hidden><section class="panel"><h2>Backrooms</h2><p>Ton navigateur ne peut pas afficher la scène en 3D. Voici les anecdotes de cette scène :</p><div id="noglList"></div><p><a class="brb" href="../index.html">Retour au hall des portails</a></p></section></div>
+
+<!-- Avec un serveur (Live Server, WAMP, hébergement) : les modules de js/backrooms/.
+     Ouvert par double-clic (file://), les navigateurs bloquent les modules : on charge alors la version tout-en-un js/backrooms.bundle.js. -->
+<script>
+  if (location.protocol === 'file:') { const s = document.createElement('script'); s.src = '../js/backrooms.bundle.js'; s.onerror = aideServeur; document.body.appendChild(s); }
+</script>
+<script type="module">if (location.protocol !== 'file:') import('../js/backrooms/main.js').catch(e => { console.error(e); aideServeur(); });</script>
+</body>
+</html>

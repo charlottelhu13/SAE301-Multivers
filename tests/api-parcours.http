@@ -82,3 +82,48 @@ Content-Type: text/plain
 
 ### Route inconnue → 404 ; mauvaise méthode → 405 avec l'en-tête Allow
 DELETE {{api}}/parcours/{{id}}/suivant
+
+### Étape 5 : univers, anecdotes, réactions, avis, objets ---------------------------
+### (recréer un parcours et entrer dans Mario avec les requêtes 1 et 3 avant de lancer celles-ci)
+
+### Portails actifs
+GET {{api}}/univers
+
+### Anecdotes montrées au visiteur (son entrée et sa densité) → 3 ou 5, au format du jeu
+GET {{api}}/univers/mario/anecdotes
+
+### Sans parcours : densité et entrée en paramètres
+GET {{api}}/univers/minecraft/anecdotes?densite=riche&entree=mario
+
+### Scène complète : points, anecdotes, lunes de Mario
+GET {{api}}/univers/mario/scene
+
+### Réagir à une anecdote (code du jeu) → 201, puis 200 si on change d'avis
+POST {{api}}/anecdotes/ma-casquette/reaction
+Content-Type: application/json
+
+{ "reaction": "incroyable" }
+
+### Noter l'univers et laisser un avis → 201 « en attente » ; une deuxième fois → 409
+POST {{api}}/univers/mario/avis
+Content-Type: application/json
+
+{ "note": 5, "texte": "Les lunes sont bien cachées !", "pseudo": "Léa" }
+
+### Avis validés (les avis en attente n'y sont pas)
+GET {{api}}/univers/mario/avis
+
+### Objet ramassé : la gaufre est cachée chez Mario → 201, puis 200
+POST {{api}}/parcours/{{id}}/objets
+Content-Type: application/json
+
+{ "code": "gaufre" }
+
+### Objet caché dans un univers pas encore visité → 422
+POST {{api}}/parcours/{{id}}/objets
+Content-Type: application/json
+
+{ "code": "poudrier" }
+
+### Statistiques d'entrée
+GET {{api}}/stats/entrees

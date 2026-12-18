@@ -4,7 +4,9 @@
    partagé entre le hall et les scènes d'univers.
 
    Pour ajouter la récupération dans une scène : import { ajouterObjet } from '../commun/inventaire.js';
-   puis ajouterObjet('identifiant') quand le joueur ramasse l'objet. */
+   puis ajouterObjet('identifiant') quand le joueur ramasse l'objet.
+   Quand le parcours a été créé par l'API, l'objet est aussi enregistré dans la base (POST /api/parcours/{id}/objets). */
+import { apiDisponible, appelApi, idServeur } from './api.js';
 
 export const NOMS = { hall: 'Hall des portails', minecraft: 'Minecraft', mario: 'Mario', 'rick-morty': 'Rick & Morty', backrooms: 'Backrooms', 'stranger-things': 'Stranger Things', 'totally-spies': 'Totally Spies' };
 export const COULEURS = { hall: '#7fd0ff', minecraft: '#5DBB46', mario: '#E52521', 'rick-morty': '#97CE4C', backrooms: '#E5D27A', 'stranger-things': '#FF8A3D', 'totally-spies': '#FF4FB4' };
@@ -35,7 +37,15 @@ export function compte(inv = lire()){ return { n: OBJETS.filter(o => inv.objets[
 // renvoie true si l'objet est nouveau
 export function ajouterObjet(id){
   const inv = lire(); if (inv.objets[id] || !objet(id)) return false;
-  inv.objets[id] = Date.now(); ecrire(inv, id); return true;
+  inv.objets[id] = Date.now(); ecrire(inv, id);
+  enregistrerDansLaBase(id);
+  return true;
+}
+function enregistrerDansLaBase(id){
+  if (!apiDisponible()) return;
+  let p = null; try { p = JSON.parse(localStorage.getItem('multivers-parcours') || 'null'); } catch (e) {}
+  if (p && idServeur(p.id) && p.statut !== 'termine') appelApi('POST', `/parcours/${p.id}/objets`, { code: id })
+    .catch(e => console.info('Multivers Escape : objet non enregistré dans la base.', e.message));
 }
 export function setOutil(id, on){ const inv = lire(); if (on) inv.outils[id] = true; else delete inv.outils[id]; ecrire(inv, id); }
 

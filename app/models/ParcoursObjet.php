@@ -60,7 +60,7 @@ class ParcoursObjet extends Model
     /** @return self[] */
     public static function duParcours(int $parcoursId): array
     {
-        return self::tous(['parcours_id' => $parcoursId], 'date_trouve');
+        return self::tous(['parcours_id' => $parcoursId], 'date_trouve, objet_id');
     }
 
     public function parcours(): ?Parcours

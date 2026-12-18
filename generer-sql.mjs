@@ -49,7 +49,7 @@ function univers(slug) {
   }
   out.push('');
   for (const p of d.points) {
-    out.push(`INSERT INTO point_interactif (scene_id, type, libelle, texte_alt, pos_x, pos_y) VALUES (${p.scene ? variable('scene_' + p.scene) : '@scene'}, ${q(p.type)}, ${q(p.libelle)}, ${q(p.texte_alt)}, ${p.x}, ${p.z});`);
+    out.push(`INSERT INTO point_interactif (scene_id, code, type, libelle, texte_alt, pos_x, pos_y) VALUES (${p.scene ? variable('scene_' + p.scene) : '@scene'}, ${q(p.id)}, ${q(p.type)}, ${q(p.libelle)}, ${q(p.texte_alt)}, ${p.x}, ${p.z});`);
     out.push(`SET ${variable(p.id)} := LAST_INSERT_ID();`);
   }
   out.push('');
@@ -58,7 +58,7 @@ function univers(slug) {
     const contenu = a.contenu + (sources.length ? '\n\nSources :\n' + sources.map(s => `- ${s.titre} : ${s.url}`).join('\n') : '');
     const donnees = { ...(a.donnees_interaction || {}), sources };
     if (a.consigne) donnees.consigne = a.consigne;
-    out.push(`INSERT INTO anecdote (point_id, univers_entree_id, type, titre, contenu, media, donnees_interaction, densite, actif) VALUES (${variable(a.point)}, ${universEntree(a.univers_entree)}, ${q(a.type)}, ${q(a.titre)}, ${q(contenu)}, NULL, ${q(json(donnees))}, ${q(a.densite)}, ${a.actif === false ? 0 : 1});`);
+    out.push(`INSERT INTO anecdote (point_id, code, univers_entree_id, type, titre, contenu, media, donnees_interaction, densite, priorite, actif) VALUES (${variable(a.point)}, ${q(a.id)}, ${universEntree(a.univers_entree)}, ${q(a.type)}, ${q(a.titre)}, ${q(contenu)}, NULL, ${q(json(donnees))}, ${q(a.densite)}, ${a.priorite ?? 1}, ${a.actif === false ? 0 : 1});`);
   }
   out.push('', `-- Liens sortants de ${nom} (poids admin de départ, RG05 : seuls comptent tant que le lien a été suivi moins de 20 fois)`);
   for (const [cible, poids] of Object.entries(d.liens[slug] || {})) {
