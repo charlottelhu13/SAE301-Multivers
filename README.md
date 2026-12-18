@@ -17,6 +17,9 @@ multivers-escape/
 ├── generer-site.mjs            Regénère js/commun/site.js (univers, anecdotes, lunes) à partir de data/*.json
 ├── generer-langue.mjs          Regénère js/commun/langue-en.js (traduction anglaise) à partir de data/en/
 ├── generer-sql.mjs             Regénère les données de test SQL (sql/) à partir de data/*.json, du hall et de l'inventaire
+├── api/                        Point d'entrée de l'API REST (voir « Back-end PHP »)
+├── app/                        Back-end PHP en MVC : config, core, models, controllers, routes (interdit au navigateur)
+├── tests/                      Tests du back-end (php tests/test-back-end.php)
 ├── css/
 │   ├── hall.css                Interface du hall : chargement, HUD, questionnaire, réglages
 │   ├── minecraft.css           Interface Minecraft : HUD pixel, anecdotes, objet-portail, avis
@@ -311,7 +314,7 @@ MySQL 8 ou MariaDB 10.5 et plus, InnoDB, utf8mb4. Les 13 tables du cahier des ch
 
 | Règle | Comment |
 |---|---|
-| RG04 : un univers une seule fois par parcours | clé primaire (`parcours_id`, `univers_id`) de `parcours_univers` |
+| Un univers compte une seule fois par parcours (la première visite ; y revenir depuis l'île ne change pas l'ordre) | clé primaire (`parcours_id`, `univers_id`) de `parcours_univers` |
 | RG05 : poids admin de 0 à 1 | contrainte `ck_lien_poids` ; un lien ne peut pas pointer vers son propre univers (`ck_lien_boucle`) |
 | RG11, RG12 : statut de l'avis, 500 caractères | `ENUM` du statut, `VARCHAR(500)` ; un refus demande un motif (`ck_avis_refus`) |
 | RG13 : une note par univers et par parcours, seulement si l'univers a été visité | clé unique (`parcours_id`, `univers_id`) et clé étrangère `fk_avis_visite` vers `parcours_univers` |
@@ -321,6 +324,70 @@ MySQL 8 ou MariaDB 10.5 et plus, InnoDB, utf8mb4. Les 13 tables du cahier des ch
 Supprimer un univers supprime son contenu (scènes, points, anecdotes, lunes, objets) ; supprimer un parcours supprime son historique (visites, découvertes, avis, objets). Pour garder les statistiques d'un univers, mieux vaut le désactiver (`actif = 0`, RG08).
 
 Trois colonnes s'ajoutent à la liste du cahier des charges : `parcours.date_maj` (dernière activité, pour l'expiration après 30 min, RG03), `objet.code` (identifiant de l'objet dans le jeu, comme `lune.code`) et `avis.admin_id` avec `avis.date_moderation` (l'association « Admin modère les Avis » de l'UML).
+
+## Back-end PHP
+
+PHP 8.1 ou plus, orienté objet, en MVC, sans framework ni Composer. Pour l'instant c'est le socle : configuration, connexion à la base, routeur de l'API et un modèle par table. Les routes métier (parcours, avis, scènes…) viendront ensuite ; elles sont listées en commentaire dans `app/routes/api.php`.
+
+```
+api/
+├── index.php            Point d'entrée unique de l'API : toutes les adresses /api/... arrivent ici
+└── .htaccess            Réécriture d'URL : /api/etat → api/index.php (module Apache mod_rewrite)
+app/                     Code du back-end, jamais lu directement par le navigateur (.htaccess : accès refusé)
+├── bootstrap.php        Démarrage : chargement automatique des classes, configuration, erreurs
+├── config/
+│   ├── config.php                 Réglages par défaut, versionnés (base, sessions, sécurité)
+│   ├── config.local.exemple.php   Modèle à copier en config.local.php
+│   └── config.local.php           Vos mots de passe : ignoré par Git, à créer sur chaque machine
+├── core/                Le socle, commun à tout le back-end
+│   ├── Database.php     Connexion PDO en singleton, requêtes préparées, transactions
+│   ├── Model.php        Classe mère des modèles : trouver, tous, compter, enregistrer, supprimer…
+│   ├── Router.php       Associe méthode + chemin à l'action d'un contrôleur ; erreurs en JSON
+│   ├── Request.php      La requête reçue (chemin, paramètres, corps JSON, cookies)
+│   ├── Response.php     La réponse JSON (code HTTP, en-têtes)
+│   ├── Config.php       Lecture de la configuration : Config::get('db.hote')
+│   ├── HttpException.php    Erreur avec son code HTTP (404, 422…)
+│   └── DonneeInvalide.php   Valeur refusée par un modèle (renvoyée en 422 avec le nom du champ)
+├── models/              Les modèles du MVC : une classe par table (13), propriétés, getters, setters, relations
+├── controllers/         Les contrôleurs du MVC : Controller.php (classe mère), EtatController.php (route technique)
+├── routes/api.php       La liste des routes de l'API
+├── services/            À venir : MoteurAiguillage (RG05 à RG07) et ProfilMultivers (carte de fin)
+└── views/               À venir : les pages du back-office
+tests/test-back-end.php  78 tests : singleton, modèles comparés à la vraie base, routeur
+```
+
+**Le chemin d'une requête** : `GET /api/etat` → `api/.htaccess` → `api/index.php` → `Router` trouve la route dans `app/routes/api.php` → `EtatController::afficher()` → modèles ou `Database` → `Response` en JSON. C'est le MVC : le modèle parle à la base, le contrôleur décide, et la vue est le JSON (puis les pages HTML du back-office dans `app/views/`).
+
+**Installer en local** (WAMP, MAMP ou XAMPP) :
+1. Mettre le dossier du site dans `www/` (ou `htdocs/`), importer `sql/multivers-escape.sql` dans phpMyAdmin.
+2. Copier `app/config/config.local.exemple.php` en `app/config/config.local.php` et y mettre l'utilisateur et le mot de passe de MySQL.
+3. Ouvrir `http://localhost/<dossier>/api/etat` : la réponse doit contenir `"base": "connectée"` et `"tables": 13`.
+4. Lancer les tests : `php tests/test-back-end.php` (78 tests ; la base n'est pas modifiée).
+
+Sans `mod_rewrite`, les adresses `/api/index.php/etat` ou `/api/index.php?route=/etat` marchent aussi. Si le jeu est ouvert avec Live Server (autre adresse que l'API), ajouter son adresse dans `api.origines` de `config.local.php`.
+
+**Écrire un modèle** : `Univers::trouver(3)`, `Univers::trouverParSlug('mario')`, `Anecdote::tous(['point_id' => 7, 'actif' => true], 'id')`, `Avis::compter(['statut' => 'en_attente'])`, `(new Avis())->setParcoursId(12)->setUniversId(3)->setNote(5)->setStatut('en_attente')->enregistrer()`. Les setters vérifient les valeurs (note de 1 à 5, 500 caractères…) ; `remplir($corps, ['note', 'texte'])` ne prend que les champs autorisés. Le hash du mot de passe et le jeton de session ne sortent jamais en JSON. `$parcours->entrerDans($universId, $precedentId)` enregistre une visite : la première fixe l'univers d'entrée (RG02) ; revenir dans un univers déjà visité depuis l'île est permis mais ne compte pas, le parcours garde l'ordre des premières visites.
+
+**Ajouter une route** : une ligne dans `app/routes/api.php`, par exemple `$router->get('/univers', [UniversController::class, 'actifs']);`, et la classe `app/controllers/UniversController.php` (qui hérite de `Controller`) avec la méthode `actifs(array $parametres)`.
+
+**Sur l'hébergement** : `debug` à `false` (réglage par défaut) ; les erreurs détaillées vont dans le journal du serveur, jamais dans les réponses. Ne pas envoyer le dossier `.git` sur le serveur.
+
+### L'arborescence du cahier des charges et le syllabus
+
+Le Google Doc (choix techniques) prévoit : `index.php` (pages), `api/index.php` (API), `admin/index.php` (back-office), `app/` (core : Database, Router, Auth ; models ; services : MoteurAiguillage, ProfilMultivers ; controllers ; views), `public/` (le jeu), `sql/`, `tests/`, `docs/`.
+
+| Dossier | Rôle | Ce qu'il apporte pour le syllabus |
+|---|---|---|
+| `app/core/Database.php` | connexion à la base en singleton | POO niveau 4 : « classes pour la connexion à la base de données + patron de conception singleton » |
+| `app/models/` | une classe par table, avec attributs et méthodes | POO niveau 3 : toutes les classes du diagramme UML implémentées |
+| `app/services/` | MoteurAiguillage, ProfilMultivers (à venir) | les deux classes de l'UML qui ne sont pas des tables |
+| `api/` + `app/controllers/` + `app/routes/` | API REST en JSON | API et AJAX : le jeu chargera ses données de façon asynchrone |
+| `admin/` (à venir) | back-office : CRUD, modération, tableau de bord | administration des données niveau 3 (ajout, suppression, mise à jour et API) |
+| `sql/` | les 13 tables et les données de test | base de données niveau 3 |
+| `tests/` | tests du back-end | « un ensemble de tests pour le recettage », à compléter par des tests fonctionnels |
+| `docs/` (à venir) | `prompts.md` | « tous les prompts utilisés doivent être sauvegardés » |
+
+Le syllabus demande aussi que le dossier SITE garde une organisation claire et contienne le dossier `.git`. Différence avec le Google Doc : le jeu est encore à la racine du projet, pas dans `public/`. Il n'a pas été déplacé pour ne pas casser les chemins du jeu ni les branches en cours. Avant le rendu, soit on le déplace dans `public/`, soit on corrige la ligne du Google Doc.
 
 ## Brancher un nouvel univers
 
