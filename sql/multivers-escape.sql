@@ -167,7 +167,8 @@ CREATE TABLE parcours (
 
 -- ---------------------------------------------------------------------------
 -- parcours_univers : les univers visités pendant un parcours, dans l'ordre (flux pour le tableau de bord et RG05)
--- La clé primaire (parcours, univers) empêche de visiter deux fois le même univers (RG04).
+-- Un univers compte une seule fois par parcours : la clé primaire (parcours, univers) garde la première visite.
+-- Revenir dans un univers depuis l'île ne crée pas de nouvelle ligne et ne change pas l'ordre.
 -- ---------------------------------------------------------------------------
 CREATE TABLE parcours_univers (
   parcours_id           INT UNSIGNED      NOT NULL,
