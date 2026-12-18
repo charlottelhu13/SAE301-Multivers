@@ -189,6 +189,61 @@ class Parcours extends Model
         return $this->statut === 'termine';
     }
 
+    /** Terminé (bouton) ou expiré (30 min sans activité) : on ne peut plus le modifier. */
+    public function estClos(): bool
+    {
+        return $this->statut === 'termine' || $this->statut === 'expire';
+    }
+
+    /** RG03 : passe le parcours en « expire » s'il est resté 30 min sans activité. Renvoie true s'il vient d'expirer. */
+    public function expirerSiInactif(): bool
+    {
+        if ($this->statut !== 'en_cours' || !$this->estExpire()) {
+            return false;
+        }
+        $this->dateFin = max((string) $this->dateMaj, (string) $this->dateDebut); // fin = dernière activité
+        $this->statut = 'expire';
+        $this->enregistrer();
+        return true;
+    }
+
+    /** RG03 : expire d'un coup tous les parcours restés 30 min sans activité (pour des statistiques à jour). */
+    public static function expirerInactifs(?int $dureeSecondes = null): int
+    {
+        return Database::getInstance()->executer(
+            "UPDATE parcours SET statut = 'expire', date_fin = GREATEST(date_maj, date_debut) WHERE statut = 'en_cours' AND date_maj < NOW() - INTERVAL ? SECOND",
+            [$dureeSecondes ?? (int) Config::get('session.duree_parcours', 1800)],
+        );
+    }
+
+    /** RG03 : fin du parcours par le bouton « Terminer le parcours ». Sans effet sur un parcours déjà clos. */
+    public function terminer(?string $profil, ?array $stats, ?int $progression): static
+    {
+        if ($this->estClos()) {
+            return $this;
+        }
+        $this->setStatut('termine')->setDateFin(date('Y-m-d H:i:s'))->setProfilResultat($profil)->setStats($stats);
+        if ($progression !== null) {
+            $this->setProgression($progression);
+        }
+        return $this->enregistrer();
+    }
+
+    /** Dernier univers ajouté au parcours (le plus grand rang), ou null s'il est encore dans le hall. */
+    public function derniereVisite(): ?ParcoursUnivers
+    {
+        return ParcoursUnivers::tous(['parcours_id' => $this->id], 'ordre DESC', 1)[0] ?? null;
+    }
+
+    /** Nombre de parcours par univers d'entrée (RG02) : [slug => nombre], pour « x % sont entrés comme toi ». */
+    public static function repartitionEntrees(): array
+    {
+        $lignes = Database::getInstance()->lireTout(
+            'SELECT u.slug, COUNT(p.id) AS n FROM univers u LEFT JOIN parcours p ON p.univers_entree_id = u.id GROUP BY u.id, u.slug, u.ordre_portail ORDER BY u.ordre_portail'
+        );
+        return array_map('intval', array_column($lignes, 'n', 'slug'));
+    }
+
     /** RG03 : un parcours en cours expire après 30 min sans activité (durée dans la configuration). */
     public function estExpire(?int $dureeSecondes = null): bool
     {

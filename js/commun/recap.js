@@ -1,9 +1,10 @@
 /* Fin de parcours (RG03 « Terminer ») : statistiques, profil multivers, progression finale en %, carte PNG à télécharger, nouveau parcours.
-   Commun au hall et aux univers. Si une API est configurée, le parcours terminé lui est envoyé
-   (POST /parcours/{id}/terminer) et la comparaison avec les autres visiteurs vient de GET /stats/entrees. */
+   Commun au hall et aux univers. Quand l'API répond (js/commun/api.js), le parcours est clôturé dans la base
+   (POST /api/parcours/{id}/fin, RG03) et la comparaison avec les autres visiteurs vient de GET /api/stats/entrees. */
 import { NOMS, COULEURS, OBJETS, lire as lireInventaire, compte, icone } from './inventaire.js';
 import { lireStats, viderStats } from './stats.js';
 import { toutLeMultivers } from './extras.js';
+import { apiDisponible, appelApi, idServeur } from './api.js';
 
 const PKEY = 'multivers-parcours';
 const UNIVERS = ['minecraft', 'mario', 'rick-morty', 'backrooms', 'stranger-things', 'totally-spies'];
@@ -61,7 +62,8 @@ export function terminerParcours(api){
   const st = statsParcours();
   p.statut = 'termine'; p.profil = profil(st).id;
   try { localStorage.setItem(PKEY, JSON.stringify(p)); } catch (e) {}
-  if (api && p.id) fetch(`${api}/parcours/${encodeURIComponent(p.id)}/terminer`, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ profil: p.profil, stats: { ...st, date: undefined } }) }).catch(() => {});
+  if (apiDisponible() && idServeur(p.id)) appelApi('POST', `/parcours/${p.id}/fin`, { progression: toutLeMultivers().pct, stats: { ...st, date: undefined } })
+    .catch(e => console.info('Multivers Escape : fin non enregistrée dans la base.', e.message));
   return p;
 }
 export function recommencer(urlHall){
@@ -70,12 +72,10 @@ export function recommencer(urlHall){
   location.href = urlHall;
 }
 async function comparaison(api, st){
-  if (!api || !st.entree) return null;
+  if (!apiDisponible() || !st.entree) return null;
   try {
-    const ctl = new AbortController(), t = setTimeout(() => ctl.abort(), 1500);
-    const r = await fetch(`${api}/stats/entrees`, { signal: ctl.signal }); clearTimeout(t);
-    const d = await r.json(), n = d.parUnivers && d.parUnivers[st.entree];
-    return d.total && n ? Math.round(n / d.total * 100) : null;
+    const d = await appelApi('GET', '/stats/entrees'), n = d && d.parUnivers && d.parUnivers[st.entree];
+    return d && d.total && n ? Math.round(n / d.total * 100) : null;
   } catch (e) { return null; }
 }
 
