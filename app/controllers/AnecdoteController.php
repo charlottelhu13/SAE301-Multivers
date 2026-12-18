@@ -28,7 +28,7 @@ final class AnecdoteController extends Controller
             throw new HttpException(422, 'Champs manquants : reaction.', ['champs' => ['reaction']]);
         }
         if (!$anecdote->estVisiblePour($parcours->getUniversEntreeId())) {
-            throw new HttpException(422, 'Cette anecdote n’est pas proposée dans ton parcours (RG09).');
+            throw new HttpException(422, 'Cette anecdote n’est pas proposée dans ton parcours.');
         }
         $universId = (int) $anecdote->point()?->scene()?->getUniversId();
         if (!$parcours->aVisite($universId)) {

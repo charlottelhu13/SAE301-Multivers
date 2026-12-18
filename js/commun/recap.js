@@ -4,7 +4,7 @@
 import { NOMS, COULEURS, OBJETS, lire as lireInventaire, compte, icone } from './inventaire.js';
 import { lireStats, viderStats } from './stats.js';
 import { toutLeMultivers } from './extras.js';
-import { apiDisponible, appelApi, idServeur } from './api.js';
+import { apiDisponible, appelApi, envoyer, idServeur } from './api.js';
 
 const PKEY = 'multivers-parcours';
 const UNIVERS = ['minecraft', 'mario', 'rick-morty', 'backrooms', 'stranger-things', 'totally-spies'];
@@ -62,8 +62,8 @@ export function terminerParcours(api){
   const st = statsParcours();
   p.statut = 'termine'; p.profil = profil(st).id;
   try { localStorage.setItem(PKEY, JSON.stringify(p)); } catch (e) {}
-  if (apiDisponible() && idServeur(p.id)) appelApi('POST', `/parcours/${p.id}/fin`, { progression: toutLeMultivers().pct, stats: { ...st, date: undefined } })
-    .catch(e => console.info('Multivers Escape : fin non enregistrée dans la base.', e.message));
+  if (apiDisponible() && idServeur(p.id)) envoyer('POST', `/parcours/${p.id}/fin`, { progression: toutLeMultivers().pct, stats: { ...st, date: undefined } })
+    .catch(e => console.info('Multivers Escape : fin refusée par l’API.', e.message));
   return p;
 }
 export function recommencer(urlHall){

@@ -94,10 +94,10 @@ final class UniversController extends Controller
         $univers = $this->universActif((string) $parametres['slug']);
         $this->exiger(['note']);
         if (!$parcours->aVisite((int) $univers->getId())) {
-            throw new HttpException(422, 'Tu ne peux noter que les univers visités pendant ton parcours (RG13).', ['champ' => 'univers']);
+            throw new HttpException(422, 'Tu ne peux noter que les univers visités pendant ton parcours.', ['champ' => 'univers']);
         }
         if (Avis::trouverPar(['parcours_id' => $parcours->getId(), 'univers_id' => $univers->getId()]) !== null) {
-            throw new HttpException(409, 'Tu as déjà noté cet univers pendant ce parcours (RG13).');
+            throw new HttpException(409, 'Tu as déjà noté cet univers pendant ce parcours.');
         }
         $avis = (new Avis())
             ->setParcoursId((int) $parcours->getId())

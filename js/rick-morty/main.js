@@ -1,4 +1,5 @@
 import * as THREE from 'three';
+import { appelApi, envoyer, renvoyerEnAttente } from '../commun/api.js';
 import { EffectComposer } from 'three/addons/postprocessing/EffectComposer.js';
 import { RenderPass } from 'three/addons/postprocessing/RenderPass.js';
 import { UnrealBloomPass } from 'three/addons/postprocessing/UnrealBloomPass.js';
@@ -80,14 +81,12 @@ const AMBS = { atelier: 'Lampes de l’atelier', secours: 'Éclairage de secours
 
 /* ---------- API (cahier des charges, partie 6) : appels AJAX si CONFIG.api, sinon local ---------- */
 const Api = {
-  async call(method, path, body){
-    const r = await fetch(CONFIG.api + path, { method, headers: { 'Content-Type': 'application/json', 'X-CSRF-Token': document.querySelector('meta[name=csrf]')?.content || '' }, credentials: 'include', body: body ? JSON.stringify(body) : undefined });
-    if (!r.ok) throw new Error('API ' + r.status); return r.status === 204 ? null : r.json();
-  },
+  // fetch en async/await, délai limité, code HTTP dans l'erreur ; les envois gardés partent d'abord (js/commun/api.js)
+  async call(method, path, body){ await renvoyerEnAttente(); return appelApi(method, path, body); },
   async scene(){ if (CONFIG.api) try { const sc = await Api.call('GET', `/univers/${SLUG}/scene?parcours=${encodeURIComponent(parcours.id)}`); return { points: DATA.points, anecdotes: sc.anecdotes }; } catch (e) { console.warn(e); } return { points: DATA.points, anecdotes: filtrerAnecdotes(DATA.anecdotes) }; },
-  async entrer(){ if (CONFIG.api) try { await Api.call('POST', `/parcours/${parcours.id}/univers`, { slug: SLUG, depuis: new URLSearchParams(location.search).get('retour') }); } catch (e) { console.warn(e); } },
-  async reaction(id, r){ if (CONFIG.api) try { await Api.call('POST', `/anecdotes/${id}/reaction`, { reaction: r }); } catch (e) { console.warn(e); } },
-  async avis(note, texte, pseudo){ if (CONFIG.api) return Api.call('POST', `/univers/${SLUG}/avis`, { note, texte, pseudo }); return { statut: 'en_attente' }; },
+  async entrer(){ if (CONFIG.api) try { await envoyer('POST', `/parcours/${parcours.id}/univers`, { slug: SLUG, depuis: new URLSearchParams(location.search).get('retour') }); } catch (e) { console.warn(e); } },
+  async reaction(id, r){ if (CONFIG.api) try { await envoyer('POST', `/anecdotes/${id}/reaction`, { reaction: r }); } catch (e) { console.warn(e); } },
+  async avis(note, texte, pseudo){ if (CONFIG.api) return envoyer('POST', `/univers/${SLUG}/avis`, { note, texte, pseudo }); return { statut: 'en_attente' }; },
   async listeAvis(){ if (CONFIG.api) try { return await Api.call('GET', `/univers/${SLUG}/avis`); } catch (e) { console.warn(e); } return []; },
   async suivant(){ if (CONFIG.api) try { return await Api.call('GET', `/parcours/${parcours.id}/suivant?depuis=${SLUG}`); } catch (e) { console.warn(e); } return calculerSuivants(parcours.mode === 'exploration' ? 2 : 1); }
 };
@@ -342,7 +341,7 @@ $('#avForm').addEventListener('submit', async e => {
   e.preventDefault();
   if (!note) { $('#avMsg').innerHTML = '<p class="msg warn">Choisis une note de 1 à 5 étoiles.</p>'; $('#stars button').focus(); return; }
   const texte = $('#avTxt').value.trim().slice(0, 500), pseudo = $('#avPseudo').value.trim().slice(0, 30);
-  try { await Api.avis(note, texte, pseudo); } catch (err) { $('#avMsg').innerHTML = '<p class="msg warn">Envoi impossible pour le moment, réessaie plus tard.</p>'; return; }
+  try { await Api.avis(note, texte, pseudo); } catch (err) { $('#avMsg').innerHTML = `<p class="msg warn">${err && err.statut >= 400 && err.statut < 500 ? esc(err.message) : 'Envoi impossible pour le moment, réessaie plus tard.'}</p>`; return; }
   parcours.avis[SLUG] = { note, texte, pseudo, statut: 'en_attente', date: Date.now() }; saveParcours();
   $('#avForm').querySelectorAll('textarea,input,button').forEach(x => { x.disabled = true; });
   $('#avMsg').innerHTML = '<p class="msg">Avis envoyé, visible après validation.</p>';

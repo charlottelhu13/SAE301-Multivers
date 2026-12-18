@@ -1,19 +1,15 @@
 /* API REST du cahier des charges (partie 6).
    Si CONFIG.api est renseigné, les appels partent vers le serveur PHP ; sinon tout est calculé en local
-   avec les mêmes règles de gestion, à partir de data/mario.json. */
+   avec les mêmes règles de gestion, à partir de data/mario.json. Si l'API ne répond pas, les lectures reprennent
+   les données locales et les envois sont gardés puis renvoyés plus tard (envoyer(), js/commun/api.js). */
 import { CONFIG } from '../config.js';
+import { appelApi, envoyer, renvoyerEnAttente } from '../../commun/api.js';
 import { DATA } from '../data.js';
 import { SLUG } from './state.js';
 import { parcours, uni } from './store.js';
 
-async function call(method, path, body){
-  const r = await fetch(CONFIG.api + path, {
-    method, credentials: 'include', body: body ? JSON.stringify(body) : undefined,
-    headers: { 'Content-Type': 'application/json', 'X-CSRF-Token': document.querySelector('meta[name=csrf]')?.content || '' }
-  });
-  if (!r.ok) throw new Error('API ' + r.status);
-  return r.status === 204 ? null : r.json();
-}
+// fetch en async/await, délai limité, code HTTP dans l'erreur ; les envois gardés partent d'abord (js/commun/api.js)
+async function call(method, path, body){ await renvoyerEnAttente(); return appelApi(method, path, body); }
 const tryApi = async (fn, fallback) => { if (CONFIG.api) { try { return await fn(); } catch (e) { console.warn(e); } } return fallback(); };
 
 /** RG09 + RG10 : anecdotes communes et conditionnelles (univers d'entrée), filtrées par densité, triées par priorité, 3 ou 5 au maximum */
@@ -38,11 +34,11 @@ export const Api = {
   scene: () => tryApi(() => call('GET', `/univers/${SLUG}/scene?parcours=${encodeURIComponent(parcours.id)}`).then(sc => ({ points: DATA.points, anecdotes: sc.anecdotes })),
     () => ({ points: DATA.points, anecdotes: filtrerAnecdotes(DATA.anecdotes) })),
   /** POST /parcours/{id}/univers */
-  entrer: () => tryApi(() => call('POST', `/parcours/${parcours.id}/univers`, { slug: SLUG, depuis: new URLSearchParams(location.search).get('retour') }), () => null),
+  entrer: () => tryApi(() => envoyer('POST', `/parcours/${parcours.id}/univers`, { slug: SLUG, depuis: new URLSearchParams(location.search).get('retour') }), () => null),
   /** POST /anecdotes/{id}/reaction */
-  reaction: (id, r) => tryApi(() => call('POST', `/anecdotes/${id}/reaction`, { reaction: r }), () => null),
+  reaction: (id, r) => tryApi(() => envoyer('POST', `/anecdotes/${id}/reaction`, { reaction: r }), () => null),
   /** POST /univers/{slug}/avis (RG11 à RG13 : une note par univers et par parcours, publiée après modération) */
-  avis: (note, texte, pseudo) => CONFIG.api ? call('POST', `/univers/${SLUG}/avis`, { note, texte, pseudo }) : Promise.resolve({ statut: 'en_attente' }),
+  avis: (note, texte, pseudo) => CONFIG.api ? envoyer('POST', `/univers/${SLUG}/avis`, { note, texte, pseudo }) : Promise.resolve({ statut: 'en_attente' }),
   listeAvis: () => tryApi(() => call('GET', `/univers/${SLUG}/avis`), () => []),
   /** GET /parcours/{id}/suivant */
   suivant: () => tryApi(() => call('GET', `/parcours/${parcours.id}/suivant?depuis=${SLUG}`), () => calculerSuivants(parcours.mode === 'exploration' ? 2 : 1))
