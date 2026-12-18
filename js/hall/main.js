@@ -13,7 +13,7 @@ import { RoundedBoxGeometry } from 'three/addons/geometries/RoundedBoxGeometry.j
 import { ImprovedNoise } from 'three/addons/math/ImprovedNoise.js';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { UNIVERS, CONFIG } from './config.js';
-import { loadParcours, saveParcours, entrerUnivers } from './parcours.js';
+import { loadParcours, saveParcours, entrerUnivers, creerParcoursApi } from './parcours.js';
 { const pc0 = loadParcours(); if (pc0 && pc0.courant !== 'hall') { pc0.courant = 'hall'; saveParcours(pc0); } } // le joueur est revenu sur l'île
 import { Sons } from '../commun/sons.js';
 import { rendreInventaire, ajouterObjet, possede, setOutil, compte, lire as lireInventaire } from '../commun/inventaire.js';
@@ -1862,6 +1862,8 @@ function startGame(){
   if (state !== 'intro') return;
   if (!mode || !densChoisie) { const h = $('#modeHint'); h.textContent = !mode ? 'Choisis d\u2019abord ton mode de voyage pour entrer dans le multivers.' : 'Choisis d\u2019abord combien d\u2019anecdotes tu veux.'; h.classList.add('warn'); document.querySelector(!mode ? '.mode[data-mode]' : '[data-dens-start]').focus(); return; }
   state = 'play'; camLerp = 0.7; document.body.classList.remove('intro'); $('#start').hidden = true; $('#c').focus();
+  // Nouveau parcours (pas un retour d'univers) : il est créé dans la base si l'API répond (RG01)
+  if (!loadParcours()) creerParcoursApi(mode, densite, { ambiance: ambKey, graphismes: quality, sons: !!store.sons, animations_reduites: !!store.reduce, camera_inversee: !!store.invert, contraste: !!store.contraste, langue: store.langue === 'en' ? 'en' : 'fr', skin: (({ corps, couleur, sac, chapeau }) => [corps, couleur, sac, chapeau].join('/'))(lireSkin()).slice(0, 40) });
   if (!store.vu) { setTimeout(() => toast('Approche-toi d’un portail et traverse-le pour choisir ton univers d’entrée.'), 1600); store.vu = 1; save(); }
 }
 function applyQuality(){

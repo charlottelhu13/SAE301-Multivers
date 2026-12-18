@@ -14,6 +14,7 @@ import { OBJETS, lire as lireInventaire } from './inventaire.js';
 import { lireStats } from './stats.js';
 import { choisirLangue, langueActive } from './langue.js';
 import { rendreMentions } from './mentions.js';
+import { apiDisponible, appelApi, idServeur } from './api.js';
 
 const $ = s => document.querySelector(s);
 const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
@@ -80,6 +81,15 @@ export function installerExtras(o){
   if (modele && modele.className) { const base = modele.className.split(/\s+/)[0]; S.btn = modele.className; S.x = base; S.big = S.ghost = base + ' big'; }
   const store = o.store, sauver = o.saveStore;
   const lireP = () => (o.parcours ? o.parcours() : null) || parcoursStocke();
+
+  /* Page d'univers : l'entrée est enregistrée dans le parcours de la base (POST /api/parcours/{id}/univers, RG02).
+     « retour » dans l'adresse = univers d'où l'on vient par l'objet-portail ; sans lui, on arrive du hall.
+     Revenir dans un univers déjà visité depuis l'île est permis : l'API l'accepte sans le compter. */
+  if (!hall && apiDisponible()) {
+    const p = lireP();
+    if (idServeur(p.id)) appelApi('POST', `/parcours/${p.id}/univers`, { slug, depuis: new URLSearchParams(location.search).get('retour') || null })
+      .catch(e => console.info('Multivers Escape : entrée non enregistrée dans la base.', e.message));
+  }
 
   /* langue (avant le reste : les textes ajoutés ensuite sont traduits au fil de l'eau) */
   if (store.langue === 'en') choisirLangue('en');

@@ -15,6 +15,9 @@ final class Response
         'X-Content-Type-Options' => 'nosniff',
     ];
 
+    /** Cookies à poser : nom => [valeur, durée en secondes (0 = supprimer), chemin, sécurisé]. */
+    private array $cookies = [];
+
     public function __construct(private int $statut = 200, private mixed $corps = null, array $entetes = [])
     {
         $this->entetes = array_merge($this->entetes, $entetes);
@@ -40,6 +43,21 @@ final class Response
     {
         $this->entetes[$nom] = $valeur;
         return $this;
+    }
+
+    /**
+     * Pose un cookie HttpOnly (illisible par JavaScript) et SameSite=Lax (pas envoyé par les autres sites).
+     * Durée 0 : supprime le cookie.
+     */
+    public function avecCookie(string $nom, string $valeur, int $duree, string $chemin = '/', bool $securise = false): self
+    {
+        $this->cookies[$nom] = ['valeur' => $valeur, 'duree' => $duree, 'chemin' => $chemin, 'securise' => $securise];
+        return $this;
+    }
+
+    public function getCookies(): array
+    {
+        return $this->cookies;
     }
 
     public function getStatut(): int
@@ -71,6 +89,15 @@ final class Response
     {
         $json = $this->versJson();
         http_response_code($this->statut);
+        foreach ($this->cookies as $nom => $c) {
+            setcookie($nom, $c['duree'] > 0 ? $c['valeur'] : '', [
+                'expires'  => $c['duree'] > 0 ? time() + $c['duree'] : time() - 3600,
+                'path'     => $c['chemin'],
+                'secure'   => $c['securise'],
+                'httponly' => true,
+                'samesite' => 'Lax',
+            ]);
+        }
         foreach ($this->entetes as $nom => $valeur) {
             header($nom . ': ' . $valeur);
         }

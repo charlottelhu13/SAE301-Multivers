@@ -293,12 +293,7 @@ Le bouton *Terminer le parcours* (colonne de droite ou Réglages) demande une co
 
 La fenêtre de fin et la carte affichent aussi la **progression finale en %** : le même calcul que la barre du hall (tout le multivers : anecdotes, objets-portails, objets à collectionner et défis de chaque univers ; 100 % = parcours « platine »), avec `toutLeMultivers()` de `js/commun/extras.js`.
 
-Avec l'API (`api` dans `js/hall/config.js` et `js/minecraft/config.js`) :
-
-| Appel | Contenu |
-|---|---|
-| `POST /parcours/{id}/terminer` | `{ profil, stats }` : à enregistrer dans `parcours.statut`, `date_fin` et `profil_resultat` |
-| `GET /stats/entrees` | `{ total, parUnivers: { minecraft: 12, … } }` : affiche « x % des visiteurs sont entrés comme toi par … » sur la carte |
+Quand l'API PHP répond (voir « API du parcours ») : `POST /api/parcours/{id}/fin` clôt le parcours dans la base (statut `termine`, date de fin, profil, statistiques, progression) et `GET /api/stats/entrees` donne la phrase « x % des visiteurs sont entrés comme toi par … » en bas de la carte.
 
 ## Base de données
 
@@ -349,11 +344,14 @@ app/                     Code du back-end, jamais lu directement par le navigate
 │   ├── HttpException.php    Erreur avec son code HTTP (404, 422…)
 │   └── DonneeInvalide.php   Valeur refusée par un modèle (renvoyée en 422 avec le nom du champ)
 ├── models/              Les modèles du MVC : une classe par table (13), propriétés, getters, setters, relations
-├── controllers/         Les contrôleurs du MVC : Controller.php (classe mère), EtatController.php (route technique)
+├── controllers/         Les contrôleurs du MVC : Controller.php (classe mère), EtatController (route technique),
+│                        ParcoursController (parcours anonyme), StatsController (statistiques publiques)
 ├── routes/api.php       La liste des routes de l'API
-├── services/            À venir : MoteurAiguillage (RG05 à RG07) et ProfilMultivers (carte de fin)
+├── services/            MoteurAiguillage (univers suivant, RG05 à RG07) et ProfilMultivers (carte de fin)
 └── views/               À venir : les pages du back-office
-tests/test-back-end.php  78 tests : singleton, modèles comparés à la vraie base, routeur
+tests/test-back-end.php     78 tests : singleton, modèles comparés à la vraie base, routeur
+tests/test-api-parcours.php 45 tests des routes du parcours (cookie, RG02 à RG08, fin, expiration)
+tests/api-parcours.http     Exemples de requêtes à lancer dans VS Code (extension REST Client)
 ```
 
 **Le chemin d'une requête** : `GET /api/etat` → `api/.htaccess` → `api/index.php` → `Router` trouve la route dans `app/routes/api.php` → `EtatController::afficher()` → modèles ou `Database` → `Response` en JSON. C'est le MVC : le modèle parle à la base, le contrôleur décide, et la vue est le JSON (puis les pages HTML du back-office dans `app/views/`).
@@ -380,7 +378,7 @@ Le Google Doc (choix techniques) prévoit : `index.php` (pages), `api/index.php`
 |---|---|---|
 | `app/core/Database.php` | connexion à la base en singleton | POO niveau 4 : « classes pour la connexion à la base de données + patron de conception singleton » |
 | `app/models/` | une classe par table, avec attributs et méthodes | POO niveau 3 : toutes les classes du diagramme UML implémentées |
-| `app/services/` | MoteurAiguillage, ProfilMultivers (à venir) | les deux classes de l'UML qui ne sont pas des tables |
+| `app/services/` | MoteurAiguillage, ProfilMultivers | les deux classes de l'UML qui ne sont pas des tables |
 | `api/` + `app/controllers/` + `app/routes/` | API REST en JSON | API et AJAX : le jeu chargera ses données de façon asynchrone |
 | `admin/` (à venir) | back-office : CRUD, modération, tableau de bord | administration des données niveau 3 (ajout, suppression, mise à jour et API) |
 | `sql/` | les 13 tables et les données de test | base de données niveau 3 |
@@ -388,6 +386,49 @@ Le Google Doc (choix techniques) prévoit : `index.php` (pages), `api/index.php`
 | `docs/` (à venir) | `prompts.md` | « tous les prompts utilisés doivent être sauvegardés » |
 
 Le syllabus demande aussi que le dossier SITE garde une organisation claire et contienne le dossier `.git`. Différence avec le Google Doc : le jeu est encore à la racine du projet, pas dans `public/`. Il n'a pas été déplacé pour ne pas casser les chemins du jeu ni les branches en cours. Avant le rendu, soit on le déplace dans `public/`, soit on corrige la ligne du Google Doc.
+
+## API du parcours
+
+Le parcours anonyme est enregistré dans la base dès que l'API répond. Il n'y a pas de compte : le visiteur est reconnu grâce au jeton du cookie `multivers_parcours` (RG01). Réponses en JSON ; erreurs au format `{ "erreur": { "code": 422, "message": "…", "champ": "mode" } }`.
+
+| Route | Rôle | Réponse |
+|---|---|---|
+| `POST /api/parcours` | clic sur « Jouer » : `{ "mode": "guide" \| "exploration", "densite": "essentiel" \| "riche", "preferences": { … } }` | 201, `{ "parcours": { … } }`, cookie posé |
+| `GET /api/parcours/{id}` | reprendre le parcours (F9) | 200, parcours, univers d'entrée, visites, objets |
+| `PATCH /api/parcours/{id}` | changer `mode`, `densite`, `progression` ou `preferences` | 200 |
+| `POST /api/parcours/{id}/univers` | entrer dans un univers : `{ "slug": "mario", "depuis": "minecraft" }` | 201 (compte), 200 (déjà visité : ne compte pas) |
+| `GET /api/parcours/{id}/suivant` | objet-portail : `?depuis=slug` facultatif (sinon le dernier univers du parcours) | 200, `[ { slug, nom, couleur, objet, score, calcul, detail } ]` : 1 en mode guidé, 2 en exploration, `[]` si tout est visité |
+| `POST /api/parcours/{id}/fin` | « Terminer le parcours » : `{ "progression": 35, "stats": { … } }` (facultatifs) | 200, carte de fin : profil, trait dominant, comparaison, visites ; cookie supprimé |
+| `GET /api/stats/entrees` | part des visiteurs par univers d'entrée (publique, anonyme) | 200, `{ "total": 12, "parUnivers": { "mario": 4, … } }` |
+
+**Cookie (RG01)** : jeton de 64 caractères tiré au hasard (`random_bytes`), HttpOnly (illisible par le JavaScript), SameSite=Lax, Secure en HTTPS, limité au dossier `api/`. Il dure 30 minutes et repart à 30 minutes à chaque appel, comme l'expiration du parcours ; il est supprimé à la fin du parcours. Le jeton n'apparaît jamais dans les réponses JSON. Sans cookie : 401 ; cookie d'un autre parcours : 403 ; parcours inexistant : 404.
+
+**Fin du parcours (RG03)** : par le bouton (`/fin`), ou après 30 minutes sans activité : le parcours passe alors en `expire` (date de fin = dernière activité) dès qu'on y touche, et `Parcours::expirerInactifs()` clôt d'un coup les parcours abandonnés à chaque nouveau parcours. Un parcours terminé ou expiré ne se modifie plus (409) ; sa carte de fin reste disponible. Un nouveau « Jouer » dans le même navigateur clôt l'ancien parcours.
+
+**Univers suivant (RG04 à RG08)**, dans `app/services/MoteurAiguillage.php`. Le lien A → B part de l'univers A où le visiteur a trouvé l'objet-portail (comme dans le jeu) :
+
+score(A → B) = poids_admin × 0,3 + taux_transition × 0,4 + note × 0,3
+
+- `poids_admin` : réglé dans le back-office (0 à 1) ;
+- `taux_transition` : passages de A vers B ÷ tous les départs de A (colonne `univers_precedent_id` de `parcours_univers`) ;
+- `note` : moyenne des notes de B (avis non refusés) des visiteurs arrivés dans B depuis A, ramenée de 1-5 à 0-1 (0,5 sans avis) ;
+- sous 20 passages A → B, seul le poids admin compte : au début, tout le monde a la même proposition.
+
+Univers déjà visités exclus (RG04), univers et liens inactifs aussi (RG08). Mode guidé : le meilleur (RG06) ; exploration : les deux meilleurs (RG07). Exemple vérifié par les tests : après 45 parcours partis de Minecraft, 24 vers Rick & Morty notés 5/5 et 21 vers les Backrooms notés 1/5, Rick & Morty passe à 0,6783 et les Backrooms tombent de 0,9 à 0,4567.
+
+**Côté jeu** (`js/commun/api.js`) : « Jouer » crée le parcours (`js/hall/parcours.js`), chaque page d'univers enregistre son entrée (`js/commun/extras.js`, avec l'univers d'où l'on vient par l'objet-portail), « Terminer le parcours » le clôt et la carte affiche la comparaison (`js/commun/recap.js`). Sans serveur PHP (Live Server, double-clic), les appels échouent sans bruit et le jeu reste local, comme avant. Le calcul de l'univers suivant reste local dans chaque univers tant que leur `api` vaut `null` dans leur `config.js` ; leur client appelle déjà `GET /parcours/{id}/suivant` et attend ce format de réponse.
+
+**Tester** :
+- `php tests/test-api-parcours.php` : 45 tests (la base n'est pas modifiée) ;
+- `tests/api-parcours.http` : les mêmes appels à la main dans VS Code (extension REST Client) ;
+- en ligne de commande, avec un fichier de cookies (`-c` l'écrit, `-b` le renvoie) :
+
+```
+curl -i -c cookies.txt -X POST http://localhost/<dossier>/api/parcours -H "Content-Type: application/json" -d "{\"mode\":\"guide\",\"densite\":\"essentiel\"}"
+curl -b cookies.txt -X POST http://localhost/<dossier>/api/parcours/1/univers -H "Content-Type: application/json" -d "{\"slug\":\"mario\"}"
+curl -b cookies.txt http://localhost/<dossier>/api/parcours/1/suivant
+curl -b cookies.txt -X POST http://localhost/<dossier>/api/parcours/1/fin -H "Content-Type: application/json" -d "{\"progression\":35}"
+```
 
 ## Brancher un nouvel univers
 

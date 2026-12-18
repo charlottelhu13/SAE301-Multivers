@@ -20,6 +20,8 @@ final class Request
         private string $corpsBrut = '',
         private array $cookies = [],
         private string $ip = '',
+        private string $base = '/api',
+        private bool $https = false,
     ) {
         $this->methode = strtoupper($methode);
         $this->chemin = '/' . trim($chemin, '/');
@@ -64,6 +66,7 @@ final class Request
 
         $query = $_GET;
         unset($query['route']);
+        $https = (!empty($_SERVER['HTTPS']) && $_SERVER['HTTPS'] !== 'off') || strtolower($_SERVER['HTTP_X_FORWARDED_PROTO'] ?? '') === 'https';
 
         return new self(
             $_SERVER['REQUEST_METHOD'] ?? 'GET',
@@ -73,6 +76,8 @@ final class Request
             (string) file_get_contents('php://input'),
             $_COOKIE,
             $_SERVER['REMOTE_ADDR'] ?? '',
+            $dossier === '' ? '/' : $dossier,
+            $https,
         );
     }
 
@@ -107,12 +112,26 @@ final class Request
         return $this->ip;
     }
 
+    /** Dossier de l'API dans l'adresse (ex. /sae301/api) : chemin du cookie de session. */
+    public function getBase(): string
+    {
+        return $this->base;
+    }
+
+    public function estHttps(): bool
+    {
+        return $this->https;
+    }
+
     /** Le corps JSON décodé (tableau vide s'il n'y en a pas). Un JSON mal formé donne une erreur 400. */
     public function getCorps(): array
     {
         if ($this->corps === null) {
             if (trim($this->corpsBrut) === '') {
                 $this->corps = [];
+            } elseif (!str_contains(strtolower((string) $this->getEntete('Content-Type')), 'application/json')) {
+                // Un formulaire d'un autre site ne peut pas envoyer de JSON : exiger ce type protège aussi contre le CSRF.
+                throw new HttpException(400, 'Corps attendu en JSON (en-tête Content-Type: application/json).');
             } else {
                 try {
                     $donnees = json_decode($this->corpsBrut, true, 64, JSON_THROW_ON_ERROR);
