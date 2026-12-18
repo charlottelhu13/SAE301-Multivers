@@ -1,5 +1,5 @@
 -- Données de test : univers Rick & Morty (SAÉ 301 Multivers Escape)
--- Généré par generer-sql.mjs à partir de data/rick-morty.json. À importer après 01-structure.sql et 02-donnees-communes.sql.
+-- Généré par outils/generer-sql.mjs à partir de data/rick-morty.json. À importer après 01-structure.sql et 02-donnees-communes.sql.
 -- Une scène, trois lieux reliés par la soucoupe : le garage flottant (autour de x = 0), la dimension 35-C (autour de x = 600) et, en mode « Beaucoup d’anecdotes », le Point privé (autour de x = -600). Garage, cockpit, 35-C et Point privé comptent pour une seule visite.
 -- pos_x = x et pos_y = z dans le monde 3D, en mètres. Les points de la batterie et de l’autoradio suivent la soucoupe : leur position est celle de l’allée.
 

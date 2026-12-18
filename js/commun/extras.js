@@ -3,6 +3,7 @@
    - barre de progression de 0 à 100 % (univers : tout ce qu'il y a à faire ici ; hall : tout le multivers)
    - réglages en quatre pages : Réglages · Progression (liste de tout ce qu'il y a à faire et à récolter)
      · Anecdotes (toutes les anecdotes du site, floutées jusqu'à confirmation) · Mentions légales (js/commun/mentions.js)
+     · Connexion (accès à l'espace administrateur, js/commun/connexion-admin.js)
    - option « Contraste élevé » (textes et boutons très lisibles, classe contraste sur body, styles dans css/commun.css)
    - langue : français ou anglais (js/commun/langue.js)
    - touches affichées : clavier dès qu'on joue au clavier, manette dès qu'on touche la manette
@@ -14,6 +15,7 @@ import { OBJETS, lire as lireInventaire } from './inventaire.js';
 import { lireStats } from './stats.js';
 import { choisirLangue, langueActive } from './langue.js';
 import { rendreMentions } from './mentions.js';
+import { rendreConnexion } from './connexion-admin.js';
 import { apiDisponible, envoyer, idServeur, renvoyerEnAttente } from './api.js';
 
 const $ = s => document.querySelector(s);
@@ -143,23 +145,23 @@ export function installerExtras(o){
   }
   function ouvrirIle(){ o.ouvrir('#wIle'); }
 
-  /* réglages en quatre pages : Réglages · Progression · Anecdotes · Mentions légales */
+  /* réglages en cinq pages : Réglages · Progression · Anecdotes · Mentions légales · Connexion (espace admin) */
   const box = hall ? $('#settings') : $('#wSet .panel');
   let montrerPage = () => {};
   if (box) {
     const h2 = box.querySelector('h2'), fermer = box.querySelector(':scope > .x'), fermerBas = box.querySelector('#setClose');
-    const pR = document.createElement('div'), pP = document.createElement('div'), pA = document.createElement('div'), pM = document.createElement('div');
+    const pR = document.createElement('div'), pP = document.createElement('div'), pA = document.createElement('div'), pM = document.createElement('div'), pC = document.createElement('div');
     [...box.children].forEach(c => { if (c !== h2 && c !== fermer && c !== fermerBas) pR.append(c); });
     const tabs = document.createElement('div'); tabs.className = 'onglets'; tabs.setAttribute('role', 'tablist'); tabs.setAttribute('aria-label', 'Pages des réglages');
-    const NOMS_P = ['Réglages', 'Progression', 'Anecdotes', 'Mentions légales'], pages = [pR, pP, pA, pM], N = pages.length;
-    pages.forEach((pg, i) => { pg.id = 'page' + 'RPAM'[i]; pg.className = 'onglet-page'; pg.setAttribute('role', 'tabpanel'); pg.setAttribute('aria-labelledby', 'ong' + 'RPAM'[i]); pg.hidden = i > 0; pg.tabIndex = -1;
-      const t = document.createElement('button'); t.type = 'button'; t.id = 'ong' + 'RPAM'[i]; t.className = 'onglet'; t.setAttribute('role', 'tab'); t.setAttribute('aria-controls', pg.id); t.setAttribute('aria-selected', String(i === 0)); t.tabIndex = i ? -1 : 0; t.textContent = NOMS_P[i];
+    const NOMS_P = ['Réglages', 'Progression', 'Anecdotes', 'Mentions légales', 'Connexion'], pages = [pR, pP, pA, pM, pC], N = pages.length;
+    pages.forEach((pg, i) => { pg.id = 'page' + 'RPAMC'[i]; pg.className = 'onglet-page'; pg.setAttribute('role', 'tabpanel'); pg.setAttribute('aria-labelledby', 'ong' + 'RPAMC'[i]); pg.hidden = i > 0; pg.tabIndex = -1;
+      const t = document.createElement('button'); t.type = 'button'; t.id = 'ong' + 'RPAMC'[i]; t.className = 'onglet'; t.setAttribute('role', 'tab'); t.setAttribute('aria-controls', pg.id); t.setAttribute('aria-selected', String(i === 0)); t.tabIndex = i ? -1 : 0; t.textContent = NOMS_P[i];
       t.addEventListener('click', () => montrerPage(i)); tabs.append(t); });
     tabs.addEventListener('keydown', e => { const i = pages.findIndex(p => !p.hidden), k = { ArrowRight: 1, ArrowLeft: -1, ArrowDown: 0, ArrowUp: 0 }[e.key];
       if (k) { montrerPage((i + k + N) % N, true); e.preventDefault(); e.stopPropagation(); } else if (e.key === 'Home' || e.key === 'End') { montrerPage(e.key === 'Home' ? 0 : N - 1, true); e.preventDefault(); e.stopPropagation(); } });
-    h2.after(tabs); tabs.after(pR, pP, pA, pM); if (fermerBas) box.append(fermerBas);
+    h2.after(tabs); tabs.after(pR, pP, pA, pM, pC); if (fermerBas) box.append(fermerBas);
     montrerPage = (i, focus) => { pages.forEach((pg, k) => { pg.hidden = k !== i; const t = tabs.children[k]; t.setAttribute('aria-selected', String(k === i)); t.tabIndex = k === i ? 0 : -1; });
-      if (i === 1) rendreProgression(pP); if (i === 2) rendreAnecdotes(pA); if (i === 3) rendreMentions(pM); if (focus) tabs.children[i].focus(); };
+      if (i === 1) rendreProgression(pP); if (i === 2) rendreAnecdotes(pA); if (i === 3) rendreMentions(pM); if (i === 4) rendreConnexion(pC, S); if (focus) tabs.children[i].focus(); };
     // langue, en tête des réglages
     const lg = document.createElement('div'); lg.className = S.row + ' langue'; lg.setAttribute('role', 'group'); lg.setAttribute('aria-label', 'Langue · Language');
     lg.innerHTML = `<span>Langue · Language</span><button type="button" class="${S.btn}" data-langue="fr" lang="fr" aria-pressed="true">Français</button><button type="button" class="${S.btn}" data-langue="en" lang="en" aria-pressed="false">English</button>`;

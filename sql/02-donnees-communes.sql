@@ -1,5 +1,5 @@
 -- Données de test communes (SAÉ 301 Multivers Escape) : univers, objets à collectionner, admin de test
--- Généré par generer-sql.mjs à partir de js/hall/config.js et js/commun/inventaire.js. À importer après 01-structure.sql.
+-- Généré par outils/generer-sql.mjs à partir de js/hall/config.js et js/commun/inventaire.js. À importer après 01-structure.sql.
 
 SET NAMES utf8mb4;
 

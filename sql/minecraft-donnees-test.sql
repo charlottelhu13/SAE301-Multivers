@@ -1,5 +1,5 @@
 -- Données de test : univers Minecraft (SAÉ 301 Multivers Escape)
--- Généré par generer-sql.mjs à partir de data/minecraft.json. À importer après 01-structure.sql et 02-donnees-communes.sql.
+-- Généré par outils/generer-sql.mjs à partir de data/minecraft.json. À importer après 01-structure.sql et 02-donnees-communes.sql.
 -- Deux scènes : le monde en blocs et le Nether (on passe de l’une à l’autre par le portail d’obsidienne).
 -- pos_x = x et pos_y = z dans le monde 3D (le site calcule la hauteur du sol).
 

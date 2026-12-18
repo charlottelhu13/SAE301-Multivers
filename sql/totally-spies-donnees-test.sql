@@ -1,5 +1,5 @@
 -- Données de test : univers Totally Spies (SAÉ 301 Multivers Escape)
--- Généré par generer-sql.mjs à partir de data/totally-spies.json. À importer après 01-structure.sql et 02-donnees-communes.sql.
+-- Généré par outils/generer-sql.mjs à partir de data/totally-spies.json. À importer après 01-structure.sql et 02-donnees-communes.sql.
 -- Une scène : la ville ensoleillée (campus, avenue, centre commercial, plage) ; le QG secret est sous le campus et la tour du repaire sur une île au large.
 -- pos_x = x et pos_y = z dans le monde 3D, en mètres. Le point de l’objet-portail est dans le QG, 40 m sous le campus.
 

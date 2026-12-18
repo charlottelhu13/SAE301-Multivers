@@ -11,8 +11,8 @@ return [
         'debug' => true,                 // en local seulement, jamais sur l'hébergement
     ],
     'db' => [
-        'hote'         => 'localhost',   // WAMP, MAMP, XAMPP : localhost ; alwaysdata : mysql-<compte>.alwaysdata.net
-        'port'         => 3306,          // MAMP : souvent 8889
+        'hote'         => 'localhost',   // WAMP, XAMPP : localhost ; MAMP (Mac) : 127.0.0.1 ; alwaysdata : mysql-<compte>.alwaysdata.net
+        'port'         => 3306,          // MAMP : 8889
         'nom'          => 'multivers_escape',
         'utilisateur'  => 'root',
         'mot_de_passe' => '',            // MAMP : 'root'

@@ -8,8 +8,8 @@ use App\Core\Request;
 use App\Core\Response;
 
 /**
- * Classe mère des contrôleurs. Un contrôleur reçoit la requête, appelle les modèles (et plus tard les services),
- * puis renvoie une réponse JSON. Il ne contient pas de SQL : le SQL est dans les modèles.
+ * Classe mère des contrôleurs. Un contrôleur reçoit la requête, appelle les modèles et les services,
+ * puis renvoie une réponse JSON. Il ne contient pas de SQL : le SQL est dans les modèles et les services.
  */
 abstract class Controller
 {

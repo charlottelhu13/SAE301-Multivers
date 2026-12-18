@@ -14,15 +14,21 @@ multivers-escape/
 │   ├── backrooms.html
 │   ├── totally-spies.html
 │   └── rick-morty.html
-├── build-univers.mjs           Regénère les versions tout-en-un (*.bundle.js) avec esbuild
-├── generer-site.mjs            Regénère js/commun/site.js (univers, anecdotes, lunes) à partir de data/*.json
-├── generer-langue.mjs          Regénère js/commun/langue-en.js (traduction anglaise) à partir de data/en/
-├── generer-sql.mjs             Regénère les données de test SQL (sql/) à partir de data/*.json, du hall et de l'inventaire
+├── admin/index.php             Espace administrateur (back-office) : connexion, tableau de bord, CRUD, modération
 ├── api/                        Point d'entrée de l'API REST (voir « Back-end PHP »)
-├── app/                        Back-end PHP en MVC : config, core, models, controllers, routes (interdit au navigateur)
-├── tests/                      Tests du back-end (php tests/test-back-end.php)
+├── app/                        Back-end PHP en MVC : config, core, models, controllers, services, routes, views (interdit au navigateur)
+├── outils/                     Scripts qui regénèrent des fichiers (npm run …, voir « Regénérer les fichiers ») ; interdit au navigateur
+│   ├── generer-site.mjs        js/commun/site.js (univers, anecdotes, lunes) à partir de data/*.json
+│   ├── generer-langue.mjs      js/commun/langue-en.js (traduction anglaise) à partir de data/en/
+│   ├── generer-sql.mjs         Données de test SQL (sql/) à partir de data/*.json, du hall et de l'inventaire
+│   ├── build-univers.mjs       Versions tout-en-un des univers (js/bundles/) avec esbuild
+│   └── mot-de-passe-admin.php  Changer le mot de passe d'un admin, ou créer un compte (en ligne de commande)
+├── tests/                      Tests du back-end et du back-office (php tests/…)
+├── package.json                Les commandes npm run … et les outils de construction (esbuild, three)
+├── .gitignore, .gitattributes  Fichiers jamais envoyés sur GitHub ; fins de ligne identiques sur Mac et Windows
 ├── css/
 │   ├── hall.css                Interface du hall : chargement, HUD, questionnaire, réglages
+│   ├── admin.css               Espace admin, dans le style du hall (ciel, panneaux de verre, Fredoka, boutons blancs)
 │   ├── minecraft.css           Interface Minecraft : HUD pixel, anecdotes, objet-portail, avis
 │   ├── mario.css               Interface Mario : compteurs, lunes, pouvoirs, commandes tactiles
 │   ├── stranger-things.css     Interface Stranger Things : dossiers tapés à la machine, chrono du Hawkins normal
@@ -31,7 +37,9 @@ multivers-escape/
 │   └── rick-morty.css          Interface Rick & Morty : panneaux bleu nuit à liseré citron vert, titres manuscrits, barre du cockpit, mini-jeu des molettes
 ├── js/
 │   ├── commun/                 Partagé par toutes les pages
-│   │   ├── extras.js           Bouton île, barre de progression, pages Progression, Anecdotes et Mentions légales des réglages, contraste élevé, langue, touches clavier/manette
+│   │   ├── extras.js           Bouton île, barre de progression, pages Progression, Anecdotes, Mentions légales et Connexion des réglages, contraste élevé, langue, touches clavier/manette
+│   │   ├── api.js              Lien entre le jeu et l'API (fetch en async/await, envois gardés si l'API ne répond pas)
+│   │   ├── connexion-admin.js  Onglet Connexion des réglages : accès à l'espace admin
 │   │   ├── mentions.js         Texte des mentions légales (éditeur, œuvres et ayants droit, polices, cookie de session, données personnelles)
 │   │   ├── langue.js           Traduction de l'interface en anglais (dictionnaire + motifs, textes ajoutés traduits à la volée)
 │   │   ├── langue-en.js        Dictionnaire français → anglais (généré)
@@ -45,6 +53,15 @@ multivers-escape/
 │   │   ├── skins.js            Skin : options (couleur, corps, sac, chapeau), sauvegarde, panneau
 │   │   ├── sons.js             Bruitages synthétisés (Web Audio) : animaux, portail, pêche
 │   │   └── stats.js            Compteurs du parcours (distance, sauts, pêche, minerais, voyages dans le Nether)
+│   ├── admin/                  Back-office : fetch en async/await + gabarits <template> de app/views/admin/gabarits/ (AJAX niveau 3)
+│   │   ├── back-office.js      Onglets, durée de session, déconnexion
+│   │   ├── api.js              Appels à /api/admin/… avec le jeton CSRF
+│   │   ├── gabarits.js         Copie un <template> et le remplit avec le JSON (textContent : pas d'injection)
+│   │   ├── tableau-de-bord.js  Tuiles, graphiques en barres, tableaux
+│   │   ├── crud.js             Univers, scènes, points, anecdotes, liens : liste, filtre, recherche, formulaires
+│   │   ├── avis.js             Modération des avis
+│   │   ├── options.js, ui.js   Listes déroulantes ; annonces, fenêtres, formulaires, infobulles
+│   │   └── connexion.js        Page de connexion
 │   ├── hall/
 │   │   ├── config.js           Liste des univers et redirections
 │   │   ├── parcours.js         Parcours anonyme (RG01 à RG03, localStorage)
@@ -102,11 +119,8 @@ multivers-escape/
 │   ├── autoradio.js            Autoradio du cockpit : 13 crans, profil de statique propre au parcours, deux pistes audio mélangées
 │   ├── sons.js                 Bruitages synthétisés (néons, vide, réacteur, portail, molettes, bottes, miaulements, vent)
 │   └── main.js                 Joueur, caméra, cockpit à la première personne, voyage (35-C ou Point privé), mini-jeu de la batterie, autoradio, console Destinations, bottes et falaise, guide, anecdotes, objet-portail, interface
-├── js/mario.bundle.js          Version tout-en-un générée (ouverture de univers/mario.html par double-clic)
-├── js/stranger-things.bundle.js  Idem pour univers/stranger-things.html
-├── js/backrooms.bundle.js     Idem pour univers/backrooms.html
-├── js/totally-spies.bundle.js  Idem pour univers/totally-spies.html
-├── js/rick-morty.bundle.js     Idem pour univers/rick-morty.html
+├── js/bundles/                 Versions tout-en-un générées (npm run bundles) : mario, stranger-things, backrooms, totally-spies,
+│                               rick-morty .bundle.js, chargées quand un univers est ouvert par double-clic
 ├── data/
 │   ├── minecraft.json          Anecdotes, points d'intérêt, liens, objets, sources
 │   ├── mario.json              Anecdotes, lunes, pouvoirs, liens et objets de Mario
@@ -138,9 +152,20 @@ Les scripts sont des modules JavaScript (`type="module"`). Le navigateur refuse 
 
 Les pages des univers sont dans `univers/` : leurs liens vers `css/`, `js/`, `audio/` et le hall commencent donc par `../`, et le hall les ouvre avec `univers/<univers>.html` (`pages` de `js/hall/config.js`). Entre deux univers, les liens restent `mario.html`, `backrooms.html`… (même dossier).
 
-Il faut une connexion Internet : Three.js et les polices sont chargés depuis un CDN. Mario, Stranger Things, Backrooms, Totally Spies et Rick & Morty ont en plus une version tout-en-un (`js/mario.bundle.js`, `js/stranger-things.bundle.js`, `js/backrooms.bundle.js`, `js/totally-spies.bundle.js`, `js/rick-morty.bundle.js`) qui se charge toute seule quand la page est ouverte par double-clic.
+Il faut une connexion Internet : Three.js et les polices sont chargés depuis un CDN. Mario, Stranger Things, Backrooms, Totally Spies et Rick & Morty ont en plus une version tout-en-un (`js/bundles/<univers>.bundle.js`) qui se charge toute seule quand la page est ouverte par double-clic.
 
-Après une modification de `data/*.json` ou de `data/en/`, lancer d'abord `node generer-site.mjs` puis `node generer-langue.mjs`, et `node generer-sql.mjs` pour la base. Pour regénérer les versions tout-en-un après une modification du code : `npm install esbuild three@0.170.0` une fois dans le dossier, puis `node build-univers.mjs . mario mario data.js`, `node build-univers.mjs . stranger-things stranger-things donnees.js` et `node build-univers.mjs . backrooms backrooms donnees.js` et `node build-univers.mjs . totally-spies totally-spies donnees.js` et `node build-univers.mjs . rick-morty rick-morty donnees.js`.
+### Regénérer les fichiers
+
+Certains fichiers sont fabriqués à partir d'autres : on ne les modifie pas à la main. Il faut [Node.js](https://nodejs.org) (version 18 ou plus) ; une seule fois dans le dossier du site : `npm install` (installe esbuild et three dans `node_modules/`, ignoré par Git). Les commandes marchent pareil sur Mac, Windows et Linux, depuis la racine du site :
+
+| Commande | Quand | Ce qu'elle refait |
+|---|---|---|
+| `npm run site` | après une modification de `data/*.json` | `js/commun/site.js` (outils/generer-site.mjs) |
+| `npm run langue` | après une modification de `data/en/` ou d'un texte traduit | `js/commun/langue-en.js` (outils/generer-langue.mjs) |
+| `npm run sql` | après une modification de `data/*.json` | le dossier `sql/` sauf `01-structure.sql` (outils/generer-sql.mjs) |
+| `npm run bundles` | après une modification du code d'un univers ou de `js/commun/` | `js/bundles/*.bundle.js` (outils/build-univers.mjs) ; un seul : `node outils/build-univers.mjs mario` |
+| `npm run donnees` | les trois premières d'un coup | |
+| `npm run tout` | tout, avant un rendu | |
 
 ## Où modifier quoi
 
@@ -149,22 +174,22 @@ Après une modification de `data/*.json` ou de `data/en/`, lancer d'abord `node 
 | Ajouter la page d'un univers terminé | `pages` dans `js/hall/config.js` et dans le `config.js` de chaque univers (Minecraft, Mario, Stranger Things, Backrooms, Totally Spies) |
 | Rediriger les portails vers les pages PHP | `redirection` et `url` dans `js/hall/config.js` |
 | Brancher l'API REST du cahier des charges | `api` dans `js/hall/config.js` et dans le `config.js` de chaque univers (ex. `'/api'`) |
-| Modifier les anecdotes de Stranger Things | `data/stranger-things.json`, puis `node generer-sql.mjs` pour la base |
+| Modifier les anecdotes de Stranger Things | `data/stranger-things.json`, puis `npm run sql` pour la base |
 | Durée du Hawkins normal après une gaufre | `normal` dans `js/stranger-things/config.js` |
-| Modifier les anecdotes Minecraft | `data/minecraft.json`, puis `node generer-sql.mjs` pour la base |
-| Modifier les anecdotes des Backrooms | `data/backrooms.json`, puis `node generer-sql.mjs` pour la base |
+| Modifier les anecdotes Minecraft | `data/minecraft.json`, puis `npm run sql` pour la base |
+| Modifier les anecdotes des Backrooms | `data/backrooms.json`, puis `npm run sql` pour la base |
 | Temps dans le noir avant les pas, coupure de courant (Backrooms) | `noir.pas` et `noir.cycle` dans `js/backrooms/config.js` |
 | Vitesse, vue et ouïe de l'entité (Backrooms) | `ENTITE` en haut de `js/backrooms/entite.js` |
 | Plan du niveau 0, zone sans lumière, murs | `creerNiveau()` et `ZONE_NOIRE` dans `js/backrooms/niveau.js` |
 | Textures des Backrooms (papier peint, moquette, plafond) | `js/backrooms/textures.js` |
-| Modifier les anecdotes de Totally Spies | `data/totally-spies.json`, puis `node generer-sql.mjs` pour la base |
+| Modifier les anecdotes de Totally Spies | `data/totally-spies.json`, puis `npm run sql` pour la base |
 | Combos, dégâts et portée des coups (Totally Spies) | `COMBOS` et `BASE` en haut de `js/totally-spies/combat.js` |
 | Gadgets : nom, description, temps de recharge | `GADGETS` dans `js/totally-spies/gadgets.js` |
 | Dialogues des personnages, sbires de la mission | `PERSOS()` et la partie « mission » de `js/totally-spies/main.js` ; positions des sbires : `sbiresSol` et `sbiresToit` dans `js/totally-spies/monde.js` |
 | Vie du joueur en mission | `mission.pv` dans `js/totally-spies/config.js` |
 | Couleurs des ombres et des trois lumières (jour, coucher, nuit) | `AMB` dans `js/totally-spies/monde.js` ; ombrage : `serie()` dans `js/totally-spies/batisseur.js` ; motifs peints : `js/totally-spies/textures.js` |
 | Ajouter un meuble ou un décor | `js/totally-spies/decor.js` ; positions des lieux, boutiques et balises : `js/totally-spies/monde.js` |
-| Modifier les anecdotes de Rick & Morty | `data/rick-morty.json`, puis `node generer-sql.mjs` pour la base |
+| Modifier les anecdotes de Rick & Morty | `data/rick-morty.json`, puis `npm run sql` pour la base |
 | Lumières du garage (atelier, secours) et de 35-C | `AMB` dans `js/rick-morty/monde.js` ; motifs peints : `js/rick-morty/textures.js` |
 | Emplacements de la soucoupe, durée du voyage | `LIEUX` dans `js/rick-morty/monde.js` ; `updateVol()` dans `js/rick-morty/main.js` |
 | Les trois molettes de la batterie | `BRANCHES` dans `js/rick-morty/main.js` |
@@ -177,19 +202,20 @@ Après une modification de `data/*.json` ou de `data/en/`, lancer d'abord `node 
 | Changer les objets à collectionner ou leur cachette | `OBJETS` dans `js/commun/inventaire.js` |
 | Déplacer la bouteille cachée dans Minecraft | `COLLECT` dans `js/minecraft/main.js` |
 | Ajouter une couleur, un chapeau ou un sac | listes dans `js/commun/skins.js`, modèle dans `js/commun/perso.js` |
-| Traduction anglaise d'un texte de l'interface | `data/en/interface.json` (« phrase française » : « English sentence », `{0}` `{1}` = parties variables), puis `node generer-langue.mjs` et les bundles |
-| Traduction anglaise d'une anecdote, d'une lune, d'un pouvoir | `data/en/anecdotes-*.json`, `data/en/lunes.json`, `data/en/pouvoirs.json` (rangés par identifiant), puis `node generer-langue.mjs` |
+| Traduction anglaise d'un texte de l'interface | `data/en/interface.json` (« phrase française » : « English sentence », `{0}` `{1}` = parties variables), puis `npm run langue` et `npm run bundles` |
+| Traduction anglaise d'une anecdote, d'une lune, d'un pouvoir | `data/en/anecdotes-*.json`, `data/en/lunes.json`, `data/en/pouvoirs.json` (rangés par identifiant), puis `npm run langue` |
 | Ce qui compte dans la barre de progression et la page Progression | `elements()` dans `js/commun/extras.js` |
-| Mentions légales (hébergeur et contact à la mise en ligne, œuvres, cookie) | `EDITION` et `SECTIONS` dans `js/commun/mentions.js`, traduction dans `data/en/interface.json`, puis `node generer-langue.mjs` et les bundles |
+| Mentions légales (hébergeur et contact à la mise en ligne, œuvres, cookie) | `EDITION` et `SECTIONS` dans `js/commun/mentions.js`, traduction dans `data/en/interface.json`, puis `npm run langue` et `npm run bundles` |
 | Couleurs du mode « Contraste élevé » | fin de `css/commun.css` (règles `body.contraste`) |
-| Page Anecdotes des réglages, présentation des univers sur les panneaux du hall | `node generer-site.mjs` après chaque modification de `data/*.json` ; panneaux : `makeSign()` et `presenter()` dans `js/hall/main.js` |
+| Page Anecdotes des réglages, présentation des univers sur les panneaux du hall | `npm run site` après chaque modification de `data/*.json` ; panneaux : `makeSign()` et `presenter()` dans `js/hall/main.js` |
 | Délai de réapparition des gaufres (Stranger Things) | `normal.retourGaufre` dans `js/stranger-things/config.js` (180 s) |
+| Univers, scènes, points, anecdotes, liens et avis, sans toucher aux fichiers | l'espace admin (`admin/`) : les changements vont dans la base, que le jeu lit dès que l'API répond. `data/*.json` reste la version de secours du jeu sans serveur |
 
 ## Outils communs à toutes les pages
 
 - **Bouton île** (à côté de l'œil, et dans les réglages) : retour à l'île principale après confirmation. Tout ce qui a été trouvé est gardé. Il reste affiché en vue épurée.
 - **Barre de progression** (0 à 100 %) sous les compteurs : anecdotes, objet-portail, objets à collectionner et défis de l'univers (lunes, pouvoirs et balises de Mario, gadgets et passages de Totally Spies, gaufres et vélo de Stranger Things, Nether et minerais de Minecraft, batterie et dimension 35-C de Rick & Morty, pêche du hall). Dans le hall, la barre compte tout le multivers. En vue épurée, le cadre se réduit à la barre seule.
-- **Réglages en quatre pages** : *Réglages*, *Progression* (tout ce qu'il y a à faire et à récolter, coché au fur et à mesure, et l'avancement de chaque univers), *Anecdotes* (toutes les anecdotes du site avec leurs sources, floutées tant qu'on n'a pas confirmé vouloir les voir) et *Mentions légales* (aussi ouverte par le bouton *Mentions légales* de la première page).
+- **Réglages en cinq pages** : *Réglages*, *Progression* (tout ce qu'il y a à faire et à récolter, coché au fur et à mesure, et l'avancement de chaque univers), *Anecdotes* (toutes les anecdotes du site avec leurs sources, floutées tant qu'on n'a pas confirmé vouloir les voir), *Mentions légales* (aussi ouverte par le bouton *Mentions légales* de la première page) et *Connexion* (accès à l'espace admin, voir « Espace administrateur »).
 - **Mentions légales** (`js/commun/mentions.js`) : éditeur, œuvres citées et leurs ayants droit, polices et bibliothèques, cookie de session (à quoi il sert, combien de temps il dure) et stockage local, données personnelles. Le seul cookie visiteur est strictement nécessaire (RG01), donc exempté de consentement : pas de bandeau. À la mise en ligne, remplir `EDITION.hebergeur` (et `EDITION.contact` si besoin).
 - **Contraste élevé** (case dans les Réglages) : textes blancs sur fond noir opaque, boutons cernés de blanc, choix actif et focus en jaune, pour tous les panneaux, fenêtres et boutons. Le choix vaut pour tout le site (`contraste` dans `multivers-hall`) ; tant qu'il n'a pas été fait, le site suit le réglage du système (`prefers-contrast: more`).
 - **Terminer le parcours** : bouton dans le HUD (colonne de droite) et dans les Réglages de chaque page, avec la confirmation « Êtes-vous sûr de terminer maintenant ? ».
@@ -306,7 +332,7 @@ MySQL 8 ou MariaDB 10.5 et plus, InnoDB, utf8mb4. Les 13 tables du cahier des ch
 
 **Admin de test** : identifiant `admin`, mot de passe `MultiversAdmin2026`, haché en bcrypt (`$2y$12$…`, vérifiable avec `password_verify`). À supprimer ou à changer avant la mise en ligne.
 
-**Données** : reprises du jeu actuel par `node generer-sql.mjs` (univers et couleurs de `js/hall/config.js`, objets de `js/commun/inventaire.js`, scènes, points, anecdotes, liens et lunes de `data/*.json`). Après une modification de `data/*.json`, relancer `node generer-sql.mjs` : il réécrit tout le dossier `sql/` sauf `01-structure.sql`. Les remarques en tête de chaque fichier d'univers sont gardées. La catégorie et le trait de profil de chaque univers n'existent pas dans le jeu : ce sont des valeurs de départ, réglées dans `CATEGORIE` et `TRAIT` en haut de `generer-sql.mjs`.
+**Données** : reprises du jeu actuel par `npm run sql` (univers et couleurs de `js/hall/config.js`, objets de `js/commun/inventaire.js`, scènes, points, anecdotes, liens et lunes de `data/*.json`). Après une modification de `data/*.json`, relancer `npm run sql` : il réécrit tout le dossier `sql/` sauf `01-structure.sql`. Les remarques en tête de chaque fichier d'univers sont gardées. La catégorie et le trait de profil de chaque univers n'existent pas dans le jeu : ce sont des valeurs de départ, réglées dans `CATEGORIE` et `TRAIT` en haut de `outils/generer-sql.mjs`.
 
 **Règles tenues par la base elle-même** :
 
@@ -329,7 +355,7 @@ Colonnes ajoutées à la liste du cahier des charges :
 
 ## Back-end PHP
 
-PHP 8.1 ou plus, orienté objet, en MVC, sans framework ni Composer. Pour l'instant c'est le socle : configuration, connexion à la base, routeur de l'API et un modèle par table. Les routes métier (parcours, avis, scènes…) viendront ensuite ; elles sont listées en commentaire dans `app/routes/api.php`.
+PHP 8.1 ou plus, orienté objet, en MVC, sans framework ni Composer : configuration, connexion à la base, routeur de l'API, un modèle par table, les routes du jeu (parcours, univers, anecdotes, avis, objets, statistiques) et celles du back-office (`/api/admin/…`).
 
 ```
 api/
@@ -349,21 +375,30 @@ app/                     Code du back-end, jamais lu directement par le navigate
 │   ├── Response.php     La réponse JSON (code HTTP, en-têtes)
 │   ├── Config.php       Lecture de la configuration : Config::get('db.hote')
 │   ├── HttpException.php    Erreur avec son code HTTP (404, 422…)
-│   └── DonneeInvalide.php   Valeur refusée par un modèle (renvoyée en 422 avec le nom du champ)
+│   ├── DonneeInvalide.php   Valeur refusée par un modèle (renvoyée en 422 avec le nom du champ)
+│   ├── Session.php      Session de l'admin (cookie multivers_admin, 1 h, jeton CSRF) ; jamais ouverte pour un visiteur
+│   ├── Limiteur.php     Trop de tentatives de connexion : 5 échecs en 15 min → 429
+│   └── Vue.php          Affiche un gabarit de views/ ; e() échappe le HTML
 ├── models/              Les modèles du MVC : une classe par table (13), propriétés, getters, setters, relations
 ├── controllers/         Les contrôleurs du MVC : Controller.php (classe mère), EtatController (route technique),
-│                        ParcoursController (parcours, objets), UniversController (scène, anecdotes, avis),
-│                        AnecdoteController (réactions), StatsController (statistiques), AvecParcours (cookie du visiteur)
+│   │                    ParcoursController (parcours, objets), UniversController (scène, anecdotes, avis),
+│   │                    AnecdoteController (réactions), StatsController (statistiques), AvecParcours (cookie du visiteur)
+│   └── admin/           Back-office : AdminController (session + CSRF exigés), ConnexionController, TableauDeBordController,
+│                        CrudController (classe mère du CRUD) et ses filles Univers/Scenes/Points/AnecdotesAdminController,
+│                        LiensAdminController, AvisAdminController (modération)
 ├── routes/api.php       La liste des routes de l'API
-├── services/            MoteurAiguillage (univers suivant, RG05 à RG07) et ProfilMultivers (carte de fin)
-└── views/               À venir : les pages du back-office
+├── services/            MoteurAiguillage (univers suivant, RG05 à RG07), ProfilMultivers (carte de fin),
+│                        TableauDeBord (statistiques A7) et ListesAdmin (listes du back-office avec leurs compteurs)
+└── views/admin/         Les vues HTML du back-office : gabarit.php, connexion.php, back-office.php,
+                         et gabarits/ (les <template> : tableau de bord, CRUD, avis)
 tests/test-back-end.php     78 tests : singleton, modèles comparés à la vraie base, routeur
 tests/test-api-parcours.php 45 tests des routes du parcours (cookie, RG02 à RG08, fin, expiration)
 tests/test-api-univers.php  40 tests : anecdotes identiques au jeu (RG09, RG10), réactions, avis (RG11 à RG13), objets
+tests/test-admin.php        69 vérifications du back-office : connexion, CSRF, tableau de bord, CRUD, RG16, modération
 tests/api-parcours.http     Exemples de requêtes à lancer dans VS Code (extension REST Client)
 ```
 
-**Le chemin d'une requête** : `GET /api/etat` → `api/.htaccess` → `api/index.php` → `Router` trouve la route dans `app/routes/api.php` → `EtatController::afficher()` → modèles ou `Database` → `Response` en JSON. C'est le MVC : le modèle parle à la base, le contrôleur décide, et la vue est le JSON (puis les pages HTML du back-office dans `app/views/`).
+**Le chemin d'une requête** : `GET /api/etat` → `api/.htaccess` → `api/index.php` → `Router` trouve la route dans `app/routes/api.php` → `EtatController::afficher()` → modèles ou `Database` → `Response` en JSON. C'est le MVC : le modèle parle à la base, le contrôleur décide, et la vue est le JSON pour l'API, les pages de `app/views/admin/` pour le back-office. Les contrôleurs ne contiennent pas de SQL : il est dans les modèles et les services.
 
 **Installer en local** (WAMP, MAMP ou XAMPP) :
 1. Mettre le dossier du site dans `www/` (ou `htdocs/`), importer `sql/multivers-escape.sql` dans phpMyAdmin.
@@ -389,7 +424,7 @@ Le Google Doc (choix techniques) prévoit : `index.php` (pages), `api/index.php`
 | `app/models/` | une classe par table, avec attributs et méthodes | POO niveau 3 : toutes les classes du diagramme UML implémentées |
 | `app/services/` | MoteurAiguillage, ProfilMultivers | les deux classes de l'UML qui ne sont pas des tables |
 | `api/` + `app/controllers/` + `app/routes/` | API REST en JSON | API et AJAX : le jeu chargera ses données de façon asynchrone |
-| `admin/` (à venir) | back-office : CRUD, modération, tableau de bord | administration des données niveau 3 (ajout, suppression, mise à jour et API) |
+| `admin/` + `app/controllers/admin/` + `app/views/admin/` | back-office : CRUD, modération, tableau de bord, par l'API | administration des données niveau 3 (ajout, suppression, mise à jour et API) ; AJAX niveau 3 (plusieurs éléments en AJAX + templates HTML) |
 | `sql/` | les 13 tables et les données de test | base de données niveau 3 |
 | `tests/` | tests du back-end | « un ensemble de tests pour le recettage », à compléter par des tests fonctionnels |
 | `docs/` (à venir) | `prompts.md` | « tous les prompts utilisés doivent être sauvegardés » |
@@ -473,6 +508,57 @@ curl -b cookies.txt -X POST http://localhost/<dossier>/api/parcours/1/univers -H
 curl -b cookies.txt http://localhost/<dossier>/api/parcours/1/suivant
 curl -b cookies.txt -X POST http://localhost/<dossier>/api/parcours/1/fin -H "Content-Type: application/json" -d "{\"progression\":35}"
 ```
+
+## Espace administrateur (back-office)
+
+**Y aller** : `http://localhost/<dossier>/admin/`, ou depuis le jeu : *Réglages* → dernier onglet *Connexion* (hall et six univers). Après la connexion dans l'onglet, *Ouvrir l'espace admin* l'ouvre dans un nouvel onglet du navigateur : la partie en cours n'est pas quittée. Il faut le serveur PHP et la base : ouvert par double-clic, l'onglet explique qu'il faut MAMP, XAMPP ou WAMP. Le style est celui du hall (ciel, panneaux de verre, Fredoka, boutons blancs) ; le contraste élevé choisi dans le jeu vaut aussi ici.
+
+Compte de test : `admin` / `MultiversAdmin2026`. **Avant la mise en ligne**, le changer : `php outils/mot-de-passe-admin.php admin "UnNouveauMotDePasse2027"` (au moins 12 caractères, une majuscule, un chiffre) ; la même commande avec une adresse e-mail en plus crée un autre compte.
+
+| Onglet | Ce qu'on y fait |
+|---|---|
+| Tableau de bord (A7) | Parcours (en cours, terminés, expirés, taux de fin, durée et progression moyennes), univers d'entrée (RG02), notes (moyenne et répartition de 1 à 5), avis par statut, réactions, objets trouvés, modes et densités choisis, parcours des 14 derniers jours, tableau par univers, passages les plus suivis (matrice des flux), anecdotes préférées. Chaque graphique a sa version tableau. Que des chiffres anonymes (RG17). |
+| Univers (A2) | Créer, modifier, supprimer. Décocher *Actif* retire un portail du hall et de l'aiguillage sans rien effacer (RG08). Suppression refusée tant qu'un lien actif mène à l'univers (RG16) ou s'il a déjà des visites. |
+| Scènes, Points (A3) | Les lieux de chaque univers et leurs points cliquables (il faut un point pour accrocher une anecdote). Filtre par univers. |
+| Anecdotes (A4) | Titre, contenu, type, densité (RG10), priorité, réservée à une entrée (RG09), données d'interaction en JSON (quiz…), active ou non ; avec les réactions des visiteurs. Ce qui est enregistré ici est ce que le jeu affiche (il lit la base). |
+| Liens (A5) | Univers de départ → d'arrivée, objet-portail, poids admin de 0 à 1 (RG05), actif ; avec les passages réels. |
+| Avis (A6) | En attente, validés, refusés : *Valider* (l'avis apparaît dans le jeu), *Refuser* (motif obligatoire, RG11), *Corriger* (retirer une donnée personnelle), *Supprimer*. La pastille de l'onglet compte les avis en attente. |
+
+**AJAX niveau 3 (templates HTML)** : le HTML de tout ce qui se répète (ligne de tableau, carte d'avis, tuile, barre de graphique, formulaire) est écrit dans les vues PHP, dans des balises `<template>` (`app/views/admin/gabarits/`). Le JavaScript (`js/admin/`) charge le JSON de l'API avec `fetch` en async/await, copie le gabarit et le remplit : chaque élément marqué `data-champ="nom"` reçoit la valeur par `textContent`, donc un avis ou un pseudo ne peut jamais devenir du HTML. Pour changer l'apparence d'une ligne ou d'un formulaire, on touche le gabarit, pas le JavaScript. Les règles des champs (`required`, `maxlength`, `pattern`, `min`, `max`) sont celles des modèles PHP ; l'API revérifie de toute façon et sa réponse 422 s'affiche sous le bon champ. Le jeu, lui, n'a pas changé.
+
+**Sécurité** :
+- mot de passe haché en bcrypt (RG15), vérifié par `password_verify` ; même message que l'identifiant existe ou non ;
+- 5 échecs en 15 minutes depuis la même adresse : 429 jusqu'à la fin du quart d'heure (`app/core/Limiteur.php`) ;
+- session `multivers_admin` : HttpOnly, SameSite=Strict, Secure en HTTPS, nouvel identifiant à chaque connexion, fermée après 1 h sans activité (le compte à rebours est dans la barre) ; un simple visiteur ne reçoit jamais ce cookie ;
+- jeton CSRF : chaque modification (POST, PATCH, DELETE) envoie l'en-tête `X-CSRF-Token`, sinon 403 ;
+- `admin/index.php` interdit l'affichage dans une iframe et limite les scripts à ceux du site (Content-Security-Policy) ; `app/`, `sql/` et `outils/` sont fermés au navigateur.
+
+**Routes** (toutes en JSON ; sans session : 401) :
+
+| Route | Rôle |
+|---|---|
+| `POST /api/admin/connexion` | `{ "identifiant", "mot_de_passe" }` → admin et jeton CSRF ; 401, 429 |
+| `POST /api/admin/deconnexion` · `GET /api/admin/moi` | fermer la session · admin connecté, jeton, secondes restantes |
+| `GET /api/admin/stats` | tableau de bord |
+| `GET`, `POST /api/admin/{univers\|scenes\|points\|anecdotes}` | liste (`?univers=slug` pour filtrer) · création (201) |
+| `PATCH`, `DELETE /api/admin/{univers\|scenes\|points\|anecdotes}/{id}` | modification · suppression (204) |
+| `GET`, `POST /api/admin/liens` · `PATCH`, `DELETE /api/admin/liens/{source}/{cible}` | liens entre univers, désignés par leurs slugs |
+| `GET /api/admin/avis?statut=en_attente\|valide\|refuse\|tous&univers=slug` | avis et compteurs |
+| `PATCH /api/admin/avis/{id}` · `DELETE /api/admin/avis/{id}` | `{ "statut": "valide" }`, `{ "statut": "refuse", "motif_refus": "…" }`, `{ "texte", "pseudo" }` · suppression |
+
+**Tester** : `php tests/test-admin.php` (69 vérifications, la base n'est pas modifiée).
+
+## Sur Mac (MAMP)
+
+Le code est le même sur Mac et sur Windows : PHP, MySQL, JavaScript et les commandes `npm run …` ne changent pas. Ce qui change, c'est l'installation :
+
+1. **MAMP** (gratuit) : mettre le dossier du site dans `/Applications/MAMP/htdocs/`, lancer MAMP puis *Start*. Le site est sur `http://localhost:8888/<dossier>/` (Apache écoute sur le port 8888, pas 80), phpMyAdmin dans *WebStart* → *Tools*.
+2. **MySQL de MAMP** : port **8889**, utilisateur `root`, mot de passe `root`. Dans `app/config/config.local.php` : `'hote' => '127.0.0.1'`, `'port' => 8889`, `'utilisateur' => 'root'`, `'mot_de_passe' => 'root'`. Avec `localhost`, PHP passe par le fichier socket de MySQL et ne regarde pas le port : écrire `127.0.0.1` évite ce piège (autre solution : `'socket' => '/Applications/MAMP/tmp/mysql/mysql.sock'`).
+3. **Majuscules dans les noms de fichiers** : le disque du Mac les ignore (`Mario.html` et `mario.html`, c'est pareil), un hébergement Linux non. Un lien écrit avec la mauvaise casse marche sur le Mac et casse une fois en ligne : garder tous les noms de fichiers et de dossiers en minuscules, comme maintenant.
+4. **Terminal** (zsh) : `php` n'est pas toujours installé. Prendre celui de MAMP (`/Applications/MAMP/bin/php/php8.x.x/bin/php tests/test-admin.php`) ou l'installer avec Homebrew (`brew install php`). Pour les essais avec `curl`, mettre le JSON entre apostrophes : `-d '{"slug":"mario"}'` (les `\"` sont pour Windows).
+5. **Node.js** pour `npm run …` : l'installeur de nodejs.org, ou `brew install node`.
+6. **Fichiers cachés** : macOS crée des `.DS_Store` dans chaque dossier ouvert dans le Finder ; ils sont ignorés par Git (`.gitignore`). `.gitattributes` garde les mêmes fins de ligne sur Mac et Windows, pour que Git ne voie pas tous les fichiers comme modifiés quand on travaille à plusieurs.
+7. **Safari** : les tests automatiques ont été faits dans Chrome ; ouvrir aussi le jeu et le back-office dans Safari avant la soutenance. Les deux cookies (`multivers_parcours`, `multivers_admin`) sont posés par le site lui-même, pas par un autre site : la protection anti-pistage de Safari ne les vise pas.
 
 ## Brancher un nouvel univers
 
