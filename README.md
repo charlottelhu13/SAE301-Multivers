@@ -554,14 +554,33 @@ Compte de test : `admin` / `MultiversAdmin2026`. **Avant la mise en ligne**, le 
 
 Un seul site pour l'ordinateur et le téléphone (responsive) : sur ordinateur, rien ne change. Tout ce qui suit ne s'active que sur un écran tactile (`body.touch`) ; le code est dans `js/commun/tactile.js` (installé par `installerExtras`, donc dans les 7 pages) et `css/mobile.css` (chargée en dernier).
 
-- **Commandes** : joystick en bas à gauche pour marcher (à fond, on court dans le hall), glisser un autre doigt n'importe où ailleurs pour tourner la caméra (les deux en même temps), boutons d'action en bas à droite : *Sauter* tout au coin, *Agir* à côté, puis ceux de l'univers (Turbo et Pilon de Mario, Lampe de Stranger Things, Poing, Pied, Gadget et Garde de Totally Spies). La lampe et le caméscope des Backrooms, les gadgets de Totally Spies et le tableau de bord de la soucoupe se touchent directement à l'écran. Toucher un panneau « Présentation » du hall présente l’univers, comme au clic.
+- **Commandes** : joystick en bas à gauche pour marcher (à fond, on court dans le hall), glisser un autre doigt n'importe où ailleurs pour tourner la caméra (les deux en même temps), boutons d'action en bas à droite : *Sauter* tout au coin, *Agir* à côté, puis ceux de l'univers (Turbo et Pilon de Mario, Lampe de Stranger Things, Poing, Pied, Gadget et Garde de Totally Spies). Les boutons réagissent dès que le doigt les touche : on peut sauter ou agir en gardant l'autre pouce sur le joystick. La lampe et le caméscope des Backrooms, les gadgets de Totally Spies et le tableau de bord de la soucoupe (où le joystick s'efface) se touchent directement à l'écran. Toucher un panneau « Présentation » du hall présente l’univers, comme au clic.
 - **Aucun bouton n'en recouvre un autre** : sur un téléphone (moins de 560 points de haut en paysage), le nom de l'univers reste seul en haut à gauche ; en haut à droite, la progression, la carte et quatre boutons ronds (vue épurée, île, personnage et **Menu** ☰) ; *Noter l'univers*, *Inventaire*, *Réglages*, *Voyage* et *Terminer le parcours* sont rangés dans le Menu. Pendant qu'une fenêtre est ouverte, le joystick et les boutons d'action s'effacent.
-- **Messages** : « E ou Entrée : lire l'anecdote » devient « Agir : lire l'anecdote » ; l'encadré des touches du clavier est caché.
+- **Messages** : « E ou Entrée : lire l'anecdote » devient « Agir : lire l'anecdote », « Touche I pour l'inventaire » devient « Inventaire dans le Menu ☰ », « Touche C : le caméscope » devient « Bouton VHS : le caméscope » (en français et en anglais) ; l'encadré des touches du clavier est caché. La taille des textes ne bouge pas quand on tourne l'iPhone (Safari les grossit sinon en paysage).
 - **Mode paysage** : en portrait, un écran « Tourne ton téléphone » s'affiche dès qu'on joue (univers, ou hall après *Jouer*) et le jeu se met en pause derrière ; il disparaît quand on tourne le téléphone. *Continuer en portrait* reste possible pour la visite (accessibilité : on ne force jamais une orientation) ; sur Android, *Plein écran en paysage* bloque la rotation. L'écran d'accueil du hall et les menus marchent dans les deux sens. Les tablettes ne sont pas concernées.
 - **Graphismes** : la qualité *Équilibré* (par défaut) calcule déjà l'image à 1 pixel par point, soit 9 fois moins de pixels que l'écran d'un iPhone ; *Performance* dans les réglages si un téléphone ancien rame.
 - **Tester sans téléphone** : dans Chrome, F12 → icône téléphone (*Toggle device toolbar*), choisir un iPhone ou un Pixel, tourner l'écran avec l'icône de rotation, puis recharger la page (le tactile est détecté au chargement). Sur un vrai téléphone : même réseau Wi-Fi que l'ordinateur, puis `http://<adresse IP de l'ordinateur>/<dossier>/` (MAMP : `http://<IP>:8888/<dossier>/`).
 
 Vérifié sur iPhone 13 et iPhone SE simulés, Pixel 7 et iPad, en portrait et en paysage : aucun bouton ne se chevauche, tout tient dans l'écran, le joystick fait avancer dans les 7 pages, le jeu est bien en pause derrière « Tourne ton téléphone ».
+
+## Mise en ligne
+
+1. **PHP 8.1 ou plus** (panneau de l'hébergeur ; chez alwaysdata : *Environnement* → *PHP*). Avec une version plus ancienne, `api/` et `admin/` affichent un message qui le dit.
+2. **Envoyer tous les fichiers** (FTP ou Git), sauf `node_modules/`. Sur le serveur, créer `app/config/config.local.php` à partir de `config.local.exemple.php` avec les codes de la base donnés par l'hébergeur (ce fichier n'est jamais sur GitHub).
+3. **Créer la base** et y importer `sql/multivers-escape.sql` (phpMyAdmin, en utf8mb4).
+4. **Vérifier l'API** : ouvrir `https://<site>/api/etat`. Réponse attendue : `{"statut":"ok","base":"connectée","tables":13}`.
+5. **Ouvrir l'espace admin** : `https://<site>/admin/`, ou *Réglages* → *Connexion* dans le jeu.
+6. **Changer le mot de passe admin** : avec un accès SSH, `php outils/mot-de-passe-admin.php admin "NouveauMotDePasse2027"`. Sans SSH : sur l'ordinateur, `php -r "echo password_hash('NouveauMotDePasse2027', PASSWORD_BCRYPT, ['cost' => 12]);"`, puis dans phpMyAdmin : `UPDATE admin SET mot_de_passe_hash = '<le résultat>' WHERE identifiant = 'admin';`.
+
+| Ce qu'on voit | Cause | Que faire |
+|---|---|---|
+| `/api/etat` : page « Not Found » de l'hébergeur | l'hébergeur ignore `api/.htaccess` (pas de réécriture d'adresses) | rien : le jeu et l'admin passent tout seuls par `api/index.php/…` (vérifier `https://<site>/api/index.php/etat`). Mais `app/`, `sql/` et `outils/` ne sont alors pas protégés : supprimer `sql/` et `outils/` du serveur (inutiles en ligne) |
+| `/api/etat` : `"base":"injoignable"` (503) ; admin : « La base de données ne répond pas » | réglages de `config.local.php` | hôte, port, nom de la base, utilisateur et mot de passe donnés par l'hébergeur |
+| page blanche ou erreur 500 | version de PHP, ou fichier manquant | version de PHP ; journal d'erreurs de l'hébergeur |
+| admin : « Le serveur a renvoyé une page au lieu des données » | protection anti-robots de l'hébergeur (hébergeurs gratuits) | la désactiver dans le panneau de l’hébergeur si c’est possible, sinon choisir un hébergeur sans cette protection |
+| accents cassés (« Ã© ») | l'hébergeur annonce un autre encodage que UTF-8 | ajouter un fichier `.htaccess` à la racine du site avec la ligne `AddDefaultCharset UTF-8` |
+
+Testé comme chez un hébergeur : site à la racine d'un domaine, et serveur qui ignore les `.htaccess` (l'espace admin passe entièrement par `api/index.php/…`).
 
 ## Sur Mac (MAMP)
 

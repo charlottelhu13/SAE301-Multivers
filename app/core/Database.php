@@ -7,7 +7,6 @@ use LogicException;
 use PDO;
 use PDOException;
 use PDOStatement;
-use RuntimeException;
 use Throwable;
 
 /**
@@ -40,7 +39,7 @@ final class Database
         } catch (PDOException $e) {
             // Le message d'origine peut contenir l'hôte et l'utilisateur : il reste dans les journaux du serveur.
             error_log('Multivers Escape, connexion à la base : ' . $e->getMessage());
-            throw new RuntimeException('Connexion à la base de données impossible.', 0, $e);
+            throw new BaseInjoignable('Connexion à la base de données impossible.', 0, $e);
         }
 
         // Même fuseau horaire pour MySQL (NOW(), CURRENT_TIMESTAMP) et pour PHP.

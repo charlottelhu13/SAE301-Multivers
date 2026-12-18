@@ -26,6 +26,28 @@ export function adresseApi(){
   return base;
 }
 
+/* Hébergeur qui ignore api/.htaccess (pas de réécriture d'adresses) : /api/univers y répond 404 avec une page HTML.
+   On essaie alors /api/index.php/univers, puis /api/index.php?route=/univers ; la forme qui marche est gardée pour la visite. */
+const FORMES = ['', '/index.php', '/index.php?route='];
+let forme = (() => { try { return Math.max(0, FORMES.indexOf(sessionStorage.getItem('multivers-api-forme') ?? '')); } catch (e) { return 0; } })();
+/** Adresse complète d'une route de l'API (ex. '/univers/mario/avis?x=1'), dans la forme qui marche chez l'hébergeur. */
+export function urlApi(chemin){
+  const f = FORMES[forme];
+  if (!f.endsWith('=')) return adresseApi() + f + chemin;
+  const [route, requete] = chemin.split('?');
+  return adresseApi() + f + encodeURIComponent(route) + (requete ? '&' + requete : '');
+}
+/** fetch vers l'API ; une page « 404 » du serveur (pas le JSON de l'API) fait essayer la forme d'adresse suivante. */
+export async function fetchApi(chemin, options){
+  for (;;) {
+    const r = await fetch(urlApi(chemin), options);
+    const html = r.status === 404 && !(r.headers.get('content-type') || '').includes('json');
+    if (!html || forme >= FORMES.length - 1) return r;
+    forme++;
+    try { sessionStorage.setItem('multivers-api-forme', FORMES[forme]); } catch (e) {}
+  }
+}
+
 /** true pour un identifiant donné par la base (nombre), false pour un parcours resté local ('local-…'). */
 export const idServeur = id => Number.isInteger(id) || /^\d+$/.test(String(id ?? ''));
 
@@ -51,7 +73,7 @@ export async function appelApi(methode, chemin, corps, delai = 6000){
   if (Date.now() < horsLigneJusqua) throw Object.assign(new Error('API hors ligne'), { statut: 0 });
   const ctl = new AbortController(), minuteur = setTimeout(() => ctl.abort(), delai);
   try {
-    const r = await fetch(adresseApi() + chemin, {
+    const r = await fetchApi(chemin, {
       method: methode, credentials: 'include', signal: ctl.signal,
       headers: corps === undefined ? { Accept: 'application/json' } : { Accept: 'application/json', 'Content-Type': 'application/json' },
       body: corps === undefined ? undefined : JSON.stringify(corps)

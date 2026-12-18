@@ -4,7 +4,7 @@
    - site ouvert sans serveur PHP (double-clic) : la page explique qu'il faut MAMP, XAMPP ou WAMP.
    L'espace admin s'ouvre dans un nouvel onglet du navigateur : la partie en cours n'est pas quittée.
    Ces appels n'utilisent pas le disjoncteur du jeu (api.js) : ils ne changent rien au parcours. */
-import { adresseApi, apiDisponible } from './api.js';
+import { adresseApi, apiDisponible, fetchApi } from './api.js';
 
 const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 
@@ -19,8 +19,10 @@ async function appel(methode, chemin, corps){
   if (jeton && methode !== 'GET') entetes['X-CSRF-Token'] = jeton;
   const ctl = new AbortController(), minuteur = setTimeout(() => ctl.abort(), 8000);
   try {
-    const r = await fetch(adresseApi() + chemin, { method: methode, headers: entetes, credentials: 'include', signal: ctl.signal,
+    const r = await fetchApi(chemin, { method: methode, headers: entetes, credentials: 'include', signal: ctl.signal,
       body: corps === undefined ? undefined : JSON.stringify(corps) });
+    const json = (r.headers.get('content-type') || '').includes('json');
+    if (r.status !== 204 && !json) throw Object.assign(new Error(explication(r.status)), { statut: r.status, html: true });
     const donnees = r.status === 204 ? null : await r.json().catch(() => null);
     if (!r.ok) throw Object.assign(new Error(donnees?.erreur?.message || `Erreur ${r.status}`), { statut: r.status });
     return donnees;
@@ -28,6 +30,13 @@ async function appel(methode, chemin, corps){
     if (!e.statut) e.statut = 0;
     throw e;
   } finally { clearTimeout(minuteur); }
+}
+
+/** Le serveur a répondu autre chose que le JSON de l'API : quoi vérifier sur l'hébergement. */
+function explication(statut){
+  if (statut === 404) return 'L’API est introuvable (erreur 404) : vérifie que le dossier api/ est bien en ligne.';
+  if (statut >= 500) return `Le serveur PHP a planté (erreur ${statut}) : vérifie la version de PHP (8.1 ou plus) et app/config/config.local.php.`;
+  return `Le serveur a renvoyé une page au lieu des données (code ${statut}) : l’hébergeur bloque peut-être les appels à l’API.`;
 }
 
 const INTRO = '<h3>Espace administrateur</h3><p>Réservé à l’équipe du site : tableau de bord, univers, scènes, anecdotes, liens et modération des avis.</p>';
@@ -90,6 +99,7 @@ export async function rendreConnexion(el, S){
     jeton = moi.csrf;
     connecte(el, S, moi.admin);
   } catch (e) {
-    if (e.statut === 401) formulaire(el, S); else el.innerHTML = INTRO + INJOIGNABLE;
+    if (e.statut === 401) formulaire(el, S);
+    else el.innerHTML = INTRO + (e.statut === 0 ? INJOIGNABLE : `<p>${esc(e.message)}</p>`);
   }
 }

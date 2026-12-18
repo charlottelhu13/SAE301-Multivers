@@ -6,6 +6,13 @@
  */
 declare(strict_types=1);
 
+// Hébergement avec un PHP trop ancien : un message clair plutôt qu'une page blanche (le reste du code demande PHP 8.1).
+if (PHP_VERSION_ID < 80100) {
+    http_response_code(500);
+    header('Content-Type: text/plain; charset=utf-8');
+    exit('Multivers Escape demande PHP 8.1 ou plus ; cet hébergement a PHP ' . PHP_VERSION . '. Change la version de PHP dans le panneau de l’hébergeur.');
+}
+
 use App\Core\Session;
 use App\Core\Vue;
 
