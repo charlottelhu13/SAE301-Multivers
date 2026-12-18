@@ -24,6 +24,7 @@ import { terminerParcours, rendreRecap, recommencer } from '../commun/recap.js';
 import { ajouterStat } from '../commun/stats.js';
 import { lireSkin, rendreSkins, iconeSkin } from '../commun/skins.js';
 import { installerExtras, elements, pourcent } from '../commun/extras.js';
+import { creerJoystick } from '../commun/tactile.js';
 import { UNIVERS as INFOS, ANECDOTES as TOUTES } from '../commun/site.js';
 
 
@@ -1481,6 +1482,7 @@ function updatePlayer(dt, t, menuPad){
   if (keys.has('KeyS') || keys.has('ArrowDown')) iy -= 1;
   if (keys.has('KeyA') || keys.has('ArrowLeft')) ix -= 1;
   if (keys.has('KeyD') || keys.has('ArrowRight')) ix += 1;
+  if (joy.actif) { ix += joy.x; iy -= joy.y; if (joy.force > 0.92) run = true; } // joystick tactile : à fond, on court
   if (manette.pad && !menuPad) { // stick gauche : marcher · stick droit : caméra · ✕ : agir ou sauter · □ : agir
     ix += manette.axe(0); iy -= manette.axe(1);
     camYaw -= manette.axe(2) * 2.6 * dt; camPitch = clamp(camPitch + manette.axe(3) * 1.8 * dt * (invertY ? -1 : 1), 0.06, 1.25);
@@ -1894,6 +1896,10 @@ addEventListener('keydown', e => {
 });
 addEventListener('keyup', e => keys.delete(e.code));
 addEventListener('blur', () => keys.clear());
+// tactile (téléphone, tablette) : joystick à gauche pour marcher, Sauter et Agir à droite ; glisser le doigt ailleurs tourne la caméra
+const joy = creerJoystick($('#joy'), $('#joyK'));
+$('#tJump').addEventListener('click', () => { if (state === 'play') jumpQueued = true; });
+$('#tAct').addEventListener('click', () => { if (state === 'play' && !agir(actionCourante())) toast('Approche-toi d’un portail, d’un panneau ou du lac pour agir.'); });
 const cv = $('#c'); let drag = null;
 cv.addEventListener('pointerdown', e => { if (state !== 'play') return; drag = { x: e.clientX, y: e.clientY }; try { cv.setPointerCapture(e.pointerId); } catch (err) {} cv.focus(); });
 cv.addEventListener('pointermove', e => { if (!drag) return; const dx = e.clientX - drag.x, dy = e.clientY - drag.y; drag.x = e.clientX; drag.y = e.clientY;

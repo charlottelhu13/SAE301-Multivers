@@ -1543,5 +1543,15 @@
 "Connexion réussie.": "Logged in.",
 "Le serveur ne répond pas : vérifie que PHP et MySQL sont lancés.": "The server is not responding: check that PHP and MySQL are running.",
 "Identifiant ou mot de passe incorrect.": "Incorrect username or password.",
-"Trop de tentatives : réessaie dans {0} minute(s).": "Too many attempts: try again in {0} minute(s)."
+"Trop de tentatives : réessaie dans {0} minute(s).": "Too many attempts: try again in {0} minute(s).",
+"Menu": "Menu",
+"Menu : avis, inventaire, réglages, fin du parcours": "Menu: review, inventory, settings, end of the journey",
+"Tourne ton téléphone": "Turn your phone",
+"Le multivers se joue en mode paysage : le joystick à gauche, les boutons à droite.": "The multiverse is played in landscape mode: joystick on the left, buttons on the right.",
+"Si l’écran ne tourne pas, désactive le verrouillage de la rotation.": "If the screen does not rotate, turn off the rotation lock.",
+"Plein écran en paysage": "Full screen in landscape",
+"Continuer en portrait": "Continue in portrait",
+"Garde": "Guard",
+"Garde (maintenir pour parer)": "Guard (hold to parry)",
+"Approche-toi d’un portail, d’un panneau ou du lac pour agir.": "Go near a portal, a sign or the lake to act."
 }
