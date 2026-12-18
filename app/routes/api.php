@@ -6,9 +6,11 @@
  */
 declare(strict_types=1);
 
+use App\Controllers\AnecdoteController;
 use App\Controllers\EtatController;
 use App\Controllers\ParcoursController;
 use App\Controllers\StatsController;
+use App\Controllers\UniversController;
 use App\Core\Router;
 
 return function (Router $router): void {
@@ -21,18 +23,20 @@ return function (Router $router): void {
     $router->patch('/parcours/{id:\d+}', [ParcoursController::class, 'modifier']);                 // mode, densité, préférences, progression
     $router->post('/parcours/{id:\d+}/univers', [ParcoursController::class, 'entrerUnivers']);     // entrer dans un univers (RG02)
     $router->get('/parcours/{id:\d+}/suivant', [ParcoursController::class, 'suivant']);            // objet-portail (RG05 à RG07)
+    $router->post('/parcours/{id:\d+}/objets', [ParcoursController::class, 'ramasserObjet']);      // objet à collectionner (F12)
     $router->post('/parcours/{id:\d+}/fin', [ParcoursController::class, 'terminer']);              // « Terminer le parcours » (RG03)
+
+    // Univers, anecdotes et avis
+    $router->get('/univers', [UniversController::class, 'liste']);                                 // portails actifs
+    $router->get('/univers/{slug:[a-z0-9-]+}/scene', [UniversController::class, 'scene']);         // scène, anecdotes (RG09, RG10), lunes
+    $router->get('/univers/{slug:[a-z0-9-]+}/anecdotes', [UniversController::class, 'anecdotes']);  // anecdotes du visiteur
+    $router->get('/univers/{slug:[a-z0-9-]+}/avis', [UniversController::class, 'listeAvis']);       // avis validés (RG11)
+    $router->post('/univers/{slug:[a-z0-9-]+}/avis', [UniversController::class, 'envoyerAvis']);   // note et avis en attente (F7, RG12, RG13)
+    $router->post('/anecdotes/{id:[a-z0-9-]+}/reaction', [AnecdoteController::class, 'reagir']);   // nul, bien, incroyable (F6)
 
     // Statistiques publiques et anonymes (RG17)
     $router->get('/stats/entrees', [StatsController::class, 'entrees']);                           // carte de fin (F8)
 
-    // Routes métier à venir (cahier des charges) :
-    // GET    /univers                          portails actifs
-    // GET    /univers/{slug}/scene             scène, anecdotes filtrées (RG09, RG10) et lunes
-    // POST   /anecdotes/{id:\d+}/reaction      réagir à une anecdote (F6)
-    // GET    /univers/{slug}/avis              avis validés (RG11)
-    // POST   /univers/{slug}/avis              envoyer un avis (RG12, RG13)
-    // POST   /parcours/{id:\d+}/objets         ramasser un objet
-    // Admin : POST /admin/connexion, POST /admin/deconnexion, CRUD /admin/univers, /admin/scenes, /admin/points,
-    //         /admin/anecdotes, /admin/liens ; GET et PATCH /admin/avis ; GET /admin/stats
+    // À venir, back-office (A1 à A7) : POST /admin/connexion, POST /admin/deconnexion, CRUD /admin/univers, /admin/scenes,
+    //   /admin/points, /admin/anecdotes, /admin/liens ; GET et PATCH /admin/avis ; GET /admin/stats
 };

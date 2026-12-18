@@ -8,7 +8,7 @@ import { parcours, uni } from './store.js';
 
 async function call(method, path, body){
   const r = await fetch(CONFIG.api + path, {
-    method, credentials: 'same-origin', body: body ? JSON.stringify(body) : undefined,
+    method, credentials: 'include', body: body ? JSON.stringify(body) : undefined,
     headers: { 'Content-Type': 'application/json', 'X-CSRF-Token': document.querySelector('meta[name=csrf]')?.content || '' }
   });
   if (!r.ok) throw new Error('API ' + r.status);
@@ -35,15 +35,15 @@ export function calculerSuivants(n){
 
 export const Api = {
   /** GET /univers/{slug}/scene?parcours={id} */
-  scene: () => tryApi(() => call('GET', `/univers/${SLUG}/scene?parcours=${encodeURIComponent(parcours.id)}`),
+  scene: () => tryApi(() => call('GET', `/univers/${SLUG}/scene?parcours=${encodeURIComponent(parcours.id)}`).then(sc => ({ points: DATA.points, anecdotes: sc.anecdotes })),
     () => ({ points: DATA.points, anecdotes: filtrerAnecdotes(DATA.anecdotes) })),
   /** POST /parcours/{id}/univers */
-  entrer: () => tryApi(() => call('POST', `/parcours/${parcours.id}/univers`, { slug: SLUG }), () => null),
+  entrer: () => tryApi(() => call('POST', `/parcours/${parcours.id}/univers`, { slug: SLUG, depuis: new URLSearchParams(location.search).get('retour') }), () => null),
   /** POST /anecdotes/{id}/reaction */
   reaction: (id, r) => tryApi(() => call('POST', `/anecdotes/${id}/reaction`, { reaction: r }), () => null),
   /** POST /univers/{slug}/avis (RG11 à RG13 : une note par univers et par parcours, publiée après modération) */
   avis: (note, texte, pseudo) => CONFIG.api ? call('POST', `/univers/${SLUG}/avis`, { note, texte, pseudo }) : Promise.resolve({ statut: 'en_attente' }),
   listeAvis: () => tryApi(() => call('GET', `/univers/${SLUG}/avis`), () => []),
   /** GET /parcours/{id}/suivant */
-  suivant: () => tryApi(() => call('GET', `/parcours/${parcours.id}/suivant`), () => calculerSuivants(parcours.mode === 'exploration' ? 2 : 1))
+  suivant: () => tryApi(() => call('GET', `/parcours/${parcours.id}/suivant?depuis=${SLUG}`), () => calculerSuivants(parcours.mode === 'exploration' ? 2 : 1))
 };

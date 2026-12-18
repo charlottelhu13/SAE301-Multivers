@@ -85,13 +85,14 @@ CREATE TABLE scene (
 CREATE TABLE point_interactif (
   id         INT UNSIGNED                 NOT NULL AUTO_INCREMENT,
   scene_id   INT UNSIGNED                 NOT NULL,
+  code       VARCHAR(40)                  NOT NULL COMMENT 'identifiant du point dans le jeu (ex. p-ghast), unique dans sa scène',
   type       ENUM('anecdote', 'portail')  NOT NULL DEFAULT 'anecdote',
   libelle    VARCHAR(120)                 NOT NULL,
   texte_alt  VARCHAR(255)                 NOT NULL COMMENT 'lu par les lecteurs d''écran (accessibilité)',
   pos_x      DECIMAL(7,2)                 NOT NULL COMMENT 'x dans le monde 3D, en mètres',
   pos_y      DECIMAL(7,2)                 NOT NULL COMMENT 'z dans le monde 3D, en mètres (le jeu calcule la hauteur du sol)',
   PRIMARY KEY (id),
-  KEY ix_point_scene (scene_id),
+  UNIQUE KEY uq_point_code (scene_id, code),
   CONSTRAINT fk_point_scene FOREIGN KEY (scene_id) REFERENCES scene (id) ON DELETE CASCADE
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
@@ -101,6 +102,7 @@ CREATE TABLE point_interactif (
 CREATE TABLE anecdote (
   id                   INT UNSIGNED  NOT NULL AUTO_INCREMENT,
   point_id             INT UNSIGNED  NOT NULL,
+  code                 VARCHAR(40)   NOT NULL COMMENT 'identifiant de l''anecdote dans le jeu (ex. mc-ghast) : sert aux réactions',
   univers_entree_id    INT UNSIGNED  NULL COMMENT 'NULL = commune ; sinon montrée seulement aux visiteurs entrés par cet univers (RG09)',
   type                 ENUM('texte', 'quiz', 'son', 'avant_apres', 'objet') NOT NULL DEFAULT 'texte',
   titre                VARCHAR(160)  NOT NULL,
@@ -108,8 +110,10 @@ CREATE TABLE anecdote (
   media                VARCHAR(255)  NULL,
   donnees_interaction  JSON          NULL COMMENT 'quiz, notes jouables, avant/après, consigne et sources (format JSON)',
   densite              ENUM('essentiel', 'riche') NOT NULL DEFAULT 'essentiel' COMMENT 'densité où l''anecdote est proposée (RG10)',
+  priorite             TINYINT UNSIGNED NOT NULL DEFAULT 1 COMMENT 'ordre de choix quand on n''en garde que 3 ou 5 (RG10) : la plus petite d''abord, puis l''ordre d''ajout',
   actif                BOOLEAN       NOT NULL DEFAULT 1,
   PRIMARY KEY (id),
+  UNIQUE KEY uq_anecdote_code (code),
   KEY ix_anecdote_point (point_id),
   KEY ix_anecdote_entree (univers_entree_id),
   CONSTRAINT fk_anecdote_point FOREIGN KEY (point_id) REFERENCES point_interactif (id) ON DELETE CASCADE,

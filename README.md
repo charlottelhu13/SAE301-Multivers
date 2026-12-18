@@ -6,13 +6,14 @@ Visite virtuelle personnalisée : un hall des portails en 3D (île flottante, 6 
 
 ```
 multivers-escape/
-├── index.html                  Hall des portails (structure HTML)
-├── minecraft.html              Univers Minecraft (structure HTML)
-├── mario.html                  Univers Mario (structure HTML)
-├── stranger-things.html        Univers Stranger Things (structure HTML)
-├── backrooms.html              Univers Backrooms (structure HTML)
-├── totally-spies.html          Univers Totally Spies (structure HTML)
-├── rick-morty.html             Univers Rick & Morty (structure HTML)
+├── index.html                  Hall des portails : la page d'accueil, seule page HTML à la racine
+├── univers/                    Une page HTML par univers (on y arrive par les portails du hall)
+│   ├── minecraft.html
+│   ├── mario.html
+│   ├── stranger-things.html
+│   ├── backrooms.html
+│   ├── totally-spies.html
+│   └── rick-morty.html
 ├── build-univers.mjs           Regénère les versions tout-en-un (*.bundle.js) avec esbuild
 ├── generer-site.mjs            Regénère js/commun/site.js (univers, anecdotes, lunes) à partir de data/*.json
 ├── generer-langue.mjs          Regénère js/commun/langue-en.js (traduction anglaise) à partir de data/en/
@@ -101,11 +102,11 @@ multivers-escape/
 │   ├── autoradio.js            Autoradio du cockpit : 13 crans, profil de statique propre au parcours, deux pistes audio mélangées
 │   ├── sons.js                 Bruitages synthétisés (néons, vide, réacteur, portail, molettes, bottes, miaulements, vent)
 │   └── main.js                 Joueur, caméra, cockpit à la première personne, voyage (35-C ou Point privé), mini-jeu de la batterie, autoradio, console Destinations, bottes et falaise, guide, anecdotes, objet-portail, interface
-├── js/mario.bundle.js          Version tout-en-un générée (ouverture de mario.html par double-clic)
-├── js/stranger-things.bundle.js  Idem pour stranger-things.html
-├── js/backrooms.bundle.js     Idem pour backrooms.html
-├── js/totally-spies.bundle.js  Idem pour totally-spies.html
-├── js/rick-morty.bundle.js     Idem pour rick-morty.html
+├── js/mario.bundle.js          Version tout-en-un générée (ouverture de univers/mario.html par double-clic)
+├── js/stranger-things.bundle.js  Idem pour univers/stranger-things.html
+├── js/backrooms.bundle.js     Idem pour univers/backrooms.html
+├── js/totally-spies.bundle.js  Idem pour univers/totally-spies.html
+├── js/rick-morty.bundle.js     Idem pour univers/rick-morty.html
 ├── data/
 │   ├── minecraft.json          Anecdotes, points d'intérêt, liens, objets, sources
 │   ├── mario.json              Anecdotes, lunes, pouvoirs, liens et objets de Mario
@@ -134,6 +135,8 @@ Les scripts sont des modules JavaScript (`type="module"`). Le navigateur refuse 
 - **VS Code** : extension *Live Server*, clic droit sur `index.html` → *Open with Live Server* ;
 - **Python** : dans le dossier, `python -m http.server 8000`, puis ouvrir http://localhost:8000 ;
 - **WAMP / MAMP / XAMPP** : copier le dossier dans `www` (ou `htdocs`).
+
+Les pages des univers sont dans `univers/` : leurs liens vers `css/`, `js/`, `audio/` et le hall commencent donc par `../`, et le hall les ouvre avec `univers/<univers>.html` (`pages` de `js/hall/config.js`). Entre deux univers, les liens restent `mario.html`, `backrooms.html`… (même dossier).
 
 Il faut une connexion Internet : Three.js et les polices sont chargés depuis un CDN. Mario, Stranger Things, Backrooms, Totally Spies et Rick & Morty ont en plus une version tout-en-un (`js/mario.bundle.js`, `js/stranger-things.bundle.js`, `js/backrooms.bundle.js`, `js/totally-spies.bundle.js`, `js/rick-morty.bundle.js`) qui se charge toute seule quand la page est ouverte par double-clic.
 
@@ -318,7 +321,11 @@ MySQL 8 ou MariaDB 10.5 et plus, InnoDB, utf8mb4. Les 13 tables du cahier des ch
 
 Supprimer un univers supprime son contenu (scènes, points, anecdotes, lunes, objets) ; supprimer un parcours supprime son historique (visites, découvertes, avis, objets). Pour garder les statistiques d'un univers, mieux vaut le désactiver (`actif = 0`, RG08).
 
-Trois colonnes s'ajoutent à la liste du cahier des charges : `parcours.date_maj` (dernière activité, pour l'expiration après 30 min, RG03), `objet.code` (identifiant de l'objet dans le jeu, comme `lune.code`) et `avis.admin_id` avec `avis.date_moderation` (l'association « Admin modère les Avis » de l'UML).
+Colonnes ajoutées à la liste du cahier des charges :
+- `parcours.date_maj` : dernière activité, pour l'expiration après 30 min (RG03) ;
+- `objet.code`, `point_interactif.code` et `anecdote.code` : identifiants utilisés par le jeu (`gaufre`, `p-ghast`, `mc-ghast`), comme `lune.code` ; le jeu reconnaît ainsi les anecdotes de la base et place leurs points dans sa scène 3D ;
+- `anecdote.priorite` : ordre de choix quand on n'en garde que 3 ou 5 (RG10), comme dans le jeu ;
+- `avis.admin_id` et `avis.date_moderation` : l'association « Admin modère les Avis » de l'UML.
 
 ## Back-end PHP
 
@@ -345,12 +352,14 @@ app/                     Code du back-end, jamais lu directement par le navigate
 │   └── DonneeInvalide.php   Valeur refusée par un modèle (renvoyée en 422 avec le nom du champ)
 ├── models/              Les modèles du MVC : une classe par table (13), propriétés, getters, setters, relations
 ├── controllers/         Les contrôleurs du MVC : Controller.php (classe mère), EtatController (route technique),
-│                        ParcoursController (parcours anonyme), StatsController (statistiques publiques)
+│                        ParcoursController (parcours, objets), UniversController (scène, anecdotes, avis),
+│                        AnecdoteController (réactions), StatsController (statistiques), AvecParcours (cookie du visiteur)
 ├── routes/api.php       La liste des routes de l'API
 ├── services/            MoteurAiguillage (univers suivant, RG05 à RG07) et ProfilMultivers (carte de fin)
 └── views/               À venir : les pages du back-office
 tests/test-back-end.php     78 tests : singleton, modèles comparés à la vraie base, routeur
 tests/test-api-parcours.php 45 tests des routes du parcours (cookie, RG02 à RG08, fin, expiration)
+tests/test-api-univers.php  40 tests : anecdotes identiques au jeu (RG09, RG10), réactions, avis (RG11 à RG13), objets
 tests/api-parcours.http     Exemples de requêtes à lancer dans VS Code (extension REST Client)
 ```
 
@@ -399,7 +408,21 @@ Le parcours anonyme est enregistré dans la base dès que l'API répond. Il n'y 
 | `POST /api/parcours/{id}/univers` | entrer dans un univers : `{ "slug": "mario", "depuis": "minecraft" }` | 201 (compte), 200 (déjà visité : ne compte pas) |
 | `GET /api/parcours/{id}/suivant` | objet-portail : `?depuis=slug` facultatif (sinon le dernier univers du parcours) | 200, `[ { slug, nom, couleur, objet, score, calcul, detail } ]` : 1 en mode guidé, 2 en exploration, `[]` si tout est visité |
 | `POST /api/parcours/{id}/fin` | « Terminer le parcours » : `{ "progression": 35, "stats": { … } }` (facultatifs) | 200, carte de fin : profil, trait dominant, comparaison, visites ; cookie supprimé |
-| `GET /api/stats/entrees` | part des visiteurs par univers d'entrée (publique, anonyme) | 200, `{ "total": 12, "parUnivers": { "mario": 4, … } }` |
+| `POST /api/parcours/{id}/objets` | objet ramassé : `{ "code": "gaufre" }` ; il doit être caché dans un univers visité (ou dans le lac du hall) | 201 (nouveau), 200 (déjà dans l'inventaire) |
+| `GET /api/stats/entrees` | part des visiteurs par univers d'entrée (publique, anonyme) | 200, `{ "total": 12, "parUnivers": { "mario": 4, … }, "univers": [ { slug, nom, couleur, visiteurs, pourcentage } ] }` |
+
+Routes des univers (le visiteur est reconnu par son cookie) :
+
+| Route | Rôle | Réponse |
+|---|---|---|
+| `GET /api/univers` | portails actifs du hall | 200, `[ { slug, nom, description, categorie, couleur, ordre_portail } ]` |
+| `GET /api/univers/{slug}/anecdotes` | anecdotes montrées au visiteur : son univers d'entrée (RG09) et sa densité (RG10), 3 ou 5 par ordre de priorité | 200, `{ univers, densite, univers_entree, anecdotes: [ … ] }` |
+| `GET /api/univers/{slug}/scene` | la même chose, avec les scènes, les points et les lunes (Mario) | 200 |
+| `POST /api/anecdotes/{id}/reaction` | `{ "reaction": "nul" \| "bien" \| "incroyable" }` (F6) ; `{id}` = code du jeu (`mc-ghast`) ou id de la base ; un nouveau clic remplace la réaction | 201 (première), 200 (remplacée), avec le total des réactions de tous les visiteurs |
+| `GET /api/univers/{slug}/avis` | les 20 derniers avis validés (RG11) | 200, `[ { pseudo, note, texte, date } ]` |
+| `POST /api/univers/{slug}/avis` | `{ "note": 4, "texte": "…", "pseudo": "…" }` (F7) : univers visité pendant le parcours, un seul avis par univers (RG13), 500 caractères (RG12) | 201, `{ "statut": "en_attente", "message": "Avis envoyé, visible après validation." }` ; 409 si déjà noté |
+
+Sans parcours (pas de cookie), `/anecdotes` et `/scene` acceptent `?densite=essentiel|riche&entree=mario`. Les anecdotes sont renvoyées au format du jeu (`data/<univers>.json`) : le test compare les 84 cas (6 univers × 2 densités × 7 entrées) avec le filtre du jeu, champ par champ.
 
 **Cookie (RG01)** : jeton de 64 caractères tiré au hasard (`random_bytes`), HttpOnly (illisible par le JavaScript), SameSite=Lax, Secure en HTTPS, limité au dossier `api/`. Il dure 30 minutes et repart à 30 minutes à chaque appel, comme l'expiration du parcours ; il est supprimé à la fin du parcours. Le jeton n'apparaît jamais dans les réponses JSON. Sans cookie : 401 ; cookie d'un autre parcours : 403 ; parcours inexistant : 404.
 
@@ -416,10 +439,10 @@ score(A → B) = poids_admin × 0,3 + taux_transition × 0,4 + note × 0,3
 
 Univers déjà visités exclus (RG04), univers et liens inactifs aussi (RG08). Mode guidé : le meilleur (RG06) ; exploration : les deux meilleurs (RG07). Exemple vérifié par les tests : après 45 parcours partis de Minecraft, 24 vers Rick & Morty notés 5/5 et 21 vers les Backrooms notés 1/5, Rick & Morty passe à 0,6783 et les Backrooms tombent de 0,9 à 0,4567.
 
-**Côté jeu** (`js/commun/api.js`) : « Jouer » crée le parcours (`js/hall/parcours.js`), chaque page d'univers enregistre son entrée (`js/commun/extras.js`, avec l'univers d'où l'on vient par l'objet-portail), « Terminer le parcours » le clôt et la carte affiche la comparaison (`js/commun/recap.js`). Sans serveur PHP (Live Server, double-clic), les appels échouent sans bruit et le jeu reste local, comme avant. Le calcul de l'univers suivant reste local dans chaque univers tant que leur `api` vaut `null` dans leur `config.js` ; leur client appelle déjà `GET /parcours/{id}/suivant` et attend ce format de réponse.
+**Côté jeu** (`js/commun/api.js`) : « Jouer » crée le parcours (`js/hall/parcours.js`). Si l'API a répondu, chaque univers l'utilise (`api: apiDuJeu()` dans son `config.js`) : entrée dans l'univers, anecdotes lues dans la base (les points 3D restent ceux du jeu), réactions, avis, univers suivant depuis l'univers où l'on est. Les objets ramassés passent par `js/commun/inventaire.js`, la fin par `js/commun/recap.js`. Sans serveur PHP (Live Server, double-clic), les appels échouent sans bruit et le jeu reste local, comme avant. L'adresse de l'API est trouvée à partir de `js/commun/api.js` (`../../api`) : elle marche depuis `index.html` comme depuis `univers/`.
 
 **Tester** :
-- `php tests/test-api-parcours.php` : 45 tests (la base n'est pas modifiée) ;
+- `php tests/test-api-parcours.php` (45 tests) et `php tests/test-api-univers.php` (40 tests) : la base n'est pas modifiée ;
 - `tests/api-parcours.http` : les mêmes appels à la main dans VS Code (extension REST Client) ;
 - en ligne de commande, avec un fichier de cookies (`-c` l'écrit, `-b` le renvoie) :
 
@@ -434,8 +457,8 @@ curl -b cookies.txt -X POST http://localhost/<dossier>/api/parcours/1/fin -H "Co
 
 Mario, Stranger Things, Backrooms, Totally Spies et Rick & Morty ont été reliés ainsi :
 
-1. Copier la page (`backrooms.html`), son CSS et son dossier `js/backrooms/` dans l'arborescence.
-2. Ajouter `backrooms: 'backrooms.html'` dans `pages` des fichiers `config.js` (hall et univers déjà là) : portails et objets-portails y mènent alors directement.
+1. Copier la page dans `univers/` (`univers/backrooms.html`, liens en `../css/`, `../js/`, `../index.html`), son CSS dans `css/` et son dossier `js/backrooms/`.
+2. Ajouter `backrooms: 'univers/backrooms.html'` dans `pages` de `js/hall/config.js`, et `backrooms: 'backrooms.html'` dans `pages` du `config.js` des autres univers : portails et objets-portails y mènent alors directement. Dans le `config.js` du nouvel univers : `hall: '../index.html'` et `api: apiDuJeu()`.
 3. Lire et écrire les mêmes clés du navigateur : `multivers-hall` (réglages communs : `quality` = `qualite` / `equilibre` / `performance`, `sons`, `amb`, `controle`, `touches`) et `multivers-parcours` (parcours RG01 à RG03). Quand le parcours précédent est `termine`, appeler `nouveauParcours()` de `js/commun/stats.js`.
 4. Pour les fonctions communes, s'inspirer de `js/mario/ui/multivers.js` : inventaire et objet caché (`js/commun/inventaire.js`), personnage et skins (`perso.js`, `skins.js`, `apercu.js`), manette (`manette.js`), fin de parcours (`recap.js`), compteurs (`stats.js`).
 5. L'objet caché de l'univers est indiqué dans `OBJETS` de `js/commun/inventaire.js` (ex. le poudrier de Totally Spies est caché dans les Backrooms).

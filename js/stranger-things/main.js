@@ -72,15 +72,15 @@ const MODES = { guide: 'Mode guidé', exploration: 'Mode exploration' };
 /* ---------- API (cahier des charges, partie 6) : appels AJAX si CONFIG.api, sinon local ---------- */
 const Api = {
   async call(method, path, body){
-    const r = await fetch(CONFIG.api + path, { method, headers: { 'Content-Type': 'application/json', 'X-CSRF-Token': document.querySelector('meta[name=csrf]')?.content || '' }, credentials: 'same-origin', body: body ? JSON.stringify(body) : undefined });
+    const r = await fetch(CONFIG.api + path, { method, headers: { 'Content-Type': 'application/json', 'X-CSRF-Token': document.querySelector('meta[name=csrf]')?.content || '' }, credentials: 'include', body: body ? JSON.stringify(body) : undefined });
     if (!r.ok) throw new Error('API ' + r.status); return r.status === 204 ? null : r.json();
   },
-  async scene(){ if (CONFIG.api) try { return await Api.call('GET', `/univers/${SLUG}/scene?parcours=${encodeURIComponent(parcours.id)}`); } catch (e) { console.warn(e); } return { points: DATA.points, anecdotes: filtrerAnecdotes(DATA.anecdotes) }; },
-  async entrer(){ if (CONFIG.api) try { await Api.call('POST', `/parcours/${parcours.id}/univers`, { slug: SLUG }); } catch (e) { console.warn(e); } },
+  async scene(){ if (CONFIG.api) try { const sc = await Api.call('GET', `/univers/${SLUG}/scene?parcours=${encodeURIComponent(parcours.id)}`); return { points: DATA.points, anecdotes: sc.anecdotes }; } catch (e) { console.warn(e); } return { points: DATA.points, anecdotes: filtrerAnecdotes(DATA.anecdotes) }; },
+  async entrer(){ if (CONFIG.api) try { await Api.call('POST', `/parcours/${parcours.id}/univers`, { slug: SLUG, depuis: new URLSearchParams(location.search).get('retour') }); } catch (e) { console.warn(e); } },
   async reaction(id, r){ if (CONFIG.api) try { await Api.call('POST', `/anecdotes/${id}/reaction`, { reaction: r }); } catch (e) { console.warn(e); } },
   async avis(note, texte, pseudo){ if (CONFIG.api) return Api.call('POST', `/univers/${SLUG}/avis`, { note, texte, pseudo }); return { statut: 'en_attente' }; },
   async listeAvis(){ if (CONFIG.api) try { return await Api.call('GET', `/univers/${SLUG}/avis`); } catch (e) { console.warn(e); } return []; },
-  async suivant(){ if (CONFIG.api) try { return await Api.call('GET', `/parcours/${parcours.id}/suivant`); } catch (e) { console.warn(e); } return calculerSuivants(parcours.mode === 'exploration' ? 2 : 1); }
+  async suivant(){ if (CONFIG.api) try { return await Api.call('GET', `/parcours/${parcours.id}/suivant?depuis=${SLUG}`); } catch (e) { console.warn(e); } return calculerSuivants(parcours.mode === 'exploration' ? 2 : 1); }
 };
 // RG09 + RG10 : anecdotes communes et conditionnelles (univers d'entrée), filtrées par densité, 3 à 5 au maximum
 function filtrerAnecdotes(list){

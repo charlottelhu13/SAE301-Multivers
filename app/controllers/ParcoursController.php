@@ -3,11 +3,12 @@ declare(strict_types=1);
 
 namespace App\Controllers;
 
-use App\Core\Config;
 use App\Core\DonneeInvalide;
 use App\Core\HttpException;
 use App\Core\Response;
+use App\Models\Objet;
 use App\Models\Parcours;
+use App\Models\ParcoursObjet;
 use App\Models\Univers;
 use App\Services\MoteurAiguillage;
 use App\Services\ProfilMultivers;
@@ -19,6 +20,7 @@ use App\Services\ProfilMultivers;
  *   PATCH /api/parcours/{id}             changer le mode, la densité, les préférences ou la progression
  *   POST  /api/parcours/{id}/univers     entrer dans un univers (RG02 ; un retour depuis l'île ne compte pas)
  *   GET   /api/parcours/{id}/suivant     univers proposés par l'objet-portail (RG05 à RG07)
+ *   POST  /api/parcours/{id}/objets      ramasser un objet à collectionner (F12)
  *   POST  /api/parcours/{id}/fin         terminer le parcours (bouton, RG03) et renvoyer la carte de fin (F8)
  *
  * Le visiteur n'a pas de compte : il prouve que le parcours est le sien avec le jeton du cookie (RG01).
@@ -26,6 +28,8 @@ use App\Services\ProfilMultivers;
  */
 final class ParcoursController extends Controller
 {
+    use AvecParcours;
+
     /** Clés acceptées dans les préférences (réglages du jeu), avec leur type. */
     private const PREFERENCES = [
         'ambiance' => 'string', 'graphismes' => 'string', 'langue' => 'string', 'skin' => 'string',
@@ -57,7 +61,7 @@ final class ParcoursController extends Controller
     /** GET /api/parcours/{id} : le parcours, son univers d'entrée, ses visites et ses objets (reprise, F9). */
     public function afficher(array $parametres): Response
     {
-        $parcours = $this->parcoursAutorise($parametres);
+        $parcours = $this->parcoursAutorise((int) $parametres['id']);
         if (!$parcours->estClos()) {
             $parcours->toucher();
         }
@@ -132,10 +136,48 @@ final class ParcoursController extends Controller
             ->avecEntete('X-Mode', (string) $parcours->getMode());
     }
 
+    /**
+     * POST /api/parcours/{id}/objets : { "code": "gaufre" } (ou { "objet": "gaufre" }, ou l'identifiant de la base).
+     * L'objet doit être caché dans un univers visité pendant ce parcours, ou dans le lac du hall.
+     * 201 s'il est nouveau, 200 s'il était déjà ramassé (l'inventaire ne compte chaque objet qu'une fois).
+     */
+    public function ramasserObjet(array $parametres): Response
+    {
+        $parcours = $this->parcoursOuvert($parametres);
+        $corps = $this->corps();
+        $code = $corps['code'] ?? $corps['objet'] ?? null;
+        if (!is_string($code) && !is_int($code)) {
+            throw new HttpException(422, 'Champs manquants : code.', ['champs' => ['code']]);
+        }
+        $objet = is_int($code) || ctype_digit($code) ? Objet::trouver((int) $code) : Objet::trouverParCode($code);
+        $objet = $this->ouErreur404($objet, "Objet inconnu : $code.");
+        if (!$objet->estActif()) {
+            throw new HttpException(422, 'Cet objet a été retiré du jeu.', ['champ' => 'code']);
+        }
+        $cachette = $objet->cache();
+        if ($cachette !== null && !$parcours->aVisite((int) $cachette->getId())) {
+            throw new HttpException(422, 'Cet objet est caché dans ' . $cachette->getNom() . ' : entre d’abord dans cet univers.', ['champ' => 'code']);
+        }
+        $nouveau = !ParcoursObjet::existe((int) $parcours->getId(), (int) $objet->getId());
+        if ($nouveau) {
+            (new ParcoursObjet())->setParcoursId((int) $parcours->getId())->setObjetId((int) $objet->getId())->enregistrer();
+        }
+        $parcours->toucher();
+        $codes = array_map(fn (ParcoursObjet $po) => $po->objet()?->getCode(), $parcours->objets());
+        return $this->avecJeton($this->json([
+            'objet'   => $objet->getCode(),
+            'nom'     => $objet->getNom(),
+            'nouveau' => $nouveau,
+            'objets'  => $codes,
+            'trouves' => count($codes),
+            'total'   => Objet::compter(['actif' => true]),
+        ], $nouveau ? 201 : 200), $parcours);
+    }
+
     /** POST /api/parcours/{id}/fin : { "stats": { … }, "progression": 42 } (facultatifs). Renvoie la carte de fin. */
     public function terminer(array $parametres): Response
     {
-        $parcours = $this->parcoursAutorise($parametres);
+        $parcours = $this->parcoursAutorise((int) $parametres['id']);
         if (!$parcours->estClos()) {
             $profils = new ProfilMultivers();
             $corps = $this->corps();
@@ -154,47 +196,10 @@ final class ParcoursController extends Controller
 
     /* ------------------------------------------------------------------ outils */
 
-    /** Le parcours de l'adresse, s'il appartient au visiteur (jeton du cookie), après le contrôle des 30 min (RG03). */
-    private function parcoursAutorise(array $parametres): Parcours
-    {
-        $parcours = $this->ouErreur404(Parcours::trouver((int) $parametres['id']), 'Parcours introuvable.');
-        $jeton = $this->requete->getCookie($this->nomCookie());
-        if ($jeton === null || $jeton === '') {
-            throw new HttpException(401, 'Jeton de session manquant : le cookie du parcours est absent ou a expiré.');
-        }
-        if (!hash_equals((string) $parcours->getSessionToken(), $jeton)) {
-            throw new HttpException(403, 'Ce parcours ne correspond pas au jeton de session.');
-        }
-        $parcours->expirerSiInactif();
-        return $parcours;
-    }
-
-    /** Comme parcoursAutorise(), mais le parcours doit encore être en cours. */
+    /** Le parcours de l'adresse, s'il appartient au visiteur et s'il est encore en cours. */
     private function parcoursOuvert(array $parametres): Parcours
     {
-        $parcours = $this->parcoursAutorise($parametres);
-        if ($parcours->estClos()) {
-            $message = $parcours->getStatut() === 'expire'
-                ? 'Parcours expiré après 30 minutes sans activité (RG03) : recommence un parcours.'
-                : 'Parcours terminé : recommence un parcours.';
-            throw new HttpException(409, $message, ['statut' => $parcours->getStatut()]);
-        }
-        return $parcours;
-    }
-
-    private function parcoursDuCookie(): ?Parcours
-    {
-        $jeton = $this->requete->getCookie($this->nomCookie());
-        return $jeton === null ? null : Parcours::trouverParJeton($jeton);
-    }
-
-    private function universActif(string $slug): Univers
-    {
-        $univers = $this->ouErreur404(Univers::trouverParSlug($slug), "Univers inconnu : $slug.");
-        if (!$univers->estActif()) {
-            throw new HttpException(422, 'Cet univers est fermé pour le moment (RG08).', ['champ' => 'slug']);
-        }
-        return $univers;
+        return $this->exigerOuvert($this->parcoursAutorise((int) $parametres['id']));
     }
 
     /** Garde seulement les préférences connues, avec le bon type (rien de personnel, RG17). */
@@ -216,17 +221,5 @@ final class ParcoursController extends Controller
             }
         }
         return $propres;
-    }
-
-    private function nomCookie(): string
-    {
-        return (string) Config::get('session.cookie_parcours', 'multivers_parcours');
-    }
-
-    /** RG01 : (re)pose le jeton dans le cookie ; sa durée repart à 30 min à chaque action, comme le parcours (RG03). */
-    private function avecJeton(Response $reponse, Parcours $parcours): Response
-    {
-        return $reponse->avecCookie($this->nomCookie(), (string) $parcours->getSessionToken(),
-            (int) Config::get('session.duree_parcours', 1800), $this->requete->getBase(), $this->requete->estHttps());
     }
 }

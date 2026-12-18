@@ -74,7 +74,7 @@ class Decouverte extends Model
     /** @return self[] */
     public static function duParcours(int $parcoursId): array
     {
-        return self::tous(['parcours_id' => $parcoursId], 'date_vue');
+        return self::tous(['parcours_id' => $parcoursId], 'date_vue, anecdote_id');
     }
 
     public function parcours(): ?Parcours

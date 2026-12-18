@@ -16,10 +16,11 @@ class PointInteractif extends Model
 
     protected const TABLE = 'point_interactif';
     protected const CLE = ['id'];
-    protected const COLONNES = ['id', 'scene_id', 'type', 'libelle', 'texte_alt', 'pos_x', 'pos_y'];
+    protected const COLONNES = ['id', 'scene_id', 'code', 'type', 'libelle', 'texte_alt', 'pos_x', 'pos_y'];
 
     protected ?int    $id = null;        // identifiant
     protected ?int    $sceneId = null;   // scène du point
+    protected ?string $code = null;      // identifiant dans le jeu (ex. p-ghast)
     protected ?string $type = null;      // anecdote ou portail
     protected ?string $libelle = null;   // nom court du point
     protected ?string $texteAlt = null;  // texte lu par les lecteurs d'écran (accessibilité)
@@ -41,6 +42,17 @@ class PointInteractif extends Model
     public function setSceneId(?int $valeur): static
     {
         $this->sceneId = self::id('scene_id', $valeur);
+        return $this;
+    }
+
+    public function getCode(): ?string
+    {
+        return $this->code;
+    }
+
+    public function setCode(?string $valeur): static
+    {
+        $this->code = self::format('code', $valeur, '/^[a-z0-9]+(-[a-z0-9]+)*$/', 'en minuscules, chiffres et tirets (ex. rick-morty)', 40);
         return $this;
     }
 
@@ -115,5 +127,11 @@ class PointInteractif extends Model
     public function estPortail(): bool
     {
         return $this->type === 'portail';
+    }
+
+    /** Le point au format du jeu (data/<univers>.json) : id = code, x et z du monde 3D. */
+    public function versJeu(): array
+    {
+        return ['id' => $this->code, 'type' => $this->type, 'libelle' => $this->libelle, 'texte_alt' => $this->texteAlt, 'x' => $this->posX, 'z' => $this->posY, 'scene_id' => $this->sceneId];
     }
 }

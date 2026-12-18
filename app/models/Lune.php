@@ -174,4 +174,12 @@ class Lune extends Model
     {
         return $this->sceneId === null ? null : Scene::trouver($this->sceneId);
     }
+
+    /** La lune au format du jeu (data/mario.json). */
+    public function versJeu(): array
+    {
+        return ['id' => $this->code, 'nom' => $this->nom, 'indice' => $this->indice, 'condition' => $this->conditionApparition,
+            'x' => $this->posX, 'y' => $this->posY, 'z' => $this->posZ,
+            'fait' => ['titre' => $this->faitTitre, 'texte' => $this->faitTexte, 'sources' => $this->sources ?? []]];
+    }
 }
