@@ -1,5 +1,5 @@
 -- Multivers Escape (SAÉ 301) : base complète en un seul fichier (structure + données de test)
--- Généré par generer-sql.mjs : ne pas modifier à la main, modifier les fichiers sources puis relancer node generer-sql.mjs.
+-- Généré par outils/generer-sql.mjs : ne pas modifier à la main, modifier les fichiers sources puis relancer npm run sql.
 
 -- Multivers Escape (SAÉ 301) : structure de la base, 13 tables
 -- MySQL 8 ou MariaDB 10.5 et plus · moteur InnoDB · utf8mb4
@@ -290,7 +290,7 @@ CREATE TABLE lune (
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
 -- Données de test communes (SAÉ 301 Multivers Escape) : univers, objets à collectionner, admin de test
--- Généré par generer-sql.mjs à partir de js/hall/config.js et js/commun/inventaire.js. À importer après 01-structure.sql.
+-- Généré par outils/generer-sql.mjs à partir de js/hall/config.js et js/commun/inventaire.js. À importer après 01-structure.sql.
 
 SET NAMES utf8mb4;
 
@@ -316,7 +316,7 @@ INSERT INTO objet (code, nom, univers_origine_id, univers_cache_id, actif) SELEC
 INSERT INTO admin (identifiant, email, mot_de_passe_hash, derniere_connexion) VALUES ('admin', 'admin@multivers-escape.test', '$2y$12$gzK9BmJj7ZyUQU/qFQfHz.Jjzltekr1SJyXKNt1qeILTMpL1qjmKe', NULL);
 
 -- Données de test : univers Minecraft (SAÉ 301 Multivers Escape)
--- Généré par generer-sql.mjs à partir de data/minecraft.json. À importer après 01-structure.sql et 02-donnees-communes.sql.
+-- Généré par outils/generer-sql.mjs à partir de data/minecraft.json. À importer après 01-structure.sql et 02-donnees-communes.sql.
 -- Deux scènes : le monde en blocs et le Nether (on passe de l’une à l’autre par le portail d’obsidienne).
 -- pos_x = x et pos_y = z dans le monde 3D (le site calcule la hauteur du sol).
 
@@ -410,7 +410,7 @@ INSERT INTO lien_univers (univers_source_id, univers_cible_id, objet_nom, objet_
 INSERT INTO lien_univers (univers_source_id, univers_cible_id, objet_nom, objet_image, poids_admin, actif) SELECT s.id, c.id, 'Un poudrier rose qui cache un gadget', NULL, 0.35, 1 FROM univers s, univers c WHERE s.slug = 'minecraft' AND c.slug = 'totally-spies';
 
 -- Données de test : univers Mario (SAÉ 301 Multivers Escape)
--- Généré par generer-sql.mjs à partir de data/mario.json. À importer après 01-structure.sql et 02-donnees-communes.sql.
+-- Généré par outils/generer-sql.mjs à partir de data/mario.json. À importer après 01-structure.sql et 02-donnees-communes.sql.
 -- pos_x = x et pos_y = z dans le monde 3D (le site calcule la hauteur du sol).
 
 SET NAMES utf8mb4;
@@ -510,7 +510,7 @@ INSERT INTO lune (scene_id, code, nom, indice, condition_apparition, pos_x, pos_
 INSERT INTO lune (scene_id, code, nom, indice, condition_apparition, pos_x, pos_y, pos_z, fait_titre, fait_texte, sources) VALUES (@scene, 'm-bouboules', 'Cinq Bouboules', 'Des boules de laine se promènent sur l’île et te foncent dessus. Saute-leur sur la tête : à la cinquième, une lune apparaît près de l’arrivée.', 'bouboules:5', 7, 1.4, 31, 'Une seule image pour marcher', 'Dans Super Mario Bros. (1985), le petit ennemi champignon n’a qu’un seul dessin. Pour le faire marcher, le jeu retourne cette image de gauche à droite, encore et encore : c’est ce qui lui donne sa démarche un peu bancale. Le manuel américain le présentait comme un champignon qui a trahi le royaume Champignon pour rejoindre l’armée des tortues. Trente-deux ans plus tard, dans Super Mario Odyssey, on peut le capturer et empiler ses semblables en une tour qui marche.', '[{"titre": "Wikipédia (en) : Goomba (animation et apparitions)", "url": "https://en.wikipedia.org/wiki/Goomba"}, {"titre": "Super Mario Wiki : Goomba (création, manuel de Super Mario Bros.)", "url": "https://www.mariowiki.com/Goomba"}]');
 
 -- Données de test : univers Stranger Things (SAÉ 301 Multivers Escape)
--- Généré par generer-sql.mjs à partir de data/stranger-things.json. À importer après 01-structure.sql et 02-donnees-communes.sql.
+-- Généré par outils/generer-sql.mjs à partir de data/stranger-things.json. À importer après 01-structure.sql et 02-donnees-communes.sql.
 -- pos_x = x et pos_y = z dans le monde 3D (le site calcule la hauteur du sol).
 
 SET NAMES utf8mb4;
@@ -603,7 +603,7 @@ INSERT INTO lien_univers (univers_source_id, univers_cible_id, objet_nom, objet_
 INSERT INTO lien_univers (univers_source_id, univers_cible_id, objet_nom, objet_image, poids_admin, actif) SELECT s.id, c.id, 'Une pièce d’or étoilée qui tourne toute seule devant la faille', NULL, 0.4, 1 FROM univers s, univers c WHERE s.slug = 'stranger-things' AND c.slug = 'mario';
 
 -- Données de test : univers Backrooms (SAÉ 301 Multivers Escape)
--- Généré par generer-sql.mjs à partir de data/backrooms.json. À importer après 01-structure.sql et 02-donnees-communes.sql.
+-- Généré par outils/generer-sql.mjs à partir de data/backrooms.json. À importer après 01-structure.sql et 02-donnees-communes.sql.
 -- Une scène : le niveau 0, qui se répète à l’infini dans le jeu (carré de 126 m de côté qui boucle sur lui-même).
 -- pos_x = x et pos_y = z dans le monde 3D, en mètres. Le sol est plat, sauf l’escalier.
 
@@ -696,7 +696,7 @@ INSERT INTO lien_univers (univers_source_id, univers_cible_id, objet_nom, objet_
 INSERT INTO lien_univers (univers_source_id, univers_cible_id, objet_nom, objet_image, poids_admin, actif) SELECT s.id, c.id, 'Un pistolet à portail, réglé sur le QG ensoleillé d’une agence d’espionnes', NULL, 0.3, 1 FROM univers s, univers c WHERE s.slug = 'backrooms' AND c.slug = 'totally-spies';
 
 -- Données de test : univers Totally Spies (SAÉ 301 Multivers Escape)
--- Généré par generer-sql.mjs à partir de data/totally-spies.json. À importer après 01-structure.sql et 02-donnees-communes.sql.
+-- Généré par outils/generer-sql.mjs à partir de data/totally-spies.json. À importer après 01-structure.sql et 02-donnees-communes.sql.
 -- Une scène : la ville ensoleillée (campus, avenue, centre commercial, plage) ; le QG secret est sous le campus et la tour du repaire sur une île au large.
 -- pos_x = x et pos_y = z dans le monde 3D, en mètres. Le point de l’objet-portail est dans le QG, 40 m sous le campus.
 
@@ -791,7 +791,7 @@ INSERT INTO lien_univers (univers_source_id, univers_cible_id, objet_nom, objet_
 INSERT INTO lien_univers (univers_source_id, univers_cible_id, objet_nom, objet_image, poids_admin, actif) SELECT s.id, c.id, 'Un morceau de mur jaune qui bourdonne sous un néon', NULL, 0.3, 1 FROM univers s, univers c WHERE s.slug = 'totally-spies' AND c.slug = 'backrooms';
 
 -- Données de test : univers Rick & Morty (SAÉ 301 Multivers Escape)
--- Généré par generer-sql.mjs à partir de data/rick-morty.json. À importer après 01-structure.sql et 02-donnees-communes.sql.
+-- Généré par outils/generer-sql.mjs à partir de data/rick-morty.json. À importer après 01-structure.sql et 02-donnees-communes.sql.
 -- Une scène, trois lieux reliés par la soucoupe : le garage flottant (autour de x = 0), la dimension 35-C (autour de x = 600) et, en mode « Beaucoup d’anecdotes », le Point privé (autour de x = -600). Garage, cockpit, 35-C et Point privé comptent pour une seule visite.
 -- pos_x = x et pos_y = z dans le monde 3D, en mètres. Les points de la batterie et de l’autoradio suivent la soucoupe : leur position est celle de l’allée.
 

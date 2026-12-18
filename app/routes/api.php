@@ -6,6 +6,7 @@
  */
 declare(strict_types=1);
 
+use App\Controllers\Admin;
 use App\Controllers\AnecdoteController;
 use App\Controllers\EtatController;
 use App\Controllers\ParcoursController;
@@ -37,6 +38,23 @@ return function (Router $router): void {
     // Statistiques publiques et anonymes (RG17)
     $router->get('/stats/entrees', [StatsController::class, 'entrees']);                           // carte de fin (F8)
 
-    // À venir, back-office (A1 à A7) : POST /admin/connexion, POST /admin/deconnexion, CRUD /admin/univers, /admin/scenes,
-    //   /admin/points, /admin/anecdotes, /admin/liens ; GET et PATCH /admin/avis ; GET /admin/stats
+    // Back-office (A1 à A7) : session admin d'1 h ; jeton CSRF (en-tête X-CSRF-Token) sur chaque modification
+    $router->post('/admin/connexion', [Admin\ConnexionController::class, 'connecter']);
+    $router->post('/admin/deconnexion', [Admin\ConnexionController::class, 'deconnecter']);
+    $router->get('/admin/moi', [Admin\ConnexionController::class, 'moi']);
+    $router->get('/admin/stats', [Admin\TableauDeBordController::class, 'afficher']);
+    foreach (['univers' => Admin\UniversAdminController::class, 'scenes' => Admin\ScenesAdminController::class,
+              'points' => Admin\PointsAdminController::class, 'anecdotes' => Admin\AnecdotesAdminController::class] as $ressource => $controleur) {
+        $router->get("/admin/$ressource", [$controleur, 'liste']);
+        $router->post("/admin/$ressource", [$controleur, 'creer']);
+        $router->patch("/admin/$ressource/{id:\\d+}", [$controleur, 'modifier']);
+        $router->delete("/admin/$ressource/{id:\\d+}", [$controleur, 'supprimer']);
+    }
+    $router->get('/admin/liens', [Admin\LiensAdminController::class, 'liste']);
+    $router->post('/admin/liens', [Admin\LiensAdminController::class, 'creer']);
+    $router->patch('/admin/liens/{source:[a-z0-9-]+}/{cible:[a-z0-9-]+}', [Admin\LiensAdminController::class, 'modifier']);
+    $router->delete('/admin/liens/{source:[a-z0-9-]+}/{cible:[a-z0-9-]+}', [Admin\LiensAdminController::class, 'supprimer']);
+    $router->get('/admin/avis', [Admin\AvisAdminController::class, 'liste']);
+    $router->patch('/admin/avis/{id:\\d+}', [Admin\AvisAdminController::class, 'modifier']);
+    $router->delete('/admin/avis/{id:\\d+}', [Admin\AvisAdminController::class, 'supprimer']);
 };

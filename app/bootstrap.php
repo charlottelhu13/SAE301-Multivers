@@ -1,6 +1,6 @@
 <?php
 /*
- * Démarrage du back-end, inclus par chaque point d'entrée (api/index.php, plus tard admin/index.php et les tests) :
+ * Démarrage du back-end, inclus par chaque point d'entrée (api/index.php, admin/index.php, les tests et outils/mot-de-passe-admin.php) :
  * chargement automatique des classes, configuration, fuseau horaire et gestion des erreurs.
  */
 declare(strict_types=1);

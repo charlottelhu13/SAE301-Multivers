@@ -164,9 +164,9 @@
 <div id="nogl" hidden><section class="panel"><h2>Stranger Things</h2><p>Ton navigateur ne peut pas afficher la scène en 3D. Voici les anecdotes de cette scène :</p><div id="noglList"></div><p><a class="btn" href="../index.html">Retour à l’île principale</a></p></section></div>
 
 <!-- Avec un serveur (Live Server, WAMP, hébergement) : les modules de js/stranger-things/.
-     Ouvert par double-clic (file://), les navigateurs bloquent les modules : on charge alors la version tout-en-un js/stranger-things.bundle.js. -->
+     Ouvert par double-clic (file://), les navigateurs bloquent les modules : on charge alors la version tout-en-un js/bundles/stranger-things.bundle.js. -->
 <script>
-  if (location.protocol === 'file:') { const s = document.createElement('script'); s.src = '../js/stranger-things.bundle.js'; s.onerror = aideServeur; document.body.appendChild(s); }
+  if (location.protocol === 'file:') { const s = document.createElement('script'); s.src = '../js/bundles/stranger-things.bundle.js'; s.onerror = aideServeur; document.body.appendChild(s); }
 </script>
 <script type="module">if (location.protocol !== 'file:') import('../js/stranger-things/main.js').catch(e => { console.error(e); aideServeur(); });</script>
 </body>

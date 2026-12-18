@@ -176,9 +176,9 @@
 <div id="nogl" hidden><section class="panel"><h2>Backrooms</h2><p>Ton navigateur ne peut pas afficher la scène en 3D. Voici les anecdotes de cette scène :</p><div id="noglList"></div><p><a class="brb" href="../index.html">Retour au hall des portails</a></p></section></div>
 
 <!-- Avec un serveur (Live Server, WAMP, hébergement) : les modules de js/backrooms/.
-     Ouvert par double-clic (file://), les navigateurs bloquent les modules : on charge alors la version tout-en-un js/backrooms.bundle.js. -->
+     Ouvert par double-clic (file://), les navigateurs bloquent les modules : on charge alors la version tout-en-un js/bundles/backrooms.bundle.js. -->
 <script>
-  if (location.protocol === 'file:') { const s = document.createElement('script'); s.src = '../js/backrooms.bundle.js'; s.onerror = aideServeur; document.body.appendChild(s); }
+  if (location.protocol === 'file:') { const s = document.createElement('script'); s.src = '../js/bundles/backrooms.bundle.js'; s.onerror = aideServeur; document.body.appendChild(s); }
 </script>
 <script type="module">if (location.protocol !== 'file:') import('../js/backrooms/main.js').catch(e => { console.error(e); aideServeur(); });</script>
 </body>

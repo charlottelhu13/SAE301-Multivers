@@ -1,5 +1,5 @@
 -- Données de test : univers Stranger Things (SAÉ 301 Multivers Escape)
--- Généré par generer-sql.mjs à partir de data/stranger-things.json. À importer après 01-structure.sql et 02-donnees-communes.sql.
+-- Généré par outils/generer-sql.mjs à partir de data/stranger-things.json. À importer après 01-structure.sql et 02-donnees-communes.sql.
 -- pos_x = x et pos_y = z dans le monde 3D (le site calcule la hauteur du sol).
 
 SET NAMES utf8mb4;
