@@ -11,6 +11,7 @@
 <link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@500;600;700&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="css/hall.css">
 <link rel="stylesheet" href="css/commun.css">
+<link rel="stylesheet" href="css/mobile.css">
 </head>
 <body class="intro">
 
@@ -78,6 +79,11 @@
 </div>
 <div class="hud glass" id="prompt" aria-live="polite"></div>
 <div class="hud glass" id="toast" aria-live="polite"></div>
+<!-- commandes tactiles (téléphone, tablette) : joystick à gauche pour marcher, boutons à droite ; glisser ailleurs tourne la caméra -->
+<div id="touch" class="touch-hall">
+  <div id="joy" aria-hidden="true"><i id="joyK"></i></div>
+  <div id="tbtn"><button class="btn" id="tJump" type="button" aria-label="Sauter">Sauter</button><button class="btn" id="tAct" type="button" aria-label="Agir">Agir</button></div>
+</div>
 
 <div id="warp"></div>
 

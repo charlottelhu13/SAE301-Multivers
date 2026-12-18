@@ -16,6 +16,7 @@ import { lireStats } from './stats.js';
 import { choisirLangue, langueActive } from './langue.js';
 import { rendreMentions } from './mentions.js';
 import { rendreConnexion } from './connexion-admin.js';
+import { installerTactile } from './tactile.js';
 import { apiDisponible, envoyer, idServeur, renvoyerEnAttente } from './api.js';
 
 const $ = s => document.querySelector(s);
@@ -82,6 +83,7 @@ export function installerExtras(o){
   const modele = !hall && document.querySelector('#setFin');
   if (modele && modele.className) { const base = modele.className.split(/\s+/)[0]; S.btn = modele.className; S.x = base; S.big = S.ghost = base + ' big'; }
   const store = o.store, sauver = o.saveStore;
+  installerTactile({ slug }); // téléphone et tablette : menu, mode paysage, actions tactiles (rien sur ordinateur)
   const lireP = () => (o.parcours ? o.parcours() : null) || parcoursStocke();
 
   /* Page d'univers : l'entrée est enregistrée dans le parcours de la base (POST /api/parcours/{id}/univers, RG02).

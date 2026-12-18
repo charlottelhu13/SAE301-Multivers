@@ -744,7 +744,7 @@ renderer.domElement.addEventListener('pointermove', e => {
   camYaw -= dx * 0.006; camPitch = clamp(camPitch + dy * 0.005 * (invertY ? -1 : 1), -0.15, 1.2); });
 renderer.domElement.addEventListener('pointerup', e => { const clic = dragging && dragMoved < 6; dragging = false; if (clic && state === 'cockpit') { const z = zoneSous(e); if (z) actionZone(z); } });
 renderer.domElement.addEventListener('wheel', e => { if (state !== 'play') return; camDist = clamp(camDist + e.deltaY * 0.005, 2.2, 8); e.preventDefault(); }, { passive: false });
-// tactile : joystick à gauche, boutons à droite (le mobile n'est pas encore pris en charge, mais rien ne bloque)
+// tactile : joystick à gauche, boutons à droite (version mobile : css/mobile.css et js/commun/tactile.js)
 const joyEl = $('#joy'), joyK = $('#joyK');
 if (matchMedia('(pointer: coarse)').matches || 'ontouchstart' in window) document.body.classList.add('touch');
 joyEl.addEventListener('pointerdown', e => { joy.id = e.pointerId; joyEl.setPointerCapture(e.pointerId); joyMove(e); });
