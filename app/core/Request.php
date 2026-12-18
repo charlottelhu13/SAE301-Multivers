@@ -38,13 +38,14 @@ final class Request
      */
     public static function depuisGlobales(): self
     {
+        // dossier de l'API (ex. /api ou /sae301/api), calculé dans tous les cas : il sert aussi au chemin du cookie
+        $script = $_SERVER['SCRIPT_NAME'] ?? '';
+        $dossier = rtrim(str_replace('\\', '/', dirname($script)), '/');
         $chemin = $_SERVER['PATH_INFO'] ?? '';
         if ($chemin === '' && isset($_GET['route']) && is_string($_GET['route'])) {
             $chemin = $_GET['route'];
         } elseif ($chemin === '') {
             $uri = rawurldecode((string) parse_url($_SERVER['REQUEST_URI'] ?? '/', PHP_URL_PATH));
-            $script = $_SERVER['SCRIPT_NAME'] ?? '';
-            $dossier = rtrim(str_replace('\\', '/', dirname($script)), '/');
             if ($script !== '' && str_starts_with($uri, $script)) {
                 $chemin = substr($uri, strlen($script));
             } elseif ($dossier !== '' && str_starts_with($uri, $dossier . '/')) {

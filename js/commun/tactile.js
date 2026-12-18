@@ -52,12 +52,33 @@ function ajouterActions(slug){
   for (const a of ACTIONS[slug]) {
     if (document.getElementById(a.id)) continue;
     const b = document.createElement('button');
+    if (a.tenir) b.dataset.tenir = '';
     b.type = 'button'; b.id = a.id; b.className = modele ? modele.className.replace(/\bbig\b/, '').trim() : 'btn'; b.textContent = a.texte; b.setAttribute('aria-label', a.aria);
     let tenu = false;
     const lacher = () => { if (!tenu) return; tenu = false; b.classList.remove('tenu'); touche('keyup', a); };
     b.addEventListener('pointerdown', e => { e.preventDefault(); tenu = true; b.classList.add('tenu'); touche('keydown', a); try { b.setPointerCapture(e.pointerId); } catch (err) {} });
     b.addEventListener('pointerup', lacher); b.addEventListener('pointercancel', lacher); b.addEventListener('lostpointercapture', lacher);
     zone.prepend(b);
+  }
+}
+
+/* ------------------------------------------------------------------ appuyer pendant qu'un autre doigt tient le joystick */
+
+// Un téléphone n'envoie pas de « click » quand un autre doigt est déjà posé sur l'écran (celui du joystick) :
+// sans ce réglage, on ne pouvait pas sauter en avançant. Le bouton réagit donc dès que le doigt le touche,
+// et le « click » que le navigateur enverrait ensuite (appui seul) est annulé, pour ne pas sauter deux fois.
+// Mario n'est pas concerné : ses boutons réagissent déjà à l'appui (maintenir Saut fait sauter plus haut).
+const ZONES_APPUI = '#tbtn, #gadgets, #btnLampe, #btnVhs';
+function appuiImmediat(slug){
+  if (slug === 'mario') return;
+  for (const zone of document.querySelectorAll(ZONES_APPUI)) {
+    const bouton = e => { const b = e.target.closest('button'); return b && zone.contains(b) && !b.disabled && b.dataset.tenir === undefined ? b : null; };
+    zone.addEventListener('pointerdown', e => {
+      const b = bouton(e); if (!b || e.pointerType === 'mouse') return;
+      b.click();
+      b.classList.add('tenu'); setTimeout(() => b.classList.remove('tenu'), 140);
+    });
+    zone.addEventListener('touchstart', e => { if (bouton(e)) e.preventDefault(); }, { passive: false });
   }
 }
 
@@ -150,10 +171,37 @@ function adapterMessages(){
   const agir = document.getElementById('tAct')?.textContent.trim() || 'Agir';
   const adapter = () => {
     if (el.querySelector('[data-agir]') || !GROUPE_CLES.test(el.innerHTML)) return;
-    el.innerHTML = el.innerHTML.replace(GROUPE_CLES, `<span class="k" data-agir>${agir}</span>`);
+    // « Clic » (survol des commandes de la soucoupe) devient « Toucher » ; toute autre touche devient le bouton Agir
+    const mot = /<span class="k"[^>]*>\s*(Clic|Click)\s*<\/span>/.test(el.innerHTML) ? 'Toucher' : agir;
+    el.innerHTML = el.innerHTML.replace(GROUPE_CLES, `<span class="k" data-agir>${mot}</span>`);
   };
   new MutationObserver(adapter).observe(el, { childList: true, subtree: true, characterData: true });
   adapter();
+}
+
+// Messages qui citent une touche du clavier : sur un écran tactile, on nomme le bouton à toucher.
+// En français et en anglais (la traduction passe avant : voir le report en fin de tâche ci-dessous).
+const TEXTES_TACTILES = [
+  ['Touche I pour l’inventaire', 'Inventaire dans le Menu ☰'], ['Press I for the inventory', 'Inventory in the ☰ Menu'],
+  ['Touche C : le caméscope.', 'Bouton VHS : le caméscope.'], ['C key: the camcorder.', 'VHS button: the camcorder.'],
+  ['; F allume la lampe torche.', '; le bouton Lampe allume la lampe torche.'], ['; F turns on the flashlight.', '; the Lamp button turns on the flashlight.'],
+  ['et appuie sur E pour lancer.', 'et touche Agir pour lancer.'], ['and press E to cast.', 'and tap Act to cast.'],
+  ['approche-toi et appuie sur E.', 'approche-toi et touche Agir.'], ['walk up and press E.', 'walk up and tap Act.'],
+  ['avec le bouton Voyage ou la touche T.', 'avec le bouton Voyage (dans le Menu ☰).'], ['with the Travel button or the T key.', 'with the Travel button (in the ☰ Menu).'],
+];
+function adapterTextes(){
+  const zones = [document.getElementById('toast'), ...document.querySelectorAll('.win, .dialog')].filter(Boolean);
+  const corriger = racine => {
+    const it = document.createTreeWalker(racine, NodeFilter.SHOW_TEXT);
+    for (let n = it.nextNode(); n; n = it.nextNode()) {
+      let t = n.nodeValue;
+      for (const [avant, apres] of TEXTES_TACTILES) if (t.includes(avant)) t = t.split(avant).join(apres);
+      if (t !== n.nodeValue) n.nodeValue = t;
+    }
+  };
+  // la traduction anglaise (js/commun/langue.js) change aussi ces textes : on passe juste après elle
+  const obs = new MutationObserver(muts => queueMicrotask(() => { for (const m of muts) corriger(m.target.nodeType === 3 ? m.target.parentNode : m.target); }));
+  for (const z of zones) { obs.observe(z, { childList: true, subtree: true, characterData: true }); corriger(z); }
 }
 
 /* ------------------------------------------------------------------ installation */
@@ -165,6 +213,8 @@ export function installerTactile({ slug }){
   document.body.classList.add('touch');
   installerMenu(hall);
   ajouterActions(slug);
+  appuiImmediat(slug);
   adapterMessages();
+  adapterTextes();
   installerOrientation(hall);
 }

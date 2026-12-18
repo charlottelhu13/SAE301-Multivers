@@ -1,0 +1,10 @@
+# Configuration locale : mots de passe de la base, jamais sur GitHub
+app/config/config.local.php
+
+# Outils de construction installés avec npm
+node_modules/
+package-lock.json
+
+# Fichiers système
+.DS_Store
+Thumbs.db

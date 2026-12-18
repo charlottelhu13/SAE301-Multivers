@@ -128,6 +128,9 @@ final class Router
         if ($e instanceof DonneeInvalide) {
             return Response::erreur(422, $e->getMessage(), ['champ' => $e->getChamp()]);
         }
+        if ($e instanceof BaseInjoignable) {
+            return Response::erreur(503, 'La base de données ne répond pas : vérifie les réglages de app/config/config.local.php (hôte, port, nom de la base, utilisateur, mot de passe).');
+        }
         if ($e instanceof JsonException) {
             return Response::erreur(400, 'JSON invalide.');
         }

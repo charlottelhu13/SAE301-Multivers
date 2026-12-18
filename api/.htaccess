@@ -1,0 +1,9 @@
+# Réécriture d'URL : /api/univers, /api/parcours/12… sont envoyés à index.php (le routeur lit le chemin).
+# Il faut le module Apache mod_rewrite (actif sur WAMP, MAMP, XAMPP, alwaysdata et la plupart des hébergeurs).
+# Sans lui, utiliser /api/index.php/univers.
+<IfModule mod_rewrite.c>
+    RewriteEngine On
+    RewriteCond %{REQUEST_FILENAME} !-f
+    RewriteCond %{REQUEST_FILENAME} !-d
+    RewriteRule ^ index.php [QSA,L]
+</IfModule>

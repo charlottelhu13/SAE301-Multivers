@@ -12,10 +12,17 @@
    ========================================================================================== */
 
 /* ---------- 1. tactile, toutes tailles ---------- */
+/* iPhone : en paysage, Safari grossit tout seul certains textes (les blocs larges), qui débordent alors de leurs cadres.
+   La taille reste celle prévue. Sans effet sur ordinateur. */
+html{-webkit-text-size-adjust:100%;text-size-adjust:100%}
 body.touch{-webkit-user-select:none;user-select:none;-webkit-touch-callout:none;-webkit-tap-highlight-color:transparent}
 body.touch :is(input,textarea,select,[contenteditable]){-webkit-user-select:text;user-select:text}
 body.touch :is(button,a,label,summary,[role="button"]){touch-action:manipulation}
 #btnMenu,#menuFond{display:none}
+/* Rick & Morty, aux commandes de la soucoupe : on ne marche pas, le joystick laisse la place à la barre du cockpit
+   (ses boutons se touchent directement : les touches du clavier qu'ils affichent sont cachées) */
+body.touch.cockpit #touch{display:none}
+body.touch #cockpit .k{display:none}
 /* une fenêtre ouverte (réglages, anecdote, inventaire, avis…) : le joystick et les boutons d'action s'effacent,
    ils ne passent jamais par-dessus son contenu */
 body.touch:has(.win:not([hidden]), .hud.panneau[role="dialog"]:not([hidden]), .dialog:not([hidden]):not(#start), #tourner:not([hidden])) :is(#touch,#btnMenu){visibility:hidden}
@@ -98,6 +105,12 @@ body.tourner-ouvert{overflow:hidden}
   body.touch #prompt .dot{width:12px;height:12px}
   body.touch :is(#guide,#objectif,#monde){top:auto;bottom:56px;font-size:12.5px;padding:5px 10px;max-width:calc(100vw - 2 * 204px)}
   body.touch #monde{bottom:auto;top:52px}
+  /* guide (« Anecdote : … · 52 m ») : sur deux lignes plutôt que coupé par « … » */
+  body.touch #guide{white-space:normal;min-width:0;line-height:1.25;padding:5px 12px 5px 6px}
+  body.touch #guideTxt{overflow:visible;text-overflow:clip;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+  body.touch #guideFl{width:24px;height:24px;flex-basis:24px}
+  /* nom du lieu (Rick & Morty) : au milieu de l'écran et plus petit, sous le message de bienvenue */
+  body.touch #lieu{top:50%;font-size:22px;max-width:calc(100vw - 2 * 150px);text-align:center}
 
   /* --- fenêtres : toute la hauteur de l'écran, moins de marges --- */
   body.touch .win{padding:6px}

@@ -11,7 +11,7 @@
   --rayon:20px;
 }
 *{box-sizing:border-box}
-html{min-height:100%;background:#8fcaf7}
+html{min-height:100%;background:#8fcaf7;-webkit-text-size-adjust:100%;text-size-adjust:100%}
 body{margin:0;min-height:100vh;color:#fff;font:500 15px/1.45 Fredoka,"Trebuchet MS",system-ui,sans-serif}
 /* ciel et nuages : un calque fixe derrière la page (plus sûr que background-attachment: fixed, mal géré par Safari sur iPhone) */
 body::before{content:"";position:fixed;inset:0;z-index:-1;pointer-events:none;

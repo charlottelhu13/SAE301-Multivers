@@ -1,0 +1,8 @@
+# Scripts de construction (Node) et script d'administration en ligne de commande : rien à servir au navigateur.
+<IfModule mod_authz_core.c>
+    Require all denied
+</IfModule>
+<IfModule !mod_authz_core.c>
+    Order allow,deny
+    Deny from all
+</IfModule>

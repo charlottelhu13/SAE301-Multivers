@@ -21,6 +21,7 @@ use App\Core\HttpException;
 use App\Core\Model;
 use App\Core\Request;
 use App\Core\Response;
+use App\Core\BaseInjoignable;
 use App\Core\Router;
 use App\Models\{Admin, Anecdote, Avis, Decouverte, LienUnivers, Lune, Objet, Parcours, ParcoursObjet, ParcoursUnivers, PointInteractif, Scene, Univers};
 
@@ -163,6 +164,7 @@ $router->post('/essai', fn (Request $r) => Response::json($r->getCorps(), 201));
 $router->get('/essai/donnee', fn () => (new Avis())->setNote(9));
 $router->get('/essai/introuvable', fn () => throw new HttpException(404, 'Univers introuvable.'));
 $router->get('/essai/bug', fn () => throw new RuntimeException('détail secret'));
+$router->get('/essai/base', fn () => throw new BaseInjoignable('Connexion à la base de données impossible.'));
 $appel = fn (string $methode, string $chemin, string $corps = '', array $entetes = []) => $router->traiter(new Request($methode, $chemin, [], $entetes, $corps));
 
 $etat = $appel('GET', '/etat');
@@ -184,6 +186,25 @@ Config::definir('api.origines', ['http://127.0.0.1:5500']);
 verifier('CORS seulement pour une origine autorisée', ($appel('GET', '/etat', '', ['Origin' => 'http://127.0.0.1:5500'])->getEntetes()['Access-Control-Allow-Origin'] ?? '') === 'http://127.0.0.1:5500'
     && !isset($appel('GET', '/etat', '', ['Origin' => 'https://pirate.example'])->getEntetes()['Access-Control-Allow-Origin']));
 verifier('OPTIONS (pré-vérification CORS) → 204', $appel('OPTIONS', '/etat', '', ['Origin' => 'http://127.0.0.1:5500'])->getStatut() === 204);
+
+$base = $appel('GET', '/essai/base');
+verifier('base injoignable → 503 avec un message qui dit quoi vérifier', $base->getStatut() === 503 && str_contains($base->getCorps()['erreur']['message'], 'config.local.php'));
+
+echo "\nAdresses de l'API selon l'hébergeur\n";
+$serveur = $_SERVER;
+$_SERVER = ['REQUEST_METHOD' => 'GET', 'SCRIPT_NAME' => '/api/index.php', 'REQUEST_URI' => '/api/index.php/univers/mario/avis', 'PATH_INFO' => '/univers/mario/avis'];
+$r = Request::depuisGlobales();
+verifier('sans réécriture : /api/index.php/univers/mario/avis', $r->getChemin() === '/univers/mario/avis' && $r->getBase() === '/api');
+$_SERVER = ['REQUEST_METHOD' => 'GET', 'SCRIPT_NAME' => '/sae301/api/index.php', 'REQUEST_URI' => '/sae301/api/index.php?route=/etat'];
+$_GET = ['route' => '/etat'];
+$r = Request::depuisGlobales();
+verifier('dernier recours : /api/index.php?route=/etat (sous-dossier)', $r->getChemin() === '/etat' && $r->getBase() === '/sae301/api' && !isset($r->getQuery()['route']));
+$_SERVER = ['REQUEST_METHOD' => 'GET', 'SCRIPT_NAME' => '/api/index.php', 'REQUEST_URI' => '/api/parcours/3/suivant?depuis=mario'];
+$_GET = ['depuis' => 'mario'];
+$r = Request::depuisGlobales();
+verifier('avec réécriture, site à la racine du domaine : /api/parcours/3/suivant', $r->getChemin() === '/parcours/3/suivant' && $r->getBase() === '/api');
+$_SERVER = $serveur;
+$_GET = [];
 
 echo "\n$reussis tests réussis, $echecs échecs\n";
 exit($echecs === 0 ? 0 : 1);
