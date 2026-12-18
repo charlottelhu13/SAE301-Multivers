@@ -1,8 +1,15 @@
-/* Multivers Escape · lien entre le jeu et l'API PHP (dossier api/ du site).
+/* Multivers Escape · lien entre le jeu et l'API PHP (dossier api/ du site), avec fetch en async/await.
    Quand l'API répond, le parcours est enregistré dans la base : création au clic sur « Jouer », entrée dans chaque univers,
-   anecdotes lues dans la base, réactions, avis, objets ramassés, fin avec « Terminer le parcours ».
+   anecdotes lues dans la base, réactions, avis, objets ramassés, univers suivant, fin avec « Terminer le parcours ».
    Le jeton de session voyage dans un cookie HttpOnly (RG01) : le JavaScript ne le voit jamais.
-   Sans serveur PHP (Live Server, double-clic), les appels échouent sans bruit et le jeu reste entièrement local. */
+
+   Si l'API ne répond pas, le jeu continue :
+   - chaque appel abandonne au bout de 6 secondes (appelApi) ; après un appel sans réponse, les suivants n'attendent plus
+     pendant 30 secondes (disjoncteur) : le jeu bascule tout de suite sur ses données locales ;
+   - les lectures (scène, univers suivant, avis publiés, statistiques) reprennent les données locales de data/*.json ;
+   - les envois qui ne doivent pas se perdre (entrée, réaction, avis, objet, fin) passent par envoyer() : gardés dans
+     le navigateur, ils repartent dès que l'API répond de nouveau (renvoyerEnAttente(), à chaque page) ;
+   - sans serveur PHP du tout (Live Server, double-clic), le parcours reste local du début à la fin. */
 
 // Adresse de l'API. null : le dossier api/ du même site, trouvé à partir de ce fichier (js/commun/ → ../../api),
 // que la page soit index.html ou univers/<univers>.html.
@@ -34,8 +41,14 @@ export function apiDuJeu(){
   } catch (e) { return null; }
 }
 
-/** Appel JSON à l'API. Renvoie le JSON de la réponse ; lève une erreur (avec .statut) si l'API refuse ou ne répond pas. */
-export async function appelApi(methode, chemin, corps, delai = 4000){
+// Disjoncteur : après un appel sans réponse (ou une erreur 5xx), on considère l'API hors ligne pendant 30 s.
+const PAUSE_HORS_LIGNE = 30000;
+let horsLigneJusqua = 0;
+
+/** Appel JSON à l'API (fetch en async/await). Renvoie le JSON de la réponse ;
+    lève une erreur avec .statut (code HTTP, ou 0 sans réponse) si l'API refuse ou ne répond pas. */
+export async function appelApi(methode, chemin, corps, delai = 6000){
+  if (Date.now() < horsLigneJusqua) throw Object.assign(new Error('API hors ligne'), { statut: 0 });
   const ctl = new AbortController(), minuteur = setTimeout(() => ctl.abort(), delai);
   try {
     const r = await fetch(adresseApi() + chemin, {
@@ -44,7 +57,63 @@ export async function appelApi(methode, chemin, corps, delai = 4000){
       body: corps === undefined ? undefined : JSON.stringify(corps)
     });
     const donnees = r.status === 204 ? null : await r.json().catch(e => { if (e.name === 'AbortError') throw e; return null; });
+    if (r.status >= 500) horsLigneJusqua = Date.now() + PAUSE_HORS_LIGNE;
     if (!r.ok) throw Object.assign(new Error(donnees?.erreur?.message || `API ${r.status}`), { statut: r.status, donnees });
+    horsLigneJusqua = 0;
     return donnees;
+  } catch (e) {
+    if (!e.statut) { horsLigneJusqua = Date.now() + PAUSE_HORS_LIGNE; e.statut = 0; } // pas de réponse : réseau coupé ou délai dépassé
+    throw e;
   } finally { clearTimeout(minuteur); }
+}
+
+/* ------------------------------------------------------------------ envois gardés si l'API ne répond pas */
+
+const CLE_ATTENTE = 'multivers-api-attente', MAX_ATTENTE = 100;
+const lireAttente = () => { try { const l = JSON.parse(localStorage.getItem(CLE_ATTENTE) || '[]'); return Array.isArray(l) ? l : []; } catch (e) { return []; } };
+const ecrireAttente = l => { try { if (l.length) localStorage.setItem(CLE_ATTENTE, JSON.stringify(l.slice(-MAX_ATTENTE))); else localStorage.removeItem(CLE_ATTENTE); } catch (e) {} };
+const garder = (methode, chemin, corps) => ecrireAttente([...lireAttente(), { methode, chemin, corps: corps ?? null, date: Date.now() }]);
+
+/** true si le serveur n'a pas répondu (réseau coupé, délai dépassé, erreur 5xx) : on pourra réessayer.
+    Un refus (4xx : déjà noté, parcours expiré, donnée invalide) est définitif. */
+export const injoignable = e => !e || !e.statut || e.statut >= 500;
+
+/** Nombre d'envois en attente (pour les tests et l'affichage). */
+export const enAttente = () => lireAttente().length;
+
+let renvoi = null;
+/** Renvoie, dans l'ordre, les envois gardés. S'arrête au premier échec de réseau ; un envoi refusé est abandonné. */
+export function renvoyerEnAttente(){
+  if (!apiDisponible() || !lireAttente().length) return Promise.resolve(0);
+  renvoi ??= (async () => {
+    let envoyes = 0;
+    for (let l = lireAttente(); l.length; l = lireAttente()) {
+      const { methode, chemin, corps } = l[0];
+      try { await appelApi(methode, chemin, corps ?? undefined); envoyes++; }
+      catch (e) {
+        if (injoignable(e)) break;
+        console.info('Multivers Escape : envoi en attente refusé par l’API.', chemin, e.message);
+      }
+      ecrireAttente(lireAttente().slice(1));
+    }
+    return envoyes;
+  })().finally(() => { renvoi = null; });
+  return renvoi;
+}
+
+/**
+ * Écriture qui ne doit pas se perdre (entrée dans un univers, réaction, avis, objet, fin du parcours).
+ * Renvoie la réponse de l'API, ou { differe: true } si elle n'a pas répondu : l'envoi est gardé et repartira plus tard.
+ * Lève une erreur (avec .statut et le message de l'API) si l'API refuse.
+ */
+export async function envoyer(methode, chemin, corps){
+  if (lireAttente().length) await renvoyerEnAttente();
+  if (lireAttente().length) { garder(methode, chemin, corps); return { differe: true }; } // garder l'ordre des envois
+  try { return await appelApi(methode, chemin, corps); }
+  catch (e) {
+    if (!injoignable(e)) throw e;
+    garder(methode, chemin, corps);
+    console.info('Multivers Escape : API injoignable, envoi gardé pour plus tard.', chemin);
+    return { differe: true };
+  }
 }

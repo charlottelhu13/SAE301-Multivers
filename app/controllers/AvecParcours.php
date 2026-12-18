@@ -68,7 +68,7 @@ trait AvecParcours
     {
         if ($parcours->estClos()) {
             $message = $parcours->getStatut() === 'expire'
-                ? 'Parcours expiré après 30 minutes sans activité (RG03) : recommence un parcours.'
+                ? 'Parcours expiré après 30 minutes sans activité : recommence un parcours.'
                 : 'Parcours terminé : recommence un parcours.';
             throw new HttpException(409, $message, ['statut' => $parcours->getStatut()]);
         }
@@ -79,7 +79,7 @@ trait AvecParcours
     {
         $univers = $this->ouErreur404(Univers::trouverParSlug($slug), "Univers inconnu : $slug.");
         if (!$univers->estActif()) {
-            throw new HttpException(422, 'Cet univers est fermé pour le moment (RG08).', ['champ' => 'slug']);
+            throw new HttpException(422, 'Cet univers est fermé pour le moment.', ['champ' => 'slug']);
         }
         return $univers;
     }

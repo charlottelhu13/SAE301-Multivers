@@ -1517,5 +1517,12 @@
 "Tu peux tout effacer avec les réglages de ton navigateur. Recommencer un parcours efface déjà ton inventaire et tes statistiques.": "You can erase everything in your browser’s settings. Starting a new journey already erases your inventory and your statistics.",
 "Données personnelles": "Personal data",
 "Il n’y a pas de compte visiteur. Les statistiques (univers d’entrée, passages d’un univers à l’autre, notes, réactions) sont anonymes.": "There are no visitor accounts. The statistics (entry universe, moves from one universe to another, ratings, reactions) are anonymous.",
-"Les avis ne sont publiés qu’après validation par un administrateur. Le pseudo est facultatif et le texte limité à 500 caractères : n’y écris pas d’informations personnelles.": "Reviews are only published after an administrator approves them. The nickname is optional and the text is limited to 500 characters: do not write any personal information in them."
+"Les avis ne sont publiés qu’après validation par un administrateur. Le pseudo est facultatif et le texte limité à 500 caractères : n’y écris pas d’informations personnelles.": "Reviews are only published after an administrator approves them. The nickname is optional and the text is limited to 500 characters: do not write any personal information in them.",
+"Tu as déjà noté cet univers pendant ce parcours.": "You already rated this universe during this journey.",
+"Tu ne peux noter que les univers visités pendant ton parcours.": "You can only rate universes you visited during your journey.",
+"Parcours expiré après 30 minutes sans activité : recommence un parcours.": "Journey expired after 30 minutes of inactivity: start a new journey.",
+"Parcours terminé : recommence un parcours.": "Journey finished: start a new journey.",
+"Jeton de session manquant : clique sur « Jouer » pour commencer un parcours.": "Session token missing: click “Play” to start a journey.",
+"Jeton de session inconnu : recommence un parcours.": "Unknown session token: start a new journey.",
+"Cet univers est fermé pour le moment.": "This universe is closed for now."
 }

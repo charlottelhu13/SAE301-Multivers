@@ -47,7 +47,7 @@ export function bindPanels(){
     e.preventDefault();
     if (!note) { $('#avMsg').innerHTML = '<p class="msg warn">Choisis une note de 1 à 5 étoiles.</p>'; $('#stars button')?.focus(); return; }
     const texte = $('#avTxt').value.trim().slice(0, 500), pseudo = $('#avPseudo').value.trim().slice(0, 30);
-    try { await Api.avis(note, texte, pseudo); } catch (err) { $('#avMsg').innerHTML = '<p class="msg warn">Envoi impossible pour le moment, réessaie plus tard.</p>'; return; }
+    try { await Api.avis(note, texte, pseudo); } catch (err) { $('#avMsg').innerHTML = `<p class="msg warn">${err && err.statut >= 400 && err.statut < 500 ? esc(err.message) : 'Envoi impossible pour le moment, réessaie plus tard.'}</p>`; return; }
     parcours.avis[SLUG] = { note, texte, pseudo, statut: 'en_attente', date: Date.now() }; saveParcours();
     $('#avForm').querySelectorAll('textarea,input,button').forEach(x => { x.disabled = true; });
     $('#avMsg').innerHTML = '<p class="msg">Avis envoyé, visible après validation.</p>';

@@ -439,7 +439,28 @@ score(A → B) = poids_admin × 0,3 + taux_transition × 0,4 + note × 0,3
 
 Univers déjà visités exclus (RG04), univers et liens inactifs aussi (RG08). Mode guidé : le meilleur (RG06) ; exploration : les deux meilleurs (RG07). Exemple vérifié par les tests : après 45 parcours partis de Minecraft, 24 vers Rick & Morty notés 5/5 et 21 vers les Backrooms notés 1/5, Rick & Morty passe à 0,6783 et les Backrooms tombent de 0,9 à 0,4567.
 
-**Côté jeu** (`js/commun/api.js`) : « Jouer » crée le parcours (`js/hall/parcours.js`). Si l'API a répondu, chaque univers l'utilise (`api: apiDuJeu()` dans son `config.js`) : entrée dans l'univers, anecdotes lues dans la base (les points 3D restent ceux du jeu), réactions, avis, univers suivant depuis l'univers où l'on est. Les objets ramassés passent par `js/commun/inventaire.js`, la fin par `js/commun/recap.js`. Sans serveur PHP (Live Server, double-clic), les appels échouent sans bruit et le jeu reste local, comme avant. L'adresse de l'API est trouvée à partir de `js/commun/api.js` (`../../api`) : elle marche depuis `index.html` comme depuis `univers/`.
+**Côté jeu : le jeu branché sur l'API** (`js/commun/api.js`, `fetch` en async/await) :
+
+| Moment du jeu | Appel | Si l'API ne répond pas |
+|---|---|---|
+| Clic sur « Jouer » (`js/hall/parcours.js`) | `POST /parcours` (cookie posé) | parcours local, tout le jeu reste local |
+| Arrivée dans un univers (`js/commun/extras.js` et le client de l'univers) | `POST /parcours/{id}/univers` | envoi gardé, renvoyé plus tard |
+| Chargement de la scène | `GET /univers/{slug}/scene` : anecdotes lues dans la base (les points 3D restent ceux du jeu) | anecdotes de `data/<univers>.json` |
+| Réaction nul / bien / incroyable | `POST /anecdotes/{code}/reaction` | envoi gardé |
+| Avis (« Avis envoyé, visible après validation. ») | `POST /univers/{slug}/avis` ; un refus (déjà noté, parcours expiré) affiche la raison donnée par l'API | envoi gardé, même message |
+| Objet ramassé (`js/commun/inventaire.js`) | `POST /parcours/{id}/objets` | envoi gardé |
+| Objet-portail | `GET /parcours/{id}/suivant?depuis=<univers>` | calcul local (poids admin) |
+| « Terminer le parcours » (`js/commun/recap.js`) | `POST /parcours/{id}/fin`, puis `GET /stats/entrees` pour « x % des visiteurs sont entrés comme toi » | envoi gardé ; carte sans la phrase de comparaison |
+
+Chaque appel abandonne au bout de 6 secondes. Après un appel sans réponse (ou une erreur 5xx), les suivants n'attendent plus pendant 30 secondes : le jeu bascule tout de suite sur ses données locales. Les envois gardés sont dans le navigateur (`multivers-api-attente`) et repartent dans l'ordre à chaque page, dès que l'API répond ; un envoi refusé par l'API est abandonné. Un univers n'utilise l'API que si le parcours a été créé par elle (`api: apiDuJeu()` dans son `config.js`). Sans serveur PHP (Live Server, double-clic), le jeu reste entièrement local, comme avant. L'adresse de l'API est trouvée à partir de `js/commun/api.js` (`../../api`), depuis `index.html` comme depuis `univers/` ; pour une API sur une autre adresse, remplir `API_FIXE` dans ce fichier.
+
+**Tester le jeu branché** (WAMP, MAMP ou XAMPP, base importée, `config.local.php` réglé) :
+1. Ouvrir le hall par le serveur (`http://localhost/<dossier>/`), « Jouer », entrer dans un univers : dans phpMyAdmin, une ligne dans `parcours` et une dans `parcours_univers`.
+2. Désactiver une anecdote dans phpMyAdmin (`actif = 0`) et recharger l'univers : le compteur « Anecdotes 0/3 » change, preuve que les anecdotes viennent de la base.
+3. Envoyer un avis : message « Avis envoyé, visible après validation. », ligne `en_attente` dans `avis`. Un deuxième avis sur le même univers : « Tu as déjà noté cet univers pendant ce parcours. »
+4. « Terminer le parcours » : `parcours.statut` passe à `termine`, la carte affiche « x % des visiteurs sont entrés comme toi par … ».
+5. Couper MySQL (WAMP : arrêter le service MySQL) en pleine partie : le jeu continue avec ses données locales, l'avis affiche le même message. Relancer MySQL, revenir au hall : les envois gardés arrivent dans la base.
+6. Ouvrir le jeu avec Live Server (sans PHP) : tout marche comme avant, sans rien dans la base.
 
 **Tester** :
 - `php tests/test-api-parcours.php` (45 tests) et `php tests/test-api-univers.php` (40 tests) : la base n'est pas modifiée ;
