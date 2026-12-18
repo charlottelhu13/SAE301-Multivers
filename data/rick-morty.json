@@ -1,0 +1,300 @@
+{
+  "univers": {
+    "slug": "rick-morty",
+    "nom": "Rick & Morty",
+    "sous": "Garage interdimensionnel",
+    "couleur": "#97CE4C",
+    "auteur": "Gérald"
+  },
+  "scene": {
+    "titre": "Le garage suspendu et la dimension 35-C",
+    "description": "Un garage de banlieue et son allée, arrachés au temps : ils flottent dans un vide étoilé où dérivent des chats. Dans le garage, un établi encombré, des écrans, un tableau blanc couvert de lignes temporelles. Sur l’allée, une soucoupe bricolée : on s’assoit au volant, on répare le circuit de la batterie et on file vers la dimension 35-C, son ciel jaune, ses falaises ocre et ses Méga-Arbres violets ; au pied de la falaise, un lanceur de portails attend sur un rocher. Avec beaucoup d’anecdotes, l’autoradio capte une drôle de musique et une fiche mène au Point privé de Rick."
+  },
+  "points": [
+    {
+      "id": "p-chat",
+      "type": "anecdote",
+      "modele": "chat",
+      "libelle": "Chat flottant",
+      "texte_alt": "Au bord de l’allée, un chat flotte dans le vide, hors du temps : anecdote sur les chats de Schrödinger",
+      "x": 7.0,
+      "z": 4.6
+    },
+    {
+      "id": "p-batterie",
+      "type": "anecdote",
+      "modele": "batterie",
+      "libelle": "Batterie de la soucoupe",
+      "texte_alt": "Jauge de batterie du tableau de bord de la soucoupe : mini-jeu des trois molettes, puis anecdote sur la batterie habitée",
+      "x": 8.6,
+      "z": 0
+    },
+    {
+      "id": "p-fruit",
+      "type": "anecdote",
+      "modele": "fruit",
+      "libelle": "Méga-Fruit",
+      "texte_alt": "Dans le bosquet de la dimension 35-C, un Méga-Fruit rose tombé d’un Méga-Arbre : anecdote sur les Méga-Graines",
+      "x": 630,
+      "z": 6
+    },
+    {
+      "id": "p-radio",
+      "type": "anecdote",
+      "modele": "radio",
+      "libelle": "Autoradio de la soucoupe",
+      "texte_alt": "Autoradio sous le tableau de bord de la soucoupe : un curseur de fréquence à régler jusqu’à passer sous 10 % de statique, puis anecdote sur le Snake Jazz",
+      "x": 8.6,
+      "z": 0
+    },
+    {
+      "id": "p-toilettes",
+      "type": "anecdote",
+      "modele": "toilettes",
+      "libelle": "Toilettes du Point privé",
+      "texte_alt": "Au Point privé, des toilettes en plein air sur une dalle basse, au bord d’un ruisseau, sous les aurores : anecdote sur le refuge de Rick",
+      "x": -597.6,
+      "z": -2.6
+    },
+    {
+      "id": "p-lanceur",
+      "type": "portail",
+      "modele": "pistolet",
+      "libelle": "Rocher au pied de la falaise",
+      "texte_alt": "Dans la dimension 35-C, au pied de la falaise, juste après la descente par la paroi : un lanceur de portails posé sur un rocher plat, sa fiole verte allumée. C’est l’objet-portail vers un autre univers",
+      "x": 616.4,
+      "z": -3.2
+    }
+  ],
+  "anecdotes": [
+    {
+      "id": "rm-chats",
+      "point": "p-chat",
+      "univers_entree": null,
+      "type": "texte",
+      "densite": "essentiel",
+      "priorite": 1,
+      "actif": true,
+      "titre": "Les chats de Schrödinger",
+      "consigne": null,
+      "contenu": "Au début de la saison 2, dans l’épisode « A Rickle in Time », Rick ouvre la porte du garage : il n’y a plus ni allée ni rue, seulement un vide hors du temps où flottent des chats. Ce sont des chats de Schrödinger, un clin d’œil à l’expérience de pensée imaginée en 1935 par le physicien Erwin Schrödinger : un chat enfermé dans une boîte serait à la fois vivant et mort tant que personne n’ouvre la boîte pour l’observer. Dans le même épisode, l’incertitude fait se dédoubler le temps : l’écran se coupe en plusieurs lignes temporelles, comme sur le tableau blanc du garage.",
+      "donnees_interaction": null,
+      "sources": [
+        {
+          "titre": "Adult Swim · Rick and Morty, saison 2, épisode 1 « A Rickle in Time »",
+          "url": "https://www.adultswim.com/videos/rick-and-morty/a-rickle-in-time"
+        },
+        {
+          "titre": "Wikipédia (anglais) · A Rickle in Time",
+          "url": "https://en.wikipedia.org/wiki/A_Rickle_in_Time"
+        },
+        {
+          "titre": "Wikipédia · Chat de Schrödinger",
+          "url": "https://fr.wikipedia.org/wiki/Chat_de_Schr%C3%B6dinger"
+        }
+      ]
+    },
+    {
+      "id": "rm-batterie",
+      "point": "p-batterie",
+      "univers_entree": null,
+      "type": "texte",
+      "densite": "essentiel",
+      "priorite": 2,
+      "actif": true,
+      "titre": "Une batterie habitée",
+      "consigne": "Micro-univers → Batterie → Instruments",
+      "contenu": "D’où vient l’électricité du vaisseau ? Dans « The Ricks Must Be Crazy » (saison 2, épisode 6), le vaisseau de Rick tombe en panne et l’on découvre ce qu’il y a dans la batterie : un micro-univers complet, avec sa planète et ses habitants. Rick leur a apporté l’électricité ; eux la produisent en piétinant des « Gooble Boxes », sans savoir que l’essentiel de cette énergie part alimenter la voiture de Rick. Le circuit que tu viens de rétablir suit le même chemin : micro-univers, batterie, puis instruments du tableau de bord.",
+      "donnees_interaction": {
+        "schema": [
+          "Micro-univers",
+          "Batterie",
+          "Instruments"
+        ]
+      },
+      "sources": [
+        {
+          "titre": "Script de l’épisode « The Ricks Must Be Crazy » (S2E6), page 5",
+          "url": "https://assets.scriptslug.com/live/pdf/scripts/rick-and-morty-206-the-ricks-must-be-crazy-2014.pdf#page=5"
+        },
+        {
+          "titre": "Wikipédia (anglais) · The Ricks Must Be Crazy",
+          "url": "https://en.wikipedia.org/wiki/The_Ricks_Must_Be_Crazy"
+        }
+      ]
+    },
+    {
+      "id": "rm-graines",
+      "point": "p-fruit",
+      "univers_entree": null,
+      "type": "texte",
+      "densite": "essentiel",
+      "priorite": 3,
+      "actif": true,
+      "titre": "Le pouvoir des Méga-Graines",
+      "consigne": null,
+      "contenu": "Dès le tout premier épisode (« Pilot », 2013), Rick emmène Morty dans la dimension 35-C pour récolter des Méga-Graines, cachées dans les fruits d’immenses Méga-Arbres. Pour passer la douane interdimensionnelle, Morty doit les cacher sur lui. Quand elles se dissolvent, il devient brièvement très intelligent : il récite la racine carrée de pi et le premier principe de la thermodynamique… avant que les effets secondaires ne le laissent se tordre de douleur sur le sol pendant des heures.",
+      "donnees_interaction": null,
+      "sources": [
+        {
+          "titre": "Transcription de l’épisode « Pilot » (Rick and Morty Wiki)",
+          "url": "https://rickandmorty.fandom.com/wiki/Pilot_%28Rick_and_Morty%29/Transcript"
+        },
+        {
+          "titre": "Wikipédia (anglais) · Pilot (Rick and Morty)",
+          "url": "https://en.wikipedia.org/wiki/Pilot_(Rick_and_Morty)"
+        }
+      ]
+    },
+    {
+      "id": "rm-jazz",
+      "point": "p-radio",
+      "univers_entree": null,
+      "type": "texte",
+      "densite": "riche",
+      "priorite": 4,
+      "actif": true,
+      "titre": "Le jazz des serpents",
+      "contenu": "Dans « Rattlestar Ricklactica » (saison 4, épisode 5, diffusé en décembre 2019), Morty est mordu par un serpent venu de l’espace. Rick prépare un antivenin, puis emmène Morty sur la planète des serpents ; sur place, il allume une station de radio locale et tombe sur le Snake Jazz, une musique faite uniquement de sifflements rythmés. Morty en rapporte sur Terre, et Summer finit par l’écouter avec ses amies dans sa chambre. Le morceau est signé Ryan Elder, le compositeur de la série.",
+      "consigne": null,
+      "donnees_interaction": null,
+      "sources": [
+        {
+          "titre": "Wikipédia (anglais) · Rattlestar Ricklactica (S4E5)",
+          "url": "https://en.wikipedia.org/wiki/Rattlestar_Ricklactica"
+        },
+        {
+          "titre": "Bleeding Cool · Ryan Elder raconte la création du Snake Jazz",
+          "url": "https://bleedingcool.com/tv/rick-and-morty-composer-ryan-elder-talks-sweet-sound-of-snake-jazz"
+        },
+        {
+          "titre": "California Herps · résumé de l’épisode (la radio des serpents)",
+          "url": "https://www.californiaherps.com/films/snakefilms/RickAndMorty.html"
+        },
+        {
+          "titre": "Écoute officielle · Snake Jazz (vidéo officielle, YouTube)",
+          "url": "https://www.youtube.com/watch?v=uhmfYxVoUug"
+        },
+        {
+          "titre": "Extrait vidéo (YouTube)",
+          "url": "https://www.youtube.com/watch?v=X1Y8WoMi0Bg"
+        },
+        {
+          "titre": "Qobuz · single Snake Jazz (feat. Ryan Elder)",
+          "url": "https://www.qobuz.com/us-en/album/snake-jazz-feat-ryan-elder-from-rick-and-morty-season-4-rick-and-morty/grhpuqm2f1asc"
+        }
+      ]
+    },
+    {
+      "id": "rm-toilettes",
+      "point": "p-toilettes",
+      "univers_entree": null,
+      "type": "texte",
+      "densite": "riche",
+      "priorite": 5,
+      "actif": true,
+      "titre": "Les toilettes au bout de l’univers",
+      "contenu": "Dans « The Old Man and the Seat » (saison 4, épisode 2, diffusé en novembre 2019), Rick a installé des toilettes sur une planète déserte et magnifique, rien que pour lui : l’endroit où il vient enfin être tranquille. Un jour, il découvre que quelqu’un d’autre s’en est servi. Il remonte la piste jusqu’à Tony, un employé de bureau qui, depuis la mort de sa femme, avait lui aussi trouvé ce refuge pour s’isoler. Rick finit par l’épargner. En anglais, Tony a la voix de Jeffrey Wright.",
+      "consigne": null,
+      "donnees_interaction": null,
+      "sources": [
+        {
+          "titre": "Wikipédia (anglais) · The Old Man and the Seat (S4E2)",
+          "url": "https://en.wikipedia.org/wiki/The_Old_Man_and_the_Seat"
+        },
+        {
+          "titre": "Inverse · critique de l’épisode (Tony et les toilettes de Rick)",
+          "url": "https://inverse.com/article/61004-rick-and-morty-season-4-episode-2-old-man-and-the-seat-review"
+        },
+        {
+          "titre": "Extrait vidéo (YouTube)",
+          "url": "https://www.youtube.com/watch?v=MU4WlERyyBY"
+        }
+      ]
+    }
+  ],
+  "univers_liste": [
+    {
+      "slug": "minecraft",
+      "nom": "Minecraft",
+      "couleur": "#5fbf3b"
+    },
+    {
+      "slug": "mario",
+      "nom": "Mario",
+      "couleur": "#e83a3a"
+    },
+    {
+      "slug": "rick-morty",
+      "nom": "Rick & Morty",
+      "couleur": "#97CE4C"
+    },
+    {
+      "slug": "backrooms",
+      "nom": "Backrooms",
+      "couleur": "#e2c85a"
+    },
+    {
+      "slug": "stranger-things",
+      "nom": "Stranger Things",
+      "couleur": "#ff7a2f"
+    },
+    {
+      "slug": "totally-spies",
+      "nom": "Totally Spies",
+      "couleur": "#ff5fb3"
+    }
+  ],
+  "liens": {
+    "minecraft": {
+      "backrooms": 0.9,
+      "stranger-things": 0.6,
+      "rick-morty": 0.55,
+      "mario": 0.5,
+      "totally-spies": 0.35
+    },
+    "mario": {
+      "minecraft": 0.9,
+      "rick-morty": 0.6,
+      "totally-spies": 0.55,
+      "stranger-things": 0.5,
+      "backrooms": 0.4
+    },
+    "backrooms": {
+      "stranger-things": 0.85,
+      "rick-morty": 0.7,
+      "minecraft": 0.6,
+      "mario": 0.35,
+      "totally-spies": 0.3
+    },
+    "stranger-things": {
+      "backrooms": 0.8,
+      "rick-morty": 0.7,
+      "minecraft": 0.55,
+      "totally-spies": 0.45,
+      "mario": 0.4
+    },
+    "rick-morty": {
+      "stranger-things": 0.75,
+      "backrooms": 0.7,
+      "minecraft": 0.65,
+      "totally-spies": 0.5,
+      "mario": 0.45
+    },
+    "totally-spies": {
+      "mario": 0.7,
+      "stranger-things": 0.65,
+      "rick-morty": 0.55,
+      "minecraft": 0.5,
+      "backrooms": 0.3
+    }
+  },
+  "objets": {
+    "stranger-things": "Le cadran du lanceur affiche une petite ville des années 80 où grésillent des guirlandes",
+    "backrooms": "Le cadran du lanceur affiche des couloirs jaunes et bourdonne comme un néon de bureau",
+    "minecraft": "Le cadran du lanceur affiche un monde en blocs parfaitement carrés",
+    "totally-spies": "Le cadran du lanceur affiche une ville ensoleillée et un poudrier rose",
+    "mario": "Le cadran du lanceur affiche un royaume de plateformes et de pièces d’or",
+    "hall": "Un lanceur de portails réglé sur le hall des portails"
+  }
+}

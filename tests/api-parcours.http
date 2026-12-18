@@ -1,0 +1,129 @@
+# Exemples de requêtes pour l'API du parcours, à lancer dans VS Code avec l'extension « REST Client »
+# (cliquer sur « Send Request » au-dessus de chaque requête). Le cookie du parcours est gardé d'une requête à l'autre.
+# Avant : importer sql/multivers-escape.sql et régler app/config/config.local.php.
+# Adapter l'adresse : WAMP/XAMPP → http://localhost/<dossier>/api ; MAMP → http://localhost:8888/<dossier>/api
+
+@api = http://localhost/multivers-escape/api
+
+### 0. L'API et la base répondent-elles ? → 200, "base": "connectée", "tables": 13
+GET {{api}}/etat
+
+### 1. Clic sur « Jouer » : créer le parcours (RG01) → 201 + cookie multivers_parcours (HttpOnly, 30 min)
+# @name creation
+POST {{api}}/parcours
+Content-Type: application/json
+
+{ "mode": "guide", "densite": "essentiel", "preferences": { "ambiance": "nuit", "contraste": true } }
+
+### L'identifiant du parcours créé (réutilisé par les requêtes suivantes)
+@id = {{creation.response.body.parcours.id}}
+
+### 2. Reprendre le parcours (F9) → 200 ; sans le cookie → 401, avec le cookie d'un autre parcours → 403
+GET {{api}}/parcours/{{id}}
+
+### 3. Entrer dans un premier univers → 201, il devient l'univers d'entrée (RG02)
+POST {{api}}/parcours/{{id}}/univers
+Content-Type: application/json
+
+{ "slug": "mario" }
+
+### 4. Trouver l'objet-portail : univers suivant (RG05, RG06) → [ { "slug": "minecraft", "score": 0.9, … } ]
+GET {{api}}/parcours/{{id}}/suivant
+
+### 5. Arriver dans Minecraft par l'objet-portail → 201, rang 2, "depuis": "mario"
+POST {{api}}/parcours/{{id}}/univers
+Content-Type: application/json
+
+{ "slug": "minecraft", "depuis": "mario" }
+
+### 6. Revenir dans Mario depuis l'île → 200, "compte": false : permis, mais le parcours ne change pas
+POST {{api}}/parcours/{{id}}/univers
+Content-Type: application/json
+
+{ "slug": "mario" }
+
+### 7. Passer en mode exploration et noter la progression → 200
+PATCH {{api}}/parcours/{{id}}
+Content-Type: application/json
+
+{ "mode": "exploration", "progression": 30 }
+
+### 8. Mode exploration : les 2 meilleurs univers au choix (RG07) → Backrooms (0,9) et Stranger Things (0,6)
+GET {{api}}/parcours/{{id}}/suivant?depuis=minecraft
+
+### 9. « Terminer le parcours » (RG03) → 200, carte de fin (profil, comparaison, progression), cookie supprimé
+POST {{api}}/parcours/{{id}}/fin
+Content-Type: application/json
+
+{ "progression": 35, "stats": { "anecdotes": 4, "distance": 900, "reactions": { "incroyable": 2 } } }
+
+### 10. Part des visiteurs par univers d'entrée (carte de fin) → { "total": 1, "parUnivers": { "mario": 1, … } }
+GET {{api}}/stats/entrees
+
+### Erreurs attendues ---------------------------------------------------------------
+
+### Mode inconnu → 422, "champ": "mode"
+POST {{api}}/parcours
+Content-Type: application/json
+
+{ "mode": "destin", "densite": "essentiel" }
+
+### Champs manquants → 422, "champs": ["mode", "densite"]
+POST {{api}}/parcours
+Content-Type: application/json
+
+{}
+
+### Corps qui n'est pas déclaré en JSON → 400
+POST {{api}}/parcours
+Content-Type: text/plain
+
+{ "mode": "guide", "densite": "riche" }
+
+### Route inconnue → 404 ; mauvaise méthode → 405 avec l'en-tête Allow
+DELETE {{api}}/parcours/{{id}}/suivant
+
+### Étape 5 : univers, anecdotes, réactions, avis, objets ---------------------------
+### (recréer un parcours et entrer dans Mario avec les requêtes 1 et 3 avant de lancer celles-ci)
+
+### Portails actifs
+GET {{api}}/univers
+
+### Anecdotes montrées au visiteur (son entrée et sa densité) → 3 ou 5, au format du jeu
+GET {{api}}/univers/mario/anecdotes
+
+### Sans parcours : densité et entrée en paramètres
+GET {{api}}/univers/minecraft/anecdotes?densite=riche&entree=mario
+
+### Scène complète : points, anecdotes, lunes de Mario
+GET {{api}}/univers/mario/scene
+
+### Réagir à une anecdote (code du jeu) → 201, puis 200 si on change d'avis
+POST {{api}}/anecdotes/ma-casquette/reaction
+Content-Type: application/json
+
+{ "reaction": "incroyable" }
+
+### Noter l'univers et laisser un avis → 201 « en attente » ; une deuxième fois → 409
+POST {{api}}/univers/mario/avis
+Content-Type: application/json
+
+{ "note": 5, "texte": "Les lunes sont bien cachées !", "pseudo": "Léa" }
+
+### Avis validés (les avis en attente n'y sont pas)
+GET {{api}}/univers/mario/avis
+
+### Objet ramassé : la gaufre est cachée chez Mario → 201, puis 200
+POST {{api}}/parcours/{{id}}/objets
+Content-Type: application/json
+
+{ "code": "gaufre" }
+
+### Objet caché dans un univers pas encore visité → 422
+POST {{api}}/parcours/{{id}}/objets
+Content-Type: application/json
+
+{ "code": "poudrier" }
+
+### Statistiques d'entrée
+GET {{api}}/stats/entrees

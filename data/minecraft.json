@@ -1,0 +1,491 @@
+{
+  "univers": {
+    "slug": "minecraft",
+    "nom": "Minecraft",
+    "couleur": "#5fbf3b",
+    "sous": "Monde en blocs, minage"
+  },
+  "scene": {
+    "titre": "Le monde en blocs",
+    "description": "Un morceau de monde en blocs flotte au-dessus des nuages : une cabane, un lac, une colline, une mine qui descend jusqu’à l’ardoise des profondeurs, et un portail d’obsidienne qui mène au Nether."
+  },
+  "scene_nether": {
+    "titre": "Le Nether",
+    "description": "Une caverne de netherrack sous un plafond hérissé de pierre lumineuse : une mer de lave traversée par le pont d’une forteresse, une forêt de champignons carmin et une vallée de sable des âmes. Le portail de retour est au même endroit que dans le monde en blocs."
+  },
+  "points": [
+    {
+      "id": "p-ghast",
+      "type": "anecdote",
+      "modele": "panneau",
+      "scene": "nether",
+      "x": 29,
+      "z": 43,
+      "face": 0,
+      "libelle": "Panneau au bord de la mer de lave",
+      "texte_alt": "Panneau en bois dans le Nether, au bord de la mer de lave, à l’entrée du pont de la forteresse : quiz sur le cri des ghasts"
+    },
+    {
+      "id": "p-diamant",
+      "type": "anecdote",
+      "modele": "minerai",
+      "x": 5,
+      "y": 9,
+      "z": 10,
+      "libelle": "Minerai de diamant",
+      "texte_alt": "Minerai de diamant incrusté dans la paroi de la grotte, au fond de la mine : objet à miner"
+    },
+    {
+      "id": "p-note",
+      "type": "anecdote",
+      "modele": "blocmusical",
+      "x": 41,
+      "y": 28,
+      "z": 23,
+      "libelle": "Bloc musical",
+      "texte_alt": "Bloc musical posé sur un bloc de laine, devant la cabane : anecdote sonore jouable"
+    },
+    {
+      "id": "p-hauteur",
+      "type": "anecdote",
+      "modele": "panneau",
+      "x": 44,
+      "z": 60,
+      "face": 0,
+      "libelle": "Panneau au bord de la falaise",
+      "texte_alt": "Panneau au bord sud du monde, face aux couches de terrain : avant et après la hauteur du monde"
+    },
+    {
+      "id": "p-pupitre",
+      "type": "anecdote",
+      "modele": "pupitre",
+      "x": 38,
+      "y": 28,
+      "z": 15,
+      "libelle": "Pupitre avec un livre",
+      "texte_alt": "Pupitre en bois portant un livre ouvert, au fond de la cabane"
+    },
+    {
+      "id": "p-panneau2",
+      "type": "anecdote",
+      "modele": "panneau",
+      "x": 35,
+      "z": 51,
+      "face": 0,
+      "libelle": "Panneau près de l’arrivée",
+      "texte_alt": "Second panneau en bois près du point d’arrivée"
+    },
+    {
+      "id": "p-farlands",
+      "type": "anecdote",
+      "modele": "panneau",
+      "x": 35,
+      "z": 7,
+      "face": 3.1416,
+      "libelle": "Panneau au bout du monde",
+      "texte_alt": "Panneau au bord nord du monde, devant des colonnes de terrain déformées"
+    },
+    {
+      "id": "p-stranger",
+      "type": "anecdote",
+      "modele": "guirlande",
+      "x": 47,
+      "z": 45,
+      "face": 0,
+      "libelle": "Guirlande au bord du lac",
+      "texte_alt": "Clôture décorée d’une guirlande lumineuse colorée, sur la rive sud du lac"
+    },
+    {
+      "id": "p-sommet",
+      "type": "anecdote",
+      "modele": "panneau",
+      "x": 16,
+      "z": 17,
+      "face": 0.8,
+      "libelle": "Panneau au sommet de la colline",
+      "texte_alt": "Panneau planté au sommet de la colline"
+    },
+    {
+      "id": "p-objet",
+      "type": "portail",
+      "modele": "objet",
+      "scene": "nether",
+      "x": 31,
+      "y": 21,
+      "z": 8,
+      "libelle": "Objet étrange",
+      "texte_alt": "Objet-portail : un objet venu d’un autre univers, posé sous l’abri de la forteresse du Nether, au bout du pont qui traverse la mer de lave"
+    }
+  ],
+  "anecdotes": [
+    {
+      "id": "mc-ghast",
+      "point": "p-ghast",
+      "univers_entree": null,
+      "type": "quiz",
+      "densite": "essentiel",
+      "priorite": 1,
+      "titre": "Le cri des ghasts",
+      "consigne": null,
+      "contenu": "C’est bien le chat de Daniel Rosenfeld, alias C418, le compositeur qui a aussi créé une partie des bruitages du jeu. Il l’a raconté sur Reddit en décembre 2011 : quand on le réveille pendant sa sieste, son chat râle avec une voix étrangement humaine, et un micro traînait juste à côté. Les coups de feu ralentis ont vraiment servi, mais pour un autre son : faute de vrais bruits d’explosion, C418 a baissé la hauteur de bruits de tirs pour faire exploser les creepers.",
+      "donnees_interaction": {
+        "question": "Les ghasts, ces grandes créatures flottantes du Nether, poussent des plaintes qui glacent le sang. D’où vient ce son ?",
+        "choix": [
+          "Du chat du compositeur, dérangé pendant sa sieste",
+          "D’un bébé enregistré à la maternité",
+          "De coups de feu ralentis",
+          "De la voix de Notch passée dans un filtre"
+        ],
+        "bonne": 0
+      },
+      "sources": [
+        {
+          "titre": "Minecraft Wiki : Daniel Rosenfeld (C418)",
+          "url": "https://minecraft.wiki/w/C418"
+        },
+        {
+          "titre": "PC Gamer : comment le compositeur de Minecraft a enregistré ses bruitages",
+          "url": "https://pcgamer.com/minecraft-sound-effects-c418-twenty-thousand-hertz"
+        }
+      ],
+      "actif": true
+    },
+    {
+      "id": "mc-diamant",
+      "point": "p-diamant",
+      "univers_entree": null,
+      "type": "objet",
+      "densite": "essentiel",
+      "priorite": 2,
+      "titre": "Le diamant se cache tout en bas",
+      "consigne": "Un éclat bleu brille dans l’ardoise des profondeurs. Mine-le pour révéler l’anecdote.",
+      "contenu": "Depuis la mise à jour 1.18 (Caves & Cliffs partie II, novembre 2021), le minerai de diamant peut apparaître entre les couches Y 16 et Y -64, et il devient de plus en plus fréquent en descendant. Mais la roche-mère occupe le fond du monde jusque vers Y -60 : la couche la plus basse où l’on peut miner proprement est donc Y -59. Avant la 1.18, le diamant n’apparaissait qu’entre Y 0 et Y 15.",
+      "donnees_interaction": {
+        "action": "miner",
+        "duree": 1.2
+      },
+      "sources": [
+        {
+          "titre": "Minecraft Maps : meilleure couche pour le diamant (données de génération)",
+          "url": "https://www.minecraftmaps.com/tools/ore-distribution/diamond"
+        },
+        {
+          "titre": "Game8 : répartition des minerais avant et après la 1.18",
+          "url": "https://game8.co/games/Minecraft/archives/377343"
+        },
+        {
+          "titre": "Mojang : notes de version de Caves & Cliffs partie II (30 novembre 2021)",
+          "url": "https://feedback.minecraft.net/hc/en-us/articles/4414284658701"
+        }
+      ],
+      "actif": true
+    },
+    {
+      "id": "mc-note",
+      "point": "p-note",
+      "univers_entree": null,
+      "type": "son",
+      "densite": "riche",
+      "priorite": 3,
+      "titre": "Le bloc musical commence en fa dièse",
+      "consigne": null,
+      "contenu": "Un bloc musical joue 25 notes, soit deux octaves complètes du fa dièse grave au fa dièse aigu : chaque clic le fait monter d’un demi-ton, puis il revient au début. Son instrument dépend seulement du bloc posé juste en dessous. De la laine donne une guitare, un bloc d’or des cloches, et la plupart des autres blocs une harpe. Le jeu compte 16 instruments en tout.",
+      "donnees_interaction": {
+        "notes": 25,
+        "depart": "F#3",
+        "instruments": [
+          {
+            "id": "harpe",
+            "nom": "Harpe (bloc ordinaire)",
+            "octave": 0
+          },
+          {
+            "id": "guitare",
+            "nom": "Guitare (laine)",
+            "octave": -1
+          },
+          {
+            "id": "cloches",
+            "nom": "Cloches (bloc d’or)",
+            "octave": 2
+          }
+        ],
+        "transcription": "Chaque touche joue une note brève. La touche 1 est le fa dièse le plus grave, la touche 25 le plus aigu. La harpe sonne clair et pincé. La guitare sonne une octave plus bas, plus chaude. Les cloches sonnent deux octaves plus haut, très cristallines."
+      },
+      "sources": [
+        {
+          "titre": "Minecraft Wiki : bloc musical (Note Block)",
+          "url": "https://minecraft.wiki/w/Note_Block"
+        }
+      ],
+      "actif": true
+    },
+    {
+      "id": "mc-hauteur",
+      "point": "p-hauteur",
+      "univers_entree": null,
+      "type": "avant_apres",
+      "densite": "riche",
+      "priorite": 4,
+      "titre": "Le monde a grandi de 128 blocs",
+      "consigne": null,
+      "contenu": "Jusqu’à la version 1.17, on pouvait construire de la couche Y 0 à la couche Y 256. Le 30 novembre 2021, Caves & Cliffs partie II a repoussé les limites de Y -64 à Y 320, soit 50 % d’espace vertical en plus. Dans les anciens mondes mis à jour, l’ancienne couche de roche-mère à Y 0 a été remplacée par de l’ardoise des profondeurs, avec de nouvelles grottes en dessous.",
+      "donnees_interaction": {
+        "avant": {
+          "label": "Avant la 1.18",
+          "min": 0,
+          "max": 256
+        },
+        "apres": {
+          "label": "Depuis la 1.18",
+          "min": -64,
+          "max": 320
+        }
+      },
+      "sources": [
+        {
+          "titre": "Microsoft Learn : changement de hauteur du monde dans Caves & Cliffs partie II",
+          "url": "https://learn.microsoft.com/en-us/minecraft/creator/documents/worldheightchange"
+        },
+        {
+          "titre": "Mojang : notes de version de Caves & Cliffs partie II (30 novembre 2021)",
+          "url": "https://feedback.minecraft.net/hc/en-us/articles/4414284658701"
+        },
+        {
+          "titre": "Minecraft.net : Caves & Cliffs partie II, les nouveautés",
+          "url": "https://www.minecraft.net/en-us/article/caves---cliffs-part-ii-the-features"
+        }
+      ],
+      "actif": true
+    },
+    {
+      "id": "mc-endpoem",
+      "point": "p-pupitre",
+      "univers_entree": "minecraft",
+      "type": "texte",
+      "densite": "essentiel",
+      "priorite": 0,
+      "titre": "Le poème de fin offert à tous",
+      "consigne": null,
+      "contenu": "Le seul long texte du jeu, le poème qui défile après la victoire contre l’Ender Dragon, a été écrit en 2011 par l’écrivain irlandais Julian Gough, à la demande de Notch. En décembre 2022, Gough a révélé qu’il n’avait jamais signé de contrat avec Mojang ni avec Microsoft. Plutôt que d’aller en justice, il a placé son texte dans le domaine public, avec une licence CC0 : tout le monde peut désormais le copier et le réutiliser.",
+      "donnees_interaction": null,
+      "sources": [
+        {
+          "titre": "Wikipédia (en) : End Poem",
+          "url": "https://en.wikipedia.org/wiki/End_Poem"
+        },
+        {
+          "titre": "Wikisource : End Poem, version mise dans le domaine public (2022)",
+          "url": "https://en.wikisource.org/wiki/End_Poem"
+        }
+      ],
+      "actif": true
+    },
+    {
+      "id": "mc-mario",
+      "point": "p-panneau2",
+      "univers_entree": "mario",
+      "type": "texte",
+      "densite": "essentiel",
+      "priorite": 0,
+      "titre": "Le jour où Mario a débarqué",
+      "consigne": null,
+      "contenu": "Le 17 mai 2016 en Amérique du Nord, Minecraft: Wii U Edition a reçu gratuitement le Super Mario Mash-Up Pack. Il apportait 40 skins, un monde préconstruit, et des textures et musiques inspirées de la série. Ce pack a ensuite été inclus dans toutes les versions de Minecraft sorties sur les consoles Nintendo.",
+      "donnees_interaction": null,
+      "sources": [
+        {
+          "titre": "Nintendo Everything : annonce du Super Mario Mash-Up Pack",
+          "url": "https://nintendoeverything.com/minecraft-wii-u-edition-super-mario-mash-up-pack-revealed-retail-version-out-june-17/"
+        },
+        {
+          "titre": "Nintendo UK : le Super Mario Mash-Up Pack pour Minecraft: Wii U Edition (09/05/2016)",
+          "url": "https://www.nintendo.co.uk/en-gb/News/2016/May/Two-beloved-video-game-franchises-collide-in-the-Super-Mario-Mash-Up-Pack-for-Minecraft-Wii-U-Edition-1106071.html"
+        },
+        {
+          "titre": "Super Mario Wiki : Minecraft",
+          "url": "https://www.mariowiki.com/minecraft"
+        }
+      ],
+      "actif": true
+    },
+    {
+      "id": "mc-farlands",
+      "point": "p-farlands",
+      "univers_entree": "backrooms",
+      "type": "texte",
+      "densite": "essentiel",
+      "priorite": 0,
+      "titre": "Les Far Lands, le vrai bout du monde",
+      "consigne": null,
+      "contenu": "Dans les anciennes versions Java, entre 12 550 821 et 12 550 824 blocs du point d’apparition, le générateur de terrain se détraquait et dressait des murs de terrain gigantesques et absurdes : les Far Lands. Le bug a été corrigé avec la bêta 1.8. En mars 2011, Kurt J. Mac a commencé à marcher vers eux dans sa série Far Lands or Bust, en récoltant des dons pour des associations. Il les a atteints le 4 octobre 2025, après plus de 14 ans de voyage.",
+      "donnees_interaction": null,
+      "sources": [
+        {
+          "titre": "Minecraft Wiki : Far Lands (Java Edition)",
+          "url": "https://minecraft.wiki/w/Far_Lands_(Java_Edition)"
+        },
+        {
+          "titre": "PC Gamer : 14 ans de marche pour atteindre les Far Lands",
+          "url": "https://www.pcgamer.com/games/survival-crafting/it-took-14-years-for-a-streamer-to-walk-to-the-far-lands-in-minecraft-but-his-long-journey-is-finally-over"
+        },
+        {
+          "titre": "Guinness World Records : plus long voyage dans Minecraft",
+          "url": "https://guinnessworldrecords.com/world-records/115885-longest-journey-in-minecraft"
+        }
+      ],
+      "actif": true
+    },
+    {
+      "id": "mc-stranger",
+      "point": "p-stranger",
+      "univers_entree": "stranger-things",
+      "type": "texte",
+      "densite": "essentiel",
+      "priorite": 0,
+      "titre": "Hawkins en blocs",
+      "consigne": null,
+      "contenu": "Le 27 octobre 2017, le jour de la sortie de la saison 2 de Stranger Things sur Netflix, Minecraft a mis en vente un pack officiel de skins tiré de la série. Il contenait 52 skins des personnages des deux premières saisons.",
+      "donnees_interaction": null,
+      "sources": [
+        {
+          "titre": "Engadget : Stranger Things débarque dans Minecraft (27/10/2017)",
+          "url": "https://www.engadget.com/2017/10/27/stranger-things-invades-minecraft-skin-packs/"
+        },
+        {
+          "titre": "Neowin : le pack de skins Stranger Things est disponible",
+          "url": "https://www.neowin.net/news/stranger-things-skin-pack-now-available-for-minecraft/"
+        }
+      ],
+      "actif": true
+    },
+    {
+      "id": "mc-packpng",
+      "point": "p-sommet",
+      "univers_entree": "rick-morty",
+      "type": "texte",
+      "densite": "essentiel",
+      "priorite": 0,
+      "titre": "Retrouver un monde parmi des milliards",
+      "consigne": null,
+      "contenu": "L’icône par défaut des packs de ressources, pack.png, est la capture d’écran d’un vrai monde généré par le jeu. En janvier 2020, le youtubeur SalC1 a lancé la chasse à sa graine, le nombre qui génère ce monde précis. Grâce au projet Minecraft@Home, des bénévoles ont prêté la puissance de calcul de leurs ordinateurs pour tester les graines une à une. Le 5 septembre 2020, après huit mois de recherche, la graine a été trouvée : 3257840388504953787.",
+      "donnees_interaction": null,
+      "sources": [
+        {
+          "titre": "PC Gamer : le monde de pack.png a été retrouvé",
+          "url": "https://www.pcgamer.com/the-iconic-minecraft-world-of-the-packpng-image-has-been-found"
+        },
+        {
+          "titre": "Wikipédia (en) : Minecraft@Home",
+          "url": "https://en.wikipedia.org/wiki/Minecraft@Home"
+        }
+      ],
+      "actif": true
+    },
+    {
+      "id": "mc-minceraft",
+      "point": "p-panneau2",
+      "univers_entree": "totally-spies",
+      "type": "texte",
+      "densite": "essentiel",
+      "priorite": 0,
+      "titre": "Minceraft, le code secret de Notch",
+      "consigne": null,
+      "contenu": "À chaque lancement de Minecraft Java, le titre a une chance sur 10 000 d’afficher « Minceraft », avec deux lettres inversées. Notch a glissé ce clin d’œil dans un code volontairement obscur, et il a longtemps été le seul à connaître son existence. Le Guinness World Records l’a classé comme l’écran titre le plus rare du jeu.",
+      "donnees_interaction": null,
+      "sources": [
+        {
+          "titre": "Guinness World Records : écran titre de Minecraft le plus rare",
+          "url": "https://guinnessworldrecords.com/world-records/384818-rarest-minecraft-title-screen"
+        },
+        {
+          "titre": "Twinfinite : faits méconnus sur Minecraft (Minceraft)",
+          "url": "https://twinfinite.net/features/facts-you-didnt-know-about-minecraft/"
+        }
+      ],
+      "actif": true
+    }
+  ],
+  "univers_liste": [
+    {
+      "slug": "minecraft",
+      "nom": "Minecraft",
+      "couleur": "#5fbf3b"
+    },
+    {
+      "slug": "mario",
+      "nom": "Mario",
+      "couleur": "#e83a3a"
+    },
+    {
+      "slug": "rick-morty",
+      "nom": "Rick & Morty",
+      "couleur": "#7ee04b"
+    },
+    {
+      "slug": "backrooms",
+      "nom": "Backrooms",
+      "couleur": "#e2c85a"
+    },
+    {
+      "slug": "stranger-things",
+      "nom": "Stranger Things",
+      "couleur": "#ff7a2f"
+    },
+    {
+      "slug": "totally-spies",
+      "nom": "Totally Spies",
+      "couleur": "#ff5fb3"
+    }
+  ],
+  "liens": {
+    "minecraft": {
+      "backrooms": 0.9,
+      "stranger-things": 0.6,
+      "rick-morty": 0.55,
+      "mario": 0.5,
+      "totally-spies": 0.35
+    },
+    "mario": {
+      "minecraft": 0.9,
+      "rick-morty": 0.6,
+      "totally-spies": 0.55,
+      "stranger-things": 0.5,
+      "backrooms": 0.4
+    },
+    "backrooms": {
+      "stranger-things": 0.85,
+      "rick-morty": 0.7,
+      "minecraft": 0.6,
+      "mario": 0.35,
+      "totally-spies": 0.3
+    },
+    "stranger-things": {
+      "backrooms": 0.8,
+      "rick-morty": 0.7,
+      "minecraft": 0.55,
+      "totally-spies": 0.45,
+      "mario": 0.4
+    },
+    "rick-morty": {
+      "stranger-things": 0.75,
+      "backrooms": 0.7,
+      "minecraft": 0.65,
+      "totally-spies": 0.5,
+      "mario": 0.45
+    },
+    "totally-spies": {
+      "mario": 0.7,
+      "stranger-things": 0.65,
+      "rick-morty": 0.55,
+      "minecraft": 0.5,
+      "backrooms": 0.3
+    }
+  },
+  "objets": {
+    "backrooms": "Un morceau de mur jaune qui bourdonne sous un néon",
+    "stranger-things": "Une guirlande de Noël qui clignote toute seule",
+    "rick-morty": "Un tourbillon vert qui flotte dans le vide",
+    "mario": "Une pièce d’or qui tourne sur elle-même",
+    "totally-spies": "Un poudrier rose qui cache un gadget"
+  }
+}
